@@ -42,8 +42,10 @@ except ModuleNotFoundError:
 
 try:
     from netmon.core.command import check_sudo_nopasswd, run_cmd
+    from netmon.core.trusted_sudo import trusted_sudo_path
 except ModuleNotFoundError:
     from core.command import check_sudo_nopasswd, run_cmd
+    from core.trusted_sudo import trusted_sudo_path
 
 try:
     from netmon.core.tooling import has_cmd
@@ -665,18 +667,6 @@ SECURITY_BASELINE_PROFILES = {
                         "expected": "profilabhaengig",
                         "exceptions": "Im Safe-Profil genuegt eine aktive UFW-Grundabsicherung. Zusaetzliche Regeln bleiben kontextabhaengig.",
                     },
-                    "fw.fail2ban_installed": {
-                        "profile_policy": "recommended",
-                        "expected": "empfohlen",
-                    },
-                    "fw.fail2ban_active": {
-                        "profile_policy": "recommended",
-                        "expected": "empfohlen",
-                    },
-                    "fw.fail2ban_jail_local_exists": {
-                        "profile_policy": "recommended",
-                        "expected": "empfohlen",
-                    },
                     "tools.rkhunter_installed": {
                         "profile_policy": "recommended",
                         "expected": "empfohlen",
@@ -999,6 +989,13 @@ _GRUB_PASSWORD_CHECK = (
     "echo 'GRUB-Konfiguration nicht gefunden' >&2\n"
     "exit 2"
 )
+
+_FAIL2BAN_CHECKS = {
+    "fw.fail2ban_installed",
+    "fw.fail2ban_active",
+    "fw.fail2ban_jail_local_exists",
+}
+_FAIL2BAN_NETWORK_QUERY = "LC_ALL=C ss -H -ltn 'not ( src 127.0.0.0/8 or src [::1] )'"
 
 
 SECURITY_BASELINE_CHECKS = [
@@ -1751,9 +1748,16 @@ def _profile_check_overrides(profile: dict) -> dict[str, dict]:
 
 def _apply_profile_check_overrides(spec: dict, profile: dict) -> dict:
     updated = dict(spec)
-    override = _profile_check_overrides(profile).get(str(spec.get("id") or "").strip())
+    check_id = str(spec.get("id") or "").strip()
+    override = _profile_check_overrides(profile).get(check_id)
     if override:
         updated.update(dict(override))
+    roles = profile.get("roles") or []
+    if check_id == "fw.fail2ban_jail_local_exists":
+        updated["expected"] = "optional"
+    elif check_id in _FAIL2BAN_CHECKS and "desktop" in roles and "server" not in roles:
+        updated["profile_policy"] = "fail2ban_by_network_service"
+        updated["expected"] = "bei passenden Netzwerkdiensten"
     return updated
 
 
@@ -1924,6 +1928,13 @@ def _baseline_check_profile_targets(spec: dict) -> list[str]:
 def _baseline_check_hardening_plan(spec: dict) -> dict[str, str]:
     check_id = str(spec.get("id") or "")
     kind = str(spec.get("check_kind") or "")
+    if check_id in _FAIL2BAN_CHECKS:
+        return {
+            "apply_supported": "Nur manuell",
+            "apply_strategy": "manual_review",
+            "remediation_summary": "Bei Bedarf Fail2ban über den Paketmanager installieren. Ein passendes Jail für den Dienst und seine Anmeldeprotokolle prüfen, bevor Fail2ban aktiviert wird.",
+            "rollback_hint": "Vor Änderungen die Jail-Konfiguration sichern und einen alternativen Zugang bereithalten.",
+        }
     if check_id == "fw.ufw_active":
         return {
             "apply_supported": "Ja, mit Freigabe",
@@ -4523,6 +4534,85 @@ def _baseline_status_sort_key(status: str) -> int:
     return int(order.get(str(status or ""), 99))
 
 
+def _evaluate_fail2ban_check(result, kind, rc, text, *, run_cmd_fn=None, app=None):
+    state = text.lower()
+    if kind == "package_installed":
+        present = rc == 0 and state.endswith(" ok installed")
+        missing = (rc == 1 and not state) or (
+            rc == 0 and state.endswith((" config-files", " not-installed"))
+        )
+    elif kind == "systemctl_active":
+        present = rc == 0 and state == "active"
+        missing = rc in {3, 4} and state in {"inactive", "failed"}
+    else:
+        present = rc == 0 and state == "ja"
+        missing = rc == 0 and state == "nein"
+
+    if not (present or missing):
+        result["actual"] = "unbekannt"
+        return _mark_check_error(
+            result,
+            reason=_tr(
+                app,
+                "baseline_fail2ban_status_unknown",
+                "Der Fail2ban-Status konnte nicht eindeutig gelesen werden.",
+            ),
+            error=text or f"Exit-Code {rc}",
+        )
+
+    result["actual"] = "ja" if present else "nein"
+    if not present and kind == "systemctl_active":
+        result["actual"] = state
+    result["check_success"] = True
+    if present:
+        result["status"] = "Erfuellt"
+        result["reason"] = _tr(
+            app,
+            "baseline_fail2ban_status_ok",
+            "Der erwartete Zustand wurde bestätigt. Welche Dienste geschützt werden, hängt von den aktiven Jails ab.",
+        )
+    elif kind == "shell_bool":
+        result["status"] = "Nicht anwendbar"
+        result["reason"] = _tr(
+            app,
+            "baseline_fail2ban_jail_optional",
+            "Die Datei jail.local ist optional. Lokale Regeln können auch in jail.d/ liegen.",
+        )
+    elif result.get("profile_policy") == "fail2ban_by_network_service":
+        network_rc, listeners = _run_read_command(
+            _FAIL2BAN_NETWORK_QUERY, run_cmd_fn=run_cmd_fn, timeout=3
+        )
+        if network_rc != 0:
+            result["status"] = "Manuelle Pruefung erforderlich"
+            result["reason"] = _tr(
+                app,
+                "baseline_fail2ban_listeners_unknown",
+                "TCP-Dienste konnten nicht abgefragt werden. Prüfe bei genutztem SSH, Web-Anmeldungen oder ähnlichen Diensten, ob Fail2ban sinnvoll ist.",
+            )
+        elif str(listeners or "").strip():
+            result["status"] = "Empfehlung"
+            result["reason"] = _tr(
+                app,
+                "baseline_fail2ban_listeners_present",
+                "Ein TCP-Dienst lauscht auf einer Netzwerkadresse. Prüfe, ob dort Anmeldungen warten und ein passendes Fail2ban-Jail sinnvoll ist.",
+            )
+        else:
+            result["status"] = "Nicht anwendbar"
+            result["reason"] = _tr(
+                app,
+                "baseline_fail2ban_no_network_listeners",
+                "Beim Check wurde kein TCP-Dienst auf einer Netzwerkadresse gefunden. Fail2ban ist für dieses Desktop-Profil optional.",
+            )
+    else:
+        result["status"] = "Nicht erfuellt"
+        result["reason"] = _tr(
+            app,
+            "baseline_fail2ban_required",
+            "Das Serverprofil erwartet Fail2ban. Prüfe vor der Aktivierung ein passendes Jail für den zu schützenden Dienst.",
+        )
+    return result
+
+
 def _evaluate_baseline_check(
     spec: dict,
     *,
@@ -4642,6 +4732,11 @@ def _evaluate_baseline_check(
             error=text,
         )
         return result
+
+    if spec.get("id") in _FAIL2BAN_CHECKS:
+        return _evaluate_fail2ban_check(
+            result, kind, rc, text, run_cmd_fn=run_cmd_fn, app=app
+        )
 
     if kind == "sysctl":
         actual = text if rc == 0 and text else "unbekannt"
@@ -6043,6 +6138,29 @@ def _open_package_residue_tab(app, cleanup):
     cleanup.package_residue_tab.open()
 
 
+def _offer_fail2ban_install(app):
+    title = _tr(app, "baseline_fail2ban_install", "Fail2ban installieren …")
+    try:
+        command = (
+            f"{trusted_sudo_path()} /usr/bin/apt-get --no-remove install -- fail2ban"
+        )
+        if not messagebox.askyesno(
+            title,
+            _tr(
+                app,
+                "baseline_fail2ban_install_confirm",
+                "APT kann Fail2ban bei der Installation starten. Prüfe, welche Anmeldedienste und Jails du verwenden willst. Installation im Terminal öffnen?",
+            )
+            + f"\n\n{command}",
+            default=messagebox.NO,
+            parent=app,
+        ):
+            return
+        app._open_command_in_external_terminal(command)
+    except (OSError, RuntimeError) as exc:
+        messagebox.showerror(title, str(exc), parent=app)
+
+
 def _set_baseline_detail_actions(app, row):
     frame = _app_value(app, "security_baseline_detail_frame")
     if frame is None:
@@ -6081,6 +6199,17 @@ def _set_baseline_detail_actions(app, row):
         action.configure(
             text=app.tr("residue_open", "Show package remnants"),
             command=lambda: _open_package_residue_tab(app, cleanup),
+        )
+        action.grid()
+    elif (
+        check_id == "fw.fail2ban_installed"
+        and row.get("actual") == "nein"
+        and row.get("check_success")
+        and Path("/usr/bin/apt-get").is_file()
+    ):
+        action.configure(
+            text=_tr(app, "baseline_fail2ban_install", "Fail2ban installieren …"),
+            command=lambda: _offer_fail2ban_install(app),
         )
         action.grid()
     elif check_id == "pkg.apt_repository_signed_by_scoped":

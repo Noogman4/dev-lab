@@ -42,6 +42,7 @@ PACKAGE_INPUTS = (
     "tools/netmon-radio.png",
     "tools/it_lexikon_linux_hilfe.json",
     "tools/netmon_roots_banner.png",
+    "tools/netmon_roots_splash.gif",
     "tools/netmon_roots_splash.png",
     "tools/netmon_roots_startup.png",
     "tools/netmon-linux-befehlsdatenbank-v1.csv",

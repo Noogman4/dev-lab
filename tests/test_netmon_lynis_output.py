@@ -2,6 +2,7 @@ import pytest
 import inspect
 import subprocess
 import sys
+from types import SimpleNamespace
 
 from netmon import app as netmon_app
 from netmon.core import command as command_module
@@ -2839,6 +2840,91 @@ def test_desktop_safe_profile_marks_selected_packages_as_recommendations():
 
     assert result["status"] == "Empfehlung"
     assert result["actual"] == "nein"
+
+
+@pytest.mark.parametrize("check_suffix", ["installed", "active"])
+@pytest.mark.parametrize(
+    ("profile_id", "listener_result", "status"),
+    [
+        ("zorin_desktop_development", (0, ""), "Nicht anwendbar"),
+        ("desktop_safe_v1", (0, "LISTEN 0 128 0.0.0.0:22 0.0.0.0:*"), "Empfehlung"),
+        (
+            "ubuntu_desktop_development",
+            (1, "unavailable"),
+            "Manuelle Pruefung erforderlich",
+        ),
+        ("ubuntu_server_hardening", None, "Nicht erfuellt"),
+    ],
+)
+def test_missing_fail2ban_is_assessed_by_profile_and_tcp_listener(
+    check_suffix, profile_id, listener_result, status
+):
+    module = security_audit_controller
+    check_id = f"fw.fail2ban_{check_suffix}"
+    spec = next(
+        check for check in module.SECURITY_BASELINE_CHECKS if check["id"] == check_id
+    )
+    spec = module._apply_profile_check_overrides(
+        spec, module.SECURITY_BASELINE_PROFILES[profile_id]
+    )
+
+    def run(cmd, *, timeout):
+        if cmd[-1] == spec["command"]:
+            if check_suffix == "installed":
+                return 0, "unknown ok not-installed"
+            return 3, "inactive"
+        assert cmd[-1] == module._FAIL2BAN_NETWORK_QUERY
+        assert listener_result is not None
+        return listener_result
+
+    result = module._evaluate_baseline_check(
+        spec, run_cmd_fn=run, root_context={"root_available": False}
+    )
+
+    assert result["status"] == status
+    assert result["actual"] == ("nein" if check_suffix == "installed" else "inactive")
+    assert result["check_success"] is True
+
+
+def test_fail2ban_service_query_failure_is_distinct_from_inactive():
+    module = security_audit_controller
+    spec = next(
+        check
+        for check in module.SECURITY_BASELINE_CHECKS
+        if check["id"] == "fw.fail2ban_active"
+    )
+    result = module._evaluate_baseline_check(
+        spec,
+        run_cmd_fn=lambda _cmd, timeout: (1, "Failed to connect to bus"),
+        root_context={"root_available": False},
+    )
+    assert result["status"] == "Fehler bei der Pruefung"
+    assert result["actual"] == "unbekannt"
+
+
+@pytest.mark.parametrize("confirmed", [False, True])
+def test_fail2ban_installation_opens_a_fixed_apt_command_after_confirmation(
+    monkeypatch, confirmed
+):
+    module = security_audit_controller
+    launched = []
+    app = SimpleNamespace(_open_command_in_external_terminal=launched.append)
+    monkeypatch.setattr(module, "trusted_sudo_path", lambda: "/usr/bin/sudo")
+
+    def confirm(_title, text, *, default, parent):
+        assert default == module.messagebox.NO
+        assert parent is app
+        assert "APT kann Fail2ban bei der Installation starten" in text
+        return confirmed
+
+    monkeypatch.setattr(module.messagebox, "askyesno", confirm)
+    module._offer_fail2ban_install(app)
+
+    assert launched == (
+        ["/usr/bin/sudo /usr/bin/apt-get --no-remove install -- fail2ban"]
+        if confirmed
+        else []
+    )
 
 
 def test_build_sysctl_dropin_content_uses_expected_values():

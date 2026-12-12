@@ -328,6 +328,22 @@ def test_apply_primary_monitor_start_geometry_uses_detected_bounds(monkeypatch):
     ]
 
 
+def test_animated_startup_splash_preserves_frames_and_scales_to_the_screen(monkeypatch):
+    splash_path = netmon_main._startup_splash_path()
+    assert splash_path.endswith("netmon_roots_splash.gif")
+    monkeypatch.setattr(netmon_main.ImageTk, "PhotoImage", lambda image, master: image)
+
+    for screen_size, expected_size in (((1920, 1080), 576), ((800, 500), 400)):
+        monkeypatch.setattr(
+            netmon_main, "_detect_primary_monitor_bounds", lambda: (0, 0, *screen_size)
+        )
+        frames = netmon_main._load_startup_splash_frames(None, splash_path)
+        assert len(frames) == 16
+        assert all(image.size == (expected_size, expected_size) for image, _ in frames)
+        assert [delay for _, delay in frames] == [100] * len(frames)
+        assert frames[0][0].tobytes() != frames[1][0].tobytes()
+
+
 def test_show_startup_splash_centers_on_primary_monitor(monkeypatch):
     geometry_calls = []
 

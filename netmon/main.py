@@ -355,6 +355,7 @@ def _show_startup_support_dialog(title: str, detail: str = "", log_path: str = "
 def _startup_splash_candidates():
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
     return [
+        os.path.join(repo_root, "tools", "netmon_roots_splash.gif"),
         os.path.join(repo_root, "tools", "netmon_roots_splash.png"),
         os.path.join(repo_root, "tools", "netmon_roots_startup.png"),
         os.path.join(repo_root, "tools", "netmon.png"),
@@ -458,7 +459,34 @@ def _center_geometry_on_primary_monitor(
     return width, height, pos_x, pos_y
 
 
-def _show_startup_splash(duration_ms: int = 4000):
+def _load_startup_splash_frames(root, splash_path):
+    with Image.open(splash_path) as image:
+        if getattr(image, "is_animated", False):
+            bounds = _detect_primary_monitor_bounds()
+            screen_width, screen_height = (
+                bounds[2:]
+                if bounds
+                else (root.winfo_screenwidth(), root.winfo_screenheight())
+            )
+            side = max(1, min(576, screen_width * 4 // 5, screen_height * 4 // 5))
+            scale = min(side / image.width, side / image.height)
+        else:
+            scale = 0.7
+        target_size = (
+            max(1, int(image.width * scale)),
+            max(1, int(image.height * scale)),
+        )
+        resample = getattr(Image, "Resampling", Image).LANCZOS
+        frames = []
+        for index in range(getattr(image, "n_frames", 1)):
+            image.seek(index)
+            delay = max(20, image.info.get("duration", 100) or 100)
+            resized = image.convert("RGBA").resize(target_size, resample)
+            frames.append((ImageTk.PhotoImage(resized, master=root), delay))
+        return frames
+
+
+def _show_startup_splash(duration_ms: int = 6000):
     splash_path = _startup_splash_path()
     if not splash_path:
         return
@@ -479,26 +507,16 @@ def _show_startup_splash(duration_ms: int = 4000):
         except Exception:
             pass
 
-        scaled_photo = None
+        frames = []
         if Image is not None and ImageTk is not None:
             try:
-                with Image.open(splash_path) as img:
-                    if img.mode not in {"RGB", "RGBA"}:
-                        img = img.convert("RGBA")
-                    target_size = (
-                        max(1, int(img.width * 0.7)),
-                        max(1, int(img.height * 0.7)),
-                    )
-                    if hasattr(Image, "Resampling"):
-                        resample = Image.Resampling.LANCZOS
-                    else:
-                        resample = Image.LANCZOS
-                    resized = img.resize(target_size, resample)
-                    scaled_photo = ImageTk.PhotoImage(resized)
+                frames = _load_startup_splash_frames(root, splash_path)
             except Exception:
-                scaled_photo = None
+                pass
 
-        if scaled_photo is None:
+        if frames:
+            scaled_photo = frames[0][0]
+        else:
             photo = _tk.PhotoImage(file=splash_path)
             scaled_photo = photo
             try:
@@ -526,6 +544,15 @@ def _show_startup_splash(duration_ms: int = 4000):
             highlightthickness=0,
         )
         label.pack()
+
+        if len(frames) > 1:
+
+            def show_frame(index):
+                photo, delay = frames[index]
+                label.configure(image=photo)
+                root.after(delay, show_frame, (index + 1) % len(frames))
+
+            root.after(frames[0][1], show_frame, 1)
 
         root.update_idletasks()
         width = max(1, label.winfo_reqwidth())
@@ -758,7 +785,7 @@ def main(argv=None):
         return 1
 
     try:
-        _show_startup_splash(duration_ms=4000)
+        _show_startup_splash()
         app = App(start_theme=args.theme)
         app.mainloop()
         return 0

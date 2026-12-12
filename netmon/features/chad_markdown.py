@@ -17,6 +17,7 @@ MAX_RENDER_SPANS = 20_000
 
 _TICKS = re.compile(r"`+")
 _RUNS = {"*": re.compile(r"\*+"), "_": re.compile(r"_+")}
+_HEADING_SIZE_OFFSETS = (0, 7, 5, 3, 2, 1, 0)
 
 
 class BudgetExceeded(Exception):
@@ -110,7 +111,7 @@ def _inline(
                 spans.extend(
                     (
                         (i, code[0], "syntax"),
-                        (code[0], code[1], "code"),
+                        (code[0], code[1], f"code_{context}" if context else "code"),
                         (code[1], code[2], "syntax"),
                     )
                 )
@@ -225,24 +226,33 @@ def _find_spans(body, blocks, budget):
     return spans
 
 
+def _font_size(size, context, percent):
+    scaled = max(1, round((abs(size) + _HEADING_SIZE_OFFSETS[context]) * percent / 100))
+    return -scaled if size < 0 else scaled
+
+
+def set_zoom(widget, percent):
+    widget._chad_markdown_zoom = percent
+    for (context, _, _, size), font in getattr(
+        widget, "_chad_markdown_fonts", {}
+    ).items():
+        font.configure(size=_font_size(size, context, percent))
+
+
 def apply(widget, start, body, blocks, budget=None):
     """Style source before code-header windows are inserted and shift indices."""
     spans = find_spans(body, blocks, budget)
     fonts = widget.__dict__.setdefault("_chad_markdown_fonts", {})
     base = tkfont.nametofont("TkDefaultFont", root=widget).actual()
+    zoom = getattr(widget, "_chad_markdown_zoom", 100)
 
     def font(context=0, style=""):
         key = (context, style, base["family"], base["size"])
         if key not in fonts:
-            size = abs(base["size"]) + (
-                {1: 7, 2: 5, 3: 3, 4: 2, 5: 1, 6: 0}.get(context, 0)
-            )
-            if base["size"] < 0:
-                size = -size
             fonts[key] = tkfont.Font(
                 root=widget,
                 family=base["family"],
-                size=size,
+                size=_font_size(base["size"], context, zoom),
                 weight="bold" if context or "b" in style else "normal",
                 slant="italic" if "i" in style else "roman",
             )
@@ -251,9 +261,6 @@ def apply(widget, start, body, blocks, budget=None):
     widget.tag_configure("chad_md_body", font=font(), spacing1=2, spacing3=6)
     widget.tag_add("chad_md_body", start, "end-1c")
     widget.tag_configure("chad_md_syntax", elide=True)
-    widget.tag_configure(
-        "chad_md_code", font="TkFixedFont", background="#e5e7eb", foreground="#17212b"
-    )
     # Tk 8.6 columns use Tcl character units, while '+ chars' arithmetic can
     # count a non-BMP character differently. Use explicit line.column indices.
     lines = body.split("\n")
@@ -279,6 +286,9 @@ def apply(widget, start, body, blocks, budget=None):
         elif kind.startswith("font_"):
             _, context, style = kind.split("_")
             widget.tag_configure(tag, font=font(int(context), style))
+        elif kind == "code" or kind.startswith("code_"):
+            context = int(kind[5:]) if kind != "code" else 0
+            widget.tag_configure(tag, font=font(context, "b"))
         elif kind.startswith("list_"):
             margin = 14 + int(kind.split("_")[1]) * 18
             widget.tag_configure(
@@ -289,6 +299,8 @@ def apply(widget, start, body, blocks, budget=None):
     for tag in widget.tag_names():
         if tag.startswith("chad_md_font_") and tag.endswith("_bi"):
             widget.tag_raise(tag)
-    widget.tag_raise("chad_md_code")
+    for tag in widget.tag_names():
+        if tag == "chad_md_code" or tag.startswith("chad_md_code_"):
+            widget.tag_raise(tag)
     widget.tag_raise("chad_md_syntax")
     widget.tag_raise("sel")

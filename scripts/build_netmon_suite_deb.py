@@ -11,7 +11,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.1.22~beta4+projectm1+suite6"
+VERSION = "1.1.22~beta4+projectm1+suite10"
 CHAD_ACCOUNT_DEPENDS = (
     "python3-gi, gir1.2-secret-1, python3-jwt, python3-cryptography, xdg-utils"
 )
@@ -116,6 +116,10 @@ def _replace_functions(path, source_path, names, *, class_name=None):
 
 def _update_netmon_sources(stage):
     package = stage / "usr/lib/netmon/netmon"
+    splash_name = "tools/netmon_roots_splash.gif"
+    splash = stage / "usr/lib/netmon" / splash_name
+    shutil.copyfile(ROOT / splash_name, splash)
+    splash.chmod(0o644)
     apt_hook_name = "etc/apt/apt.conf.d/89netmon-rkhunter-reference"
     apt_hook = stage / apt_hook_name
     apt_hook.parent.mkdir(parents=True, exist_ok=True)
@@ -178,7 +182,6 @@ def _update_netmon_sources(stage):
         ),
         class_name="CleanupAssistantTab",
     )
-    _replace_functions(package / "main.py", ROOT / "netmon/main.py", ("main",))
     session = Path("modules/secure_browser/session.py")
     _replace_functions(
         package / session,
@@ -187,9 +190,11 @@ def _update_netmon_sources(stage):
         class_name="BrowserSession",
     )
     for relative in (
+        "main.py",
         "core/standalone_menu.py",
         "ui/tabs/standalone_module_tab.py",
         "features/chad_controller.py",
+        "features/chad_markdown.py",
         "features/clamav_controller.py",
         "features/firewall_controller.py",
         "features/repository_guard_controller.py",
@@ -242,6 +247,7 @@ def _update_netmon_sources(stage):
                     '    "chad_reasoning_',
                     '    "chad_status_online_unexpected_error"',
                     '    "baseline_quick_',
+                    '    "baseline_fail2ban_',
                     '    "residue_',
                     '    "security_systemcheck_sudo_reason"',
                     '    "security_systemcheck_local_running"',

@@ -110,8 +110,17 @@ def test_output_zoom_scales_chat_and_restores_saved_size(chad_app, tmp_path):
     base_body, base_header = font_size(body), font_size(header)
     input_font = app.chad_chat_input.cget("font")
     viewport_height = output.master.winfo_reqheight()
-    chad_controller.append_to_chad_output(app, "Chad Antwort: fixture", "Testausgabe")
+    chad_controller.append_to_chad_output(
+        app, "Chad Antwort: fixture", "# Dienst `syslog.service`\n\nPrüfe `ExecStart=`."
+    )
     transcript = output.get("1.0", "end")
+    heading_code = output.tag_cget("chad_md_code_1", "font")
+    inline_code = output.tag_cget("chad_md_code", "font")
+    base_heading_code, base_inline_code = font_size(heading_code), font_size(
+        inline_code
+    )
+    assert base_heading_code == font_size(output.tag_cget("chad_md_heading_1", "font"))
+    assert base_inline_code == font_size(output.tag_cget("chad_md_body", "font"))
 
     plus.invoke()
     assert app.settings["chad_output_zoom"] == 115
@@ -121,6 +130,8 @@ def test_output_zoom_scales_chat_and_restores_saved_size(chad_app, tmp_path):
     assert app.settings["chad_output_zoom"] == 130
     assert font_size(body) == round(base_body * 1.3)
     assert font_size(header) == round(base_header * 1.3)
+    assert font_size(heading_code) == round(base_heading_code * 1.3)
+    assert font_size(inline_code) == round(base_inline_code * 1.3)
     assert output.get("1.0", "end") == transcript
     assert app.chad_chat_input.cget("font") == input_font
     root.update()

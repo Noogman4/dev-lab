@@ -97,7 +97,13 @@ def test_unicode_inline_commands_lists_and_code_copy_keep_source_exact(chad_app)
     assert "chad_md_font_0_b" in widget.tag_names(widget.search("Fett", "1.0"))
     inline = widget.search("resolvectl status", "1.0")
     assert "chad_md_code" in widget.tag_names(inline)
-    assert widget.tag_cget("chad_md_code", "background") == "#e5e7eb"
+    assert widget.tag_cget("chad_md_code", "background") == ""
+    assert widget.tag_cget("chad_md_code", "foreground") == ""
+    inline_font = tagged_font(widget, "resolvectl status", "chad_md_code")
+    body_font = tagged_font(widget, "zuerst", "chad_md_body")
+    assert inline_font["weight"] == "bold"
+    assert inline_font["family"] == body_font["family"]
+    assert inline_font["size"] == body_font["size"]
     assert "chad_md_list_0" in widget.tag_names(widget.search("Resolver prüfen", "1.0"))
     assert "chad_md_list_1" in widget.tag_names(widget.search("Danach", "1.0"))
     assert int(widget.tag_cget("chad_md_list_1", "lmargin1")) > int(
@@ -106,6 +112,7 @@ def test_unicode_inline_commands_lists_and_code_copy_keep_source_exact(chad_app)
     literal = widget.search("**wörtlich**", "1.0")
     assert literal
     assert "chad_code" in widget.tag_names(literal)
+    assert widget.tag_cget("chad_code", "background") == "#e5e7eb"
     assert "chad_md_syntax" not in widget.tag_names(literal)
     assert len(app.chad_code_blocks) == 1
     app.chad_code_blocks[0]["button"].invoke()

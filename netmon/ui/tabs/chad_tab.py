@@ -6,10 +6,20 @@ import tkinter as tk
 from tkinter import font as tkfont, ttk
 
 try:
-    from netmon.features import chad_composer, chad_controller, chad_system_context
+    from netmon.features import (
+        chad_composer,
+        chad_controller,
+        chad_markdown,
+        chad_system_context,
+    )
     from netmon.ui.chad_model_selectors import ChadModelSelectors
 except ModuleNotFoundError:
-    from features import chad_composer, chad_controller, chad_system_context
+    from features import (
+        chad_composer,
+        chad_controller,
+        chad_markdown,
+        chad_system_context,
+    )
     from ui.chad_model_selectors import ChadModelSelectors
 
 
@@ -146,6 +156,7 @@ def _build_chad_output_zoom(app, composer_frame, body_font, header_font):
         zoom = min(zoom_levels, key=lambda level: abs(level - percent))
         for font, size in fonts:
             font.configure(size=round(size * zoom / 100))
+        chad_markdown.set_zoom(app.chad_analysis_text, zoom)
         zoom_out.state(("disabled" if zoom == zoom_levels[0] else "!disabled",))
         zoom_in.state(("disabled" if zoom == zoom_levels[-1] else "!disabled",))
         reset.state(("disabled" if zoom == 100 else "!disabled",))
