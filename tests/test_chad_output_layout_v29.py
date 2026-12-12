@@ -1,7 +1,7 @@
 """Real Chad layout and last-line visibility under private Xvfb."""
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import font as tkfont, ttk
 
 import pytest
 
@@ -66,3 +66,83 @@ def test_long_wrapped_analysis_reaches_last_line_with_footer_visible(
         widget.winfo_rooty() + widget.winfo_height()
         <= root.winfo_rooty() + root.winfo_height()
     )
+
+
+def test_output_zoom_scales_chat_and_restores_saved_size(chad_app, tmp_path):
+    root, app = chad_app
+    app.settings = {}
+    app.netmon_config_dir = tmp_path
+    app.netmon_config_path = tmp_path / "netmon.json"
+
+    def buttons():
+        composer = app.btn_chad_browser.master
+        zoom_frame = next(
+            widget
+            for widget in composer.grid_slaves(row=0, column=0)
+            if isinstance(widget, ttk.Frame)
+        )
+        return {button.cget("text"): button for button in zoom_frame.winfo_children()}
+
+    def font_size(name):
+        return tkfont.nametofont(str(name), root=root).cget("size")
+
+    def reopen_tab():
+        app.settings = {}
+        app.load_settings()
+        for child in app.tab_chad_analysis.winfo_children():
+            child.destroy()
+        build_chad_analysis_content(app, {})
+
+    root.update()
+    zoom = buttons()
+    minus, plus, reset = (zoom[label] for label in ("A−", "A+", "100 %"))
+    assert minus.winfo_rootx() == app.chad_analysis_text.winfo_rootx()
+    assert (
+        reset.winfo_rootx() + reset.winfo_width() < app.btn_chad_browser.winfo_rootx()
+    )
+    assert minus.winfo_height() == plus.winfo_height() == reset.winfo_height()
+    assert minus.winfo_rooty() == app.btn_chad_browser.winfo_rooty()
+    assert reset.instate(("disabled",))
+
+    output = app.chad_analysis_text
+    body = output.cget("font")
+    header = output.tag_cget("chat_assistant_header", "font")
+    base_body, base_header = font_size(body), font_size(header)
+    input_font = app.chad_chat_input.cget("font")
+    viewport_height = output.master.winfo_reqheight()
+    chad_controller.append_to_chad_output(app, "Chad Antwort: fixture", "Testausgabe")
+    transcript = output.get("1.0", "end")
+
+    plus.invoke()
+    assert app.settings["chad_output_zoom"] == 115
+    assert not plus.instate(("disabled",))
+    plus.invoke()
+    assert plus.instate(("disabled",))
+    assert app.settings["chad_output_zoom"] == 130
+    assert font_size(body) == round(base_body * 1.3)
+    assert font_size(header) == round(base_header * 1.3)
+    assert output.get("1.0", "end") == transcript
+    assert app.chad_chat_input.cget("font") == input_font
+    root.update()
+    assert output.master.winfo_reqheight() == viewport_height
+
+    minus.invoke()
+    assert app.settings["chad_output_zoom"] == 115
+    reopen_tab()
+    assert font_size(app.chad_analysis_text.cget("font")) == round(
+        base_body * 115 / 100
+    )
+
+    app.settings["chad_output_zoom"] = 190
+    app.save_settings(log_success=False)
+    reopen_tab()
+    assert font_size(app.chad_analysis_text.cget("font")) == round(base_body * 1.3)
+    assert buttons()["A+"].instate(("disabled",))
+
+    zoom = buttons()
+    zoom["100 %"].invoke()
+    assert font_size(app.chad_analysis_text.cget("font")) == base_body
+    assert zoom["100 %"].instate(("disabled",))
+    zoom["A−"].invoke()
+    assert zoom["A−"].instate(("disabled",))
+    assert app.settings["chad_output_zoom"] == 85

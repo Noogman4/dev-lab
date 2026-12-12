@@ -242,6 +242,7 @@ copy_file_if_exists "$ROOT_DIR/netmon_radio_app.py" "$APP_ROOT/netmon_radio_app.
 copy_tree "$ROOT_DIR/netmon/config" "$APP_PY_ROOT/config"
 copy_tree "$ROOT_DIR/netmon/core" "$APP_PY_ROOT/core"
 copy_file "$ROOT_DIR/packaging/89netmon-rkhunter-reference" "$PKG_DIR/etc/apt/apt.conf.d/89netmon-rkhunter-reference"
+printf '%s\n' /etc/apt/apt.conf.d/89netmon-rkhunter-reference > "$PKG_DIR/DEBIAN/conffiles"
 copy_tree "$ROOT_DIR/netmon/features" "$APP_PY_ROOT/features"
 rm -f "$APP_PY_ROOT/features/Code-the-Classics.zip"
 copy_tree "$ROOT_DIR/netmon/lang" "$APP_PY_ROOT/lang"

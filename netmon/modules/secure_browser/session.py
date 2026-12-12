@@ -403,10 +403,16 @@ class BrowserSession:
         self._stop = Event()
         self._worker = None
 
-    def open(self, url):
+    def open(self, url, *, wait=False):
+        """Queue a link, or serve it synchronously in a standalone launcher."""
         if self._stop.is_set():
             raise BrowserSandboxError("Die Browser-Sitzung wird beendet.")
         sandbox._check_url(url)
+        if wait:
+            if self._worker is not None:
+                raise BrowserSandboxError("Die Browser-Sitzung läuft bereits.")
+            self._serve(url)
+            return
         try:
             self._links.put_nowait(url)
         except Full as exc:

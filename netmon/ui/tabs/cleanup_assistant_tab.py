@@ -197,6 +197,20 @@ class CleanupAssistantTab:
         self.subtabs.add(
             self.protocol_tab, text=app.tr("cleanup_tab_protocol", "Protocol")
         )
+        if (
+            Path("/var/lib/dpkg/status").is_file()
+            and Path("/usr/bin/apt-get").is_file()
+        ):
+            try:
+                from netmon.ui.tabs.package_residue_tab import PackageResidueTab
+            except ModuleNotFoundError:
+                from ui.tabs.package_residue_tab import PackageResidueTab
+            self.package_residue_tab = PackageResidueTab(self)
+            self.subtabs.insert(
+                self.protocol_tab,
+                self.package_residue_tab,
+                text=app.tr("residue_tab_title", "Package remnants"),
+            )
 
         self.overview_tab.columnconfigure(0, weight=1)
         self.overview_tab.rowconfigure(0, weight=2)
@@ -915,6 +929,7 @@ class CleanupAssistantTab:
             str(self.overview_tab): "overview",
             str(self.modules_tab): "modules",
             str(self.protocol_tab): "protocol",
+            str(getattr(self, "package_residue_tab", None)): "package_residue",
         }
         return mapping.get(current, "overview")
 
@@ -948,6 +963,7 @@ class CleanupAssistantTab:
             "overview": self.overview_tab,
             "modules": self.modules_tab,
             "protocol": self.protocol_tab,
+            "package_residue": getattr(self, "package_residue_tab", self.overview_tab),
         }.get(key, self.overview_tab)
         try:
             self.subtabs.select(target)
@@ -955,10 +971,13 @@ class CleanupAssistantTab:
             pass
 
     def _on_subtab_changed(self, _event=None):
+        key = self._selected_subtab_key()
+        if key == "package_residue":
+            self.package_residue_tab.open()
         settings = self._settings_store()
         if settings is None:
             return
-        settings[self.ACTIVE_SUBTAB_SETTINGS_KEY] = self._selected_subtab_key()
+        settings[self.ACTIVE_SUBTAB_SETTINGS_KEY] = key
         self._save_settings_safe()
 
     def _restore_cleanup_history(self):
@@ -1077,6 +1096,8 @@ class CleanupAssistantTab:
     def _record_cleanup_history(self, module_id: str, summary: str):
         module = self._module_by_id(module_id)
         module_title = module.title if module else module_id
+        if module_id == "package_residue":
+            module_title = self.tr("residue_tab_title", "Package remnants")
         entry = {
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "module_id": str(module_id or ""),

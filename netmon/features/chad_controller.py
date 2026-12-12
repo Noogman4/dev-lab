@@ -1133,7 +1133,7 @@ def build_chad_analysis_prompt(app, title: str, raw_text: str) -> str:
     service = app.__dict__.get("ai_service") or AiAnalysisService()
     filtered_text = (
         str(raw_text or "")
-        if profile_for_title(title).key == "system"
+        if profile_for_title(title).key in {"system", "package_residue"}
         else filter_chad_analysis_input(app, raw_text)
     )
     prompt = service.build_prompt(title, filtered_text)

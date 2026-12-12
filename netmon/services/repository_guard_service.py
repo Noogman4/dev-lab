@@ -337,7 +337,7 @@ class RepositoryGuardService:
                     )
                 )
 
-            if not components:
+            if not components and not str(source.get("suite") or "").endswith("/"):
                 findings.append(
                     self._finding(
                         source=source,

@@ -816,7 +816,7 @@ def test_radio_emergency_stop_uses_owned_lifecycle_without_process_name_signals(
         assert "angefordert" in logs[-1] and "beendet" not in logs[-1]
 
 
-def _recording_start_fixture(tmp_path, monkeypatch, *, context=False):
+def _recording_start_fixture(tmp_path, monkeypatch, *, context=False, by_station=False):
     app = SimpleNamespace(
         netmon_state_dir=str(tmp_path),
         radio_settings=radio_controller.default_radio_settings(),
@@ -830,6 +830,7 @@ def _recording_start_fixture(tmp_path, monkeypatch, *, context=False):
         tr=lambda _key, default=None: default,
         log=lambda _message: None,
     )
+    app.radio_settings["recordings_by_station"] = by_station
     app.radio_stations = [
         {
             "id": "station-1",
@@ -848,7 +849,11 @@ def _recording_start_fixture(tmp_path, monkeypatch, *, context=False):
 
     def start(url, target, **kwargs):
         calls.append((url, target, kwargs))
-        return SimpleNamespace(output_path=target, poll=lambda: 0, wait=lambda: 0)
+        descriptor, path = radio_controller.radio_sandbox._recording_target(
+            target, kwargs.get("station_name")
+        )
+        os.close(descriptor)
+        return SimpleNamespace(output_path=path, poll=lambda: 0, wait=lambda: 0)
 
     class ImmediateThread:
         def __init__(self, target, **_kwargs):
@@ -881,6 +886,7 @@ def test_start_radio_recording_uses_protected_worker_and_updates_status(
 ):
     app, calls, messages = _recording_start_fixture(tmp_path, monkeypatch)
     assert calls[0][0] == "https://example.com/live-1.mp3"
+    assert os.path.dirname(app.radio_last_record_path) == str(tmp_path / "records")
     assert "work_root" in calls[0][2]
     assert any("Aufnahme läuft:" in message for message in messages)
     assert "Aufnahme gespeichert:" in app.radio_record_status_var.get()
@@ -890,10 +896,14 @@ def test_start_radio_recording_uses_protected_worker_and_updates_status(
 
 
 def test_start_radio_recording_prefers_context_menu_station(tmp_path, monkeypatch):
-    _app, calls, _messages = _recording_start_fixture(
-        tmp_path, monkeypatch, context=True
+    app, calls, _messages = _recording_start_fixture(
+        tmp_path, monkeypatch, context=True, by_station=True
     )
     assert calls[0][0] == "https://example.com/live-2.mp3"
+    assert os.path.dirname(app.radio_last_record_path) == str(
+        tmp_path / "records" / "Station 2"
+    )
+    assert not (tmp_path / "records" / "Station 1").exists()
 
 
 def test_recording_file_path_includes_station_title_and_date(tmp_path):

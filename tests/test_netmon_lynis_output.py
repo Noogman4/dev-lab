@@ -1388,10 +1388,7 @@ def test_run_security_baseline_checks_evaluates_special_cases(
 
     command_map = {
         "test -d /sys/firmware/efi && echo ja || echo nein": (0, "ja"),
-        "grep -E 'password|pbkdf2' /boot/grub/grub.cfg >/dev/null 2>&1 && echo ja || echo nein": (
-            0,
-            "ja",
-        ),
+        _grub_password_spec()["command"]: (0, "ja"),
         "LANG=C LC_ALL=C mokutil --sb-state": (
             0,
             "SecureBoot disabled\nPlatform is in Setup Mode",
@@ -1603,6 +1600,59 @@ def test_grub_password_missing_config_is_not_applicable():
     assert result["status"] == "Nicht anwendbar"
     assert result["actual"] == "GRUB-Konfiguration nicht gefunden"
     assert "anderen Bootloader" in result["reason"]
+
+
+@pytest.mark.usefixtures("synthetic_sudo_probe")
+def test_grub_password_failed_read_does_not_report_missing_password():
+    result = _evaluate_grub_password_output(2, "")
+    assert result["status"] == "Fehler bei der Pruefung"
+    assert result["actual"] == "Pruefung fehlgeschlagen"
+
+
+@pytest.mark.parametrize("authorized", [False, True])
+def test_grub_password_unreadable_uses_only_an_authorized_status_check(
+    monkeypatch, authorized
+):
+    module = security_audit_controller
+    reads = []
+
+    def unreadable():
+        raise PermissionError("Permission denied")
+
+    def read_status(argv, *, timeout):
+        reads.append(argv)
+        return 0, "ja"
+
+    monkeypatch.setattr(module, "_grub_password_protected_native", unreadable)
+    monkeypatch.setattr(module, "run_cmd", read_status)
+    result = module._evaluate_baseline_check(
+        _grub_password_spec(),
+        root_context={
+            "is_root": False,
+            "has_sudo_session": authorized,
+            "root_available": authorized,
+        },
+    )
+    if authorized:
+        assert reads == [["sudo", "-n", "bash", "-lc", module._GRUB_PASSWORD_CHECK]]
+        assert result["status"] == "Erfuellt"
+        assert result["root_used"] == "Ja"
+    else:
+        assert reads == []
+        assert result["status"] == "Root-Rechte erforderlich"
+    assert result["requires_root_read"] is True
+
+
+def test_grub_password_indicators_ignore_comments_and_require_superusers(
+    monkeypatch, tmp_path
+):
+    module = security_audit_controller
+    config = tmp_path / "grub.cfg"
+    monkeypatch.setattr(module, "_GRUB_CONFIG_PATHS", (str(config),))
+    config.write_text('# set superusers="admin"\npassword_pbkdf2 admin test\n')
+    assert module._grub_password_protected_native() == (False, str(config))
+    config.write_text('set superusers="admin"\npassword_pbkdf2 admin test\n')
+    assert module._grub_password_protected_native() == (True, str(config))
 
 
 def _ufw_rules_spec():
@@ -2203,6 +2253,33 @@ def test_apt_repository_guard_check_returns_recommendation_for_signed_by_and_leg
     assert "/etc/apt/sources.list.d/zorin.sources" in result["detail_output"]
     assert "Globale Keyrings:" in result["detail_output"]
     assert "Erkannte Auffaelligkeiten:" in result["detail_output"]
+
+
+def test_unreadable_apt_source_keeps_the_failed_check_and_its_file(monkeypatch):
+    from types import SimpleNamespace
+
+    module = security_audit_controller
+    spec = next(
+        item
+        for item in module.SECURITY_BASELINE_CHECKS
+        if item["id"] == "pkg.apt_repository_signed_by_scoped"
+    )
+    path = "/etc/apt/sources.list.d/example.sources"
+    error = {
+        "code": "repo_file_unreadable",
+        "file_path": path,
+        "message": f"Permission denied: {path}",
+    }
+    service = SimpleNamespace(scan=lambda: {"errors": [error]})
+    monkeypatch.setattr(
+        module, "_baseline_repository_guard_service", lambda app: service
+    )
+    result = module._evaluate_baseline_check(spec)
+    assert result["status"] == "Fehler bei der Pruefung"
+    assert result["actual"] == "Pruefung unvollstaendig"
+    assert module._baseline_repository_targets(result) == {
+        ("repo_file_unreadable", path)
+    }
 
 
 def _critical_file_spec():

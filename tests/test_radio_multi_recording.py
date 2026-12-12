@@ -125,6 +125,27 @@ def test_ten_parallel_streams_write_separate_audio_metadata_and_flush(
         assert audio.stat().st_mode & 0o777 == path.stat().st_mode & 0o777 == 0o600
 
 
+def test_parallel_recordings_publish_audio_and_metadata_in_station_folders(
+    mode_factory, tmp_path
+):
+    existing = tmp_path / "older.mp3"
+    existing.write_bytes(b"older recording")
+    mode, _ = mode_factory()
+    mode.start(tmp_path, 1, by_station=True)
+    wait_for(lambda: all(row["status"] == "recording" for row in mode.snapshot()[0]))
+    mode.stop()
+    wait_for(lambda: not mode.busy)
+    assert list(tmp_path.glob("*.mp3")) == [existing]
+    assert existing.read_bytes() == b"older recording"
+    for row in mode.snapshot()[0]:
+        audio = Path(row["path"])
+        assert row["status"] == "stopped"
+        assert audio.parent == tmp_path / row["station"]["name"]
+        metadata = json.loads(audio.with_suffix(".json").read_text())
+        assert metadata["audio_file"] == audio.name
+        assert audio.read_bytes().endswith(b"flushed")
+
+
 def test_selection_duplicate_limit_and_total_with_single_recording(
     mode_factory, tmp_path
 ):

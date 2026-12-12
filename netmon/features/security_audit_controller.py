@@ -986,6 +986,21 @@ SECURITY_BASELINE_LYNIS_MATCH_RULES = {
 }
 
 
+_GRUB_CONFIG_PATHS = ("/boot/grub/grub.cfg", "/boot/grub2/grub.cfg")
+_GRUB_SUPERUSERS_PATTERN = r'^[ \t]*set[ \t]+superusers[ \t]*=[ \t]*"?[^" \t#]+'
+_GRUB_PASSWORD_PATTERN = r"^[ \t]*password(_pbkdf2)?[ \t]+[^ \t#]+[ \t]+[^ \t#]+"
+_GRUB_PASSWORD_CHECK = (
+    f"for config in {' '.join(_GRUB_CONFIG_PATHS)}; do\n"
+    '    [ -f "$config" ] || continue\n'
+    f"    exec /usr/bin/awk '/{_GRUB_SUPERUSERS_PATTERN}/ {{ users=1 }} "
+    f"/{_GRUB_PASSWORD_PATTERN}/ {{ password=1 }} "
+    'END { print (users && password) ? "ja" : "nein" }\' "$config"\n'
+    "done\n"
+    "echo 'GRUB-Konfiguration nicht gefunden' >&2\n"
+    "exit 2"
+)
+
+
 SECURITY_BASELINE_CHECKS = [
     {
         "id": "boot.uefi_active",
@@ -1007,11 +1022,11 @@ SECURITY_BASELINE_CHECKS = [
         "title": "GRUB-Passwortschutz erkannt",
         "expected": "ja",
         "source": "Datei",
-        "description": "Prueft, ob GRUB Hinweise auf Passwort- oder PBKDF2-Schutz enthaelt.",
+        "description": "Prueft, ob GRUB Superuser und eine Passwort-Anweisung konfiguriert hat.",
         "security_benefit": "Erschwert unautorisierte Boot-Parameter-Aenderungen.",
         "side_effects": "GRUB-Aenderungen muessen manuell gewartet werden.",
         "exceptions": "Abweichungen koennen in Test- oder Recovery-Umgebungen bewusst sein.",
-        "command": "grep -E 'password|pbkdf2' /boot/grub/grub.cfg >/dev/null 2>&1 && echo ja || echo nein",
+        "command": _GRUB_PASSWORD_CHECK,
         "config_source": "/boot/grub/grub.cfg",
         "check_kind": "shell_bool",
     },
@@ -3323,6 +3338,7 @@ def _run_read_command(command: str, *, run_cmd_fn=None, timeout: int = 15):
 
 
 ROOT_REQUIRED_BASELINE_CHECK_IDS = {
+    "boot.grub_password_protected",
     "auth.no_empty_password_accounts",
     "fw.ufw_active",
     "fw.ufw_rules_non_empty",
@@ -3447,8 +3463,8 @@ def _apply_baseline_diagnostics(
 ):
     context = root_context or {}
     root_used = bool(context.get("is_root"))
-    if not root_used and bool(context.get("has_sudo_session")):
-        root_used = str(check_method).startswith("sudo:")
+    if not root_used:
+        root_used = str(check_method).startswith(("sudo:", "pkexec:"))
     result["root_used"] = "Ja" if root_used else "Nein"
     result["check_method"] = check_method
     result["value_source"] = value_source or str(result.get("config_source") or "-")
@@ -3558,15 +3574,16 @@ def _boot_uefi_active_native() -> bool:
 
 
 def _grub_password_protected_native() -> tuple[bool, str]:
-    candidates = [
-        Path("/boot/grub/grub.cfg"),
-        Path("/boot/grub2/grub.cfg"),
-    ]
-    for path in candidates:
+    for candidate in _GRUB_CONFIG_PATHS:
+        path = Path(candidate)
         if not path.is_file():
             continue
         text = _read_text_file(path)
-        return bool(re.search(r"(password|pbkdf2)", text, re.IGNORECASE)), str(path)
+        enabled = bool(
+            re.search(_GRUB_SUPERUSERS_PATTERN, text, re.MULTILINE)
+            and re.search(_GRUB_PASSWORD_PATTERN, text, re.MULTILINE)
+        )
+        return enabled, str(path)
     raise FileNotFoundError(
         "Keine lesbare GRUB-Konfiguration unter /boot/grub/grub.cfg oder /boot/grub2/grub.cfg gefunden."
     )
@@ -3709,12 +3726,28 @@ def _read_native_root_check(
             "python:/sys/firmware/efi",
         )
 
-    if check_id == "boot.grub_password_protected" and not allow_mock_shell:
-        try:
-            enabled, path = _grub_password_protected_native()
-            return 0, ("ja" if enabled else "nein"), f"python:{path}"
-        except OSError as exc:
-            return 1, str(exc), "python:/boot/grub/grub.cfg"
+    if check_id == "boot.grub_password_protected":
+        if not allow_mock_shell:
+            try:
+                enabled, path = _grub_password_protected_native()
+                return 0, ("ja" if enabled else "nein"), f"python:{path}"
+            except PermissionError as exc:
+                if is_root:
+                    return 1, str(exc), "python:/boot/grub/grub.cfg"
+                if not root_available:
+                    return 77, "", "python:/boot/grub/grub.cfg"
+            except OSError as exc:
+                return 1, str(exc), "python:/boot/grub/grub.cfg"
+        if root_available and not is_root:
+            rc, out, method = _run_privileged_read_command(
+                _GRUB_PASSWORD_CHECK,
+                root_context=context,
+                run_cmd_fn=run_cmd_fn,
+            )
+            # An expired authorization does not say anything about GRUB.
+            if rc != 0 and _permission_error_text(out):
+                return 77, out, f"{method}:/boot/grub"
+            return rc, out, f"{method}:/boot/grub"
 
     if check_id == "auth.no_empty_password_accounts":
         if is_root:
@@ -4552,6 +4585,7 @@ def _evaluate_baseline_check(
             else f"{len(relevant_findings)} Auffaelligkeit(en)"
         )
         if errors:
+            result["actual"] = "Pruefung unvollstaendig"
             _mark_check_error(
                 result,
                 reason="Die Repository-Pruefung konnte nicht vollstaendig ausgewertet werden.",
@@ -4605,6 +4639,7 @@ def _evaluate_baseline_check(
         _mark_root_required(
             result,
             reason=_spec_root_required_reason(spec),
+            error=text,
         )
         return result
 
@@ -5265,9 +5300,10 @@ def _evaluate_baseline_check(
         actual = _shell_bool_actual(rc, text)
         result["actual"] = actual
         if rc != 0:
-            if str(
-                spec.get("id") or ""
-            ) == "boot.grub_password_protected" and _missing_file_text(text):
+            is_grub_check = spec.get("id") == "boot.grub_password_protected"
+            if is_grub_check:
+                result["actual"] = "Pruefung fehlgeschlagen"
+            if is_grub_check and _missing_file_text(text):
                 result["actual"] = "GRUB-Konfiguration nicht gefunden"
                 result["status"] = "Nicht anwendbar"
                 result["reason"] = (
@@ -5292,12 +5328,12 @@ def _evaluate_baseline_check(
                 result["reason"] = (
                     "Die lesende Pruefung hat den erwarteten Zustand nicht bestaetigt."
                 )
-            elif text:
+            elif text or is_grub_check:
                 result["actual"] = "Pruefung fehlgeschlagen"
                 _mark_check_error(
                     result,
                     reason="Die lesende Pruefung konnte technisch nicht zuverlaessig gelesen werden.",
-                    error=text,
+                    error=text or f"Exit-Code {rc}",
                 )
             else:
                 if actual == expected:
@@ -5845,7 +5881,11 @@ def on_security_baseline_select(app, _event=None):
             app, app.tr("baseline_detail_placeholder", "Noch kein Check ausgewaehlt.")
         )
         return
-    row = dict(rows[index])
+    _show_security_baseline_row(app, rows[index])
+
+
+def _show_security_baseline_row(app, row):
+    row = dict(row)
     row.update(
         {
             "detail_title_label": app.tr("baseline_detail_title", "Titel"),
@@ -5917,11 +5957,156 @@ def on_security_baseline_select(app, _event=None):
         }
     )
     _set_baseline_detail_text(app, _baseline_detail_text(row))
+    _set_baseline_detail_actions(app, row)
     show_security_baseline_detail_view(
         app,
         title=str(
             row.get("title") or app.tr("baseline_group_details", "Check Details")
         ),
+    )
+
+
+def _baseline_repository_targets(row):
+    result = row.get("repository_guard_result") or {}
+    items = result.get("errors") or _repository_guard_relevant_findings(result)
+    return {
+        (
+            item.get("code"),
+            item.get("file_path") or (item.get("details") or {}).get("file_path"),
+        )
+        for item in items
+    }
+
+
+def _open_baseline_repository_finding(app, row):
+    tab = _app_value(app, "tab_repository_guard")
+    if tab is None:
+        return
+    app._select_security_tab(tab)
+    app.run_repository_guard_scan()
+    targets = _baseline_repository_targets(row)
+    tree = _app_value(app, "repository_guard_findings_tree")
+    if not targets or tree is None:
+        return
+    if _app_value(app, "repository_guard_finding_filter_mode", "all") != "all":
+        app.set_repository_guard_finding_filter("all")
+    findings = _app_list(app, "repository_guard_visible_findings")
+    for iid, item in zip(tree.get_children(), findings):
+        key = (item.get("code"), (item.get("details") or {}).get("file_path"))
+        if key in targets:
+            tree.selection_set(iid)
+            tree.see(iid)
+            app.on_repository_guard_finding_select()
+            return
+
+
+def _recheck_security_baseline_row(
+    app, check_id, *, request_rights=False, show_detail=True
+):
+    spec = next(
+        (item for item in _baseline_checks(app) if item["id"] == check_id), None
+    )
+    if spec is None:
+        return
+    context = _detect_hardening_privilege_context(app)
+    if request_rights and not context["root_available"]:
+        reason = app.tr("baseline_quick_grub", "GRUB mit Systemrechten prüfen")
+        if not app.ensure_sudo_session(reason):
+            return
+        context = _detect_hardening_privilege_context(app)
+    row = _evaluate_baseline_check(spec, app=app, root_context=context)
+    _attach_lynis_references(app, [row])
+    app.security_baseline_results = [
+        row if item.get("id") == check_id else item
+        for item in _app_list(app, "security_baseline_results")
+    ]
+    refresh_security_baseline_overview(app)
+    refresh_security_baseline_table(app)
+    save_fn = _app_value(app, "_save_security_baseline")
+    if callable(save_fn):
+        save_fn()
+    if show_detail:
+        _show_security_baseline_row(app, row)
+
+
+def refresh_package_residue_baseline(app):
+    check_id = "pkg.dpkg_rc_residue_checked"
+    if any(
+        row.get("id") == check_id for row in _app_list(app, "security_baseline_results")
+    ):
+        _recheck_security_baseline_row(app, check_id, show_detail=False)
+
+
+def _open_package_residue_tab(app, cleanup):
+    app._select_tools_tab(cleanup.tab)
+    cleanup.subtabs.select(cleanup.package_residue_tab)
+    cleanup.package_residue_tab.open()
+
+
+def _set_baseline_detail_actions(app, row):
+    frame = _app_value(app, "security_baseline_detail_frame")
+    if frame is None:
+        return
+    frame.grid_remove()
+    check_id = row.get("id")
+    summary = str(row.get("reason") or row.get("description") or "")
+    error = str(row.get("check_error") or "").strip()
+    if check_id == "pkg.apt_repository_signed_by_scoped":
+        errors = (row.get("repository_guard_result") or {}).get("errors") or []
+        unreadable = [
+            str(item["file_path"])
+            for item in errors
+            if item.get("code") == "repo_file_unreadable" and item.get("file_path")
+        ]
+        if unreadable:
+            summary = (
+                app.tr(
+                    "baseline_quick_repo_unreadable",
+                    "NetMon konnte folgende APT-Paketquelle nicht lesen.",
+                )
+                + "\n"
+                + "\n".join(dict.fromkeys(unreadable))
+            )
+        elif error:
+            summary += f"\n{error}"
+    elif error:
+        summary += f"\n{error}"
+    _app_var_set(app, "security_baseline_detail_summary_var", summary)
+
+    action = app.btn_security_baseline_detail_action
+    cleanup = _app_value(app, "cleanup_assistant_tab_ui")
+    if check_id == "pkg.dpkg_rc_residue_checked" and hasattr(
+        cleanup, "package_residue_tab"
+    ):
+        action.configure(
+            text=app.tr("residue_open", "Show package remnants"),
+            command=lambda: _open_package_residue_tab(app, cleanup),
+        )
+        action.grid()
+    elif check_id == "pkg.apt_repository_signed_by_scoped":
+        action.configure(
+            text=app.tr("baseline_quick_open_repo", "Im Repository Guard öffnen"),
+            command=lambda: _open_baseline_repository_finding(app, row),
+        )
+        action.grid()
+    elif check_id == "boot.grub_password_protected" and row.get("status") in {
+        "Root-Rechte erforderlich",
+        "Fehler bei der Pruefung",
+    }:
+        action.configure(
+            text=app.tr("baseline_quick_grub", "GRUB mit Systemrechten prüfen"),
+            command=lambda: _recheck_security_baseline_row(
+                app, check_id, request_rights=True
+            ),
+        )
+        action.grid()
+    else:
+        action.grid_remove()
+    app.btn_security_baseline_recheck.configure(
+        command=lambda: _recheck_security_baseline_row(app, check_id)
+    )
+    app.btn_security_baseline_technical.configure(
+        command=lambda: frame.grid_remove() if frame.winfo_manager() else frame.grid()
     )
 
 

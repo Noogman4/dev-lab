@@ -1,4 +1,5 @@
 from netmon.features import repository_guard_controller
+from netmon.services.repository_guard_service import RepositoryGuardService
 
 
 def test_keyring_filter_matches_expected_codes():
@@ -337,6 +338,67 @@ def test_mark_selected_repository_guard_trusted_uses_trimmed_trustlist_path(
     ]
     assert app.logs == ["Repository Guard: Host als vertraut markiert: example.invalid"]
     assert scan_calls == [app]
+
+
+def test_trust_action_from_finding_persists_the_host_and_refreshes(
+    monkeypatch, tmp_path
+):
+    from types import SimpleNamespace
+
+    source_file = tmp_path / "example.sources"
+    source_file.write_text(
+        "Types: deb\nURIs: https://example.invalid/repo\nSuites: ./\n"
+        "Signed-By: /usr/share/keyrings/example.gpg\n",
+        encoding="utf-8",
+    )
+    service = RepositoryGuardService(
+        source_patterns=[str(source_file)],
+        flatpak_available_fn=lambda: False,
+        file_exists_fn=lambda _path: True,
+    )
+    trustlist_path = str(tmp_path / "trust.json")
+    result = service.scan()
+    finding = next(
+        item for item in result["findings"] if item["code"] == "repo_unknown_origin"
+    )
+    messages = []
+    app = type("App", (), {})()
+    app.log = messages.append
+    app.repository_guard_service = service
+    app.repository_guard_trustlist_path = trustlist_path
+    app.repository_guard_last_result = result
+    app.repository_guard_selected_source = {"host": "previous.invalid"}
+    app.repository_guard_visible_findings = [finding]
+    cleared = []
+    app.repository_guard_sources_tree = SimpleNamespace(
+        selection=lambda: ("repo-src-2",),
+        selection_remove=lambda *items: cleared.extend(items),
+    )
+    app.repository_guard_findings_tree = SimpleNamespace(
+        selection=lambda: ("repo-find-0",)
+    )
+    repository_guard_controller.on_repository_guard_finding_select(app)
+
+    def rescan(app):
+        app.repository_guard_last_result = service.scan(
+            trustlist=service.load_trustlist(trustlist_path)
+        )
+
+    monkeypatch.setattr(
+        repository_guard_controller, "run_repository_guard_scan", rescan
+    )
+    repository_guard_controller.run_repository_guard_primary_action(app)
+
+    assert cleared == ["repo-src-2"]
+    assert service.load_trustlist(trustlist_path)["trusted_hosts"].keys() == {
+        "example.invalid"
+    }
+    assert app.repository_guard_last_result["sources"][0]["trusted_host"] is True
+    assert not any(
+        item["code"] == "repo_unknown_origin"
+        for item in app.repository_guard_last_result["findings"]
+    )
+    assert messages == ["Repository Guard: Host als vertraut markiert: example.invalid"]
 
 
 def test_repository_guard_trustlist_returns_safe_default_without_service():

@@ -145,7 +145,7 @@ def _repository_guard_selected_finding(app) -> dict | None:
 
 
 def _repository_guard_selected_source_or_log(app) -> dict | None:
-    source = _repository_guard_selected_source(app)
+    _, source = _repository_guard_selection_context(app)
     if not source:
         app.log("Repository Guard: Keine Quelle ausgewählt.")
         return None
@@ -440,6 +440,10 @@ def on_repository_guard_source_select(app, _event=None):
     if source is None:
         app.repository_guard_selected_source = None
         return
+    app.repository_guard_selected_finding = None
+    findings_tree = _app_value(app, "repository_guard_findings_tree")
+    if findings_tree is not None and (selection := findings_tree.selection()):
+        findings_tree.selection_remove(*selection)
     app.repository_guard_selected_source = source
     _set_detail_text(app, format_repository_guard_source_details(source, app))
 
@@ -455,6 +459,10 @@ def on_repository_guard_finding_select(app, _event=None):
     if finding is None:
         app.repository_guard_selected_finding = None
         return
+    app.repository_guard_selected_source = None
+    sources_tree = _app_value(app, "repository_guard_sources_tree")
+    if sources_tree is not None and (selection := sources_tree.selection()):
+        sources_tree.selection_remove(*selection)
     app.repository_guard_selected_finding = finding
     _set_detail_text(app, format_repository_guard_finding_details(app, finding))
 

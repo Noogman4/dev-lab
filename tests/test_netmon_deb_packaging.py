@@ -44,6 +44,30 @@ def test_main_deb_builder_generates_required_policy_artifacts():
     assert 'find "$PKG_DIR" -type f -exec chmod 0644' in source
 
 
+def test_suite_control_keeps_description_and_installed_size_separate(tmp_path):
+    from scripts import build_netmon_suite_deb
+
+    control = tmp_path / "DEBIAN/control"
+    control.parent.mkdir()
+    control.write_text(
+        "Package: netmon\n"
+        "Depends: python3\n"
+        "Recommends: netmon-web-browser-runtime\n"
+        "Description: NetMon\n"
+        " The extended description belongs to Description.\n"
+    )
+
+    build_netmon_suite_deb._write_control(tmp_path, [])
+
+    fields = control.read_text().splitlines()
+    size = next(line for line in fields if line.startswith("Installed-Size: "))
+    assert size.split(": ", 1)[1].isdigit()
+    assert fields[-2:] == [
+        "Description: NetMon",
+        " The extended description belongs to Description.",
+    ]
+
+
 def test_final_permission_normalization_keeps_all_launchers_executable(tmp_path):
     """Execute the real permission pass, then invoke a fixture directly."""
     source = (PROJECT_ROOT / "scripts/build_netmon_deb.sh").read_text()

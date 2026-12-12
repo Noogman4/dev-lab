@@ -103,44 +103,9 @@ if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 fi
 
-ASSET_DIR="/opt/netmon-dark/assets/log-pics"
-seed_log_pics_dir() {
-  TARGET_DIR="$1"
-  [ -n "$TARGET_DIR" ] || return 0
-  mkdir -p "$TARGET_DIR" >/dev/null 2>&1 || return 0
-  if [ -d "$ASSET_DIR" ]; then
-    find "$ASSET_DIR" -maxdepth 1 -type f \
-      \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) | while IFS= read -r SRC; do
-      BASENAME="$(basename "$SRC")"
-      if [ ! -e "$TARGET_DIR/$BASENAME" ]; then
-        cp "$SRC" "$TARGET_DIR/$BASENAME" >/dev/null 2>&1 || true
-      fi
-    done
-  fi
-}
-
-documents_root_for_home() {
-  HOME_DIR="$1"
-  [ -n "$HOME_DIR" ] || return 1
-  if [ -d "$HOME_DIR/Documents" ]; then
-    printf '%s\n' "$HOME_DIR/Documents"
-    return 0
-  fi
-  if [ -d "$HOME_DIR/Dokumente" ]; then
-    printf '%s\n' "$HOME_DIR/Dokumente"
-    return 0
-  fi
-  printf '%s\n' "$HOME_DIR/Documents"
-}
-
-seed_netmon_log_pics_for_home() {
-  HOME_DIR="$1"
-  DOC_ROOT="$(documents_root_for_home "$HOME_DIR")"
-  [ -n "$DOC_ROOT" ] || return 0
-  seed_log_pics_dir "$DOC_ROOT/NetMon/Log-Pics"
-}
-
-seed_netmon_log_pics_for_home "/etc/skel"
+# Personal resources are prepared as the user on first launch, using XDG
+# Documents. Package hooks must not create an English Documents directory in
+# /etc/skel or write into existing home directories.
 
 exit 0
 POSTINST
@@ -155,6 +120,10 @@ PRERM
 chmod 755 "$PKG_DIR/DEBIAN/prerm"
 
 # Build
+find "$PKG_DIR" -type d -exec chmod 0755 {} +
+find "$PKG_DIR" -type f -exec chmod 0644 {} +
+chmod 0755 "$PKG_DIR/DEBIAN/postinst" "$PKG_DIR/DEBIAN/prerm" \
+  "$PKG_DIR/usr/bin/netmon-dark"
 rm -f "$OUT_DEB"
 dpkg-deb --root-owner-group --build "$PKG_DIR" "$OUT_DEB"
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import font as tkfont, ttk
 
 try:
     from netmon.features import chad_composer, chad_controller, chad_system_context
@@ -124,10 +124,42 @@ def build_chad_analysis_header_and_composer(app):
     ).grid(row=3, column=0, sticky="w", pady=(2, 0))
     app.attach_copy_paste_context_menu(app.chad_chat_input)
     chad_composer.bind_input(app)
-    return chat_layout
+    return chat_layout, composer_frame
 
 
-def build_chad_analysis_output(app, chat_layout, light_theme) -> None:
+def _build_chad_output_zoom(app, composer_frame, body_font, header_font):
+    controls = ttk.Frame(composer_frame)
+    controls.grid(row=0, column=0, sticky="w")
+    zoom_out, zoom_in, reset = (
+        ttk.Button(controls, text=label, width=5) for label in ("A−", "A+", "100 %")
+    )
+    for column, button in enumerate((zoom_out, zoom_in, reset)):
+        button.grid(row=0, column=column, padx=(0, 4))
+
+    fonts = [(font, font.cget("size")) for font in (body_font, header_font)]
+    saved_zoom = app.__dict__.get("settings", {}).get("chad_output_zoom", 100)
+    zoom_levels = range(85, 131, 15)
+    zoom = 100
+
+    def apply_zoom(percent, *, save=False):
+        nonlocal zoom
+        zoom = min(zoom_levels, key=lambda level: abs(level - percent))
+        for font, size in fonts:
+            font.configure(size=round(size * zoom / 100))
+        zoom_out.state(("disabled" if zoom == zoom_levels[0] else "!disabled",))
+        zoom_in.state(("disabled" if zoom == zoom_levels[-1] else "!disabled",))
+        reset.state(("disabled" if zoom == 100 else "!disabled",))
+        if save:
+            app.settings["chad_output_zoom"] = zoom
+            app.save_settings(log_success=False)
+
+    zoom_out.configure(command=lambda: apply_zoom(zoom - zoom_levels.step, save=True))
+    zoom_in.configure(command=lambda: apply_zoom(zoom + zoom_levels.step, save=True))
+    reset.configure(command=lambda: apply_zoom(100, save=True))
+    apply_zoom(saved_zoom if type(saved_zoom) is int else 100)
+
+
+def build_chad_analysis_output(app, chat_layout, composer_frame, light_theme) -> None:
     """Build the Chad output controls, analysis text and chat tags."""
     output_frame = ttk.Frame(chat_layout)
     output_frame.grid(row=0, column=0, sticky="nsew", pady=(0, 2))
@@ -209,7 +241,7 @@ def build_chad_analysis_output(app, chat_layout, light_theme) -> None:
     analysis_text_frame.rowconfigure(0, weight=1)
     analysis_scroll = ttk.Scrollbar(analysis_text_frame, orient="vertical")
     analysis_scroll.grid(row=0, column=1, sticky="ns")
-    app.chad_analysis_text = tk.Text(
+    app.chad_analysis_text = output = tk.Text(
         analysis_text_frame,
         wrap="word",
         height=18,
@@ -217,6 +249,17 @@ def build_chad_analysis_output(app, chat_layout, light_theme) -> None:
     )
     app.chad_analysis_text.grid(row=0, column=0, sticky="nsew")
     analysis_scroll.configure(command=app.chad_analysis_text.yview)
+
+    # Keep the output viewport's requested size independent of text zoom.
+    analysis_text_frame.configure(
+        width=output.winfo_reqwidth() + analysis_scroll.winfo_reqwidth(),
+        height=output.winfo_reqheight(),
+    )
+    analysis_text_frame.grid_propagate(False)
+
+    body_font = tkfont.Font(root=output, font=output.cget("font"))
+    header_font = tkfont.Font(root=output, font=("TkDefaultFont", 10, "bold"))
+    output.configure(font=body_font)
 
     def activate_analysis_scroll(_event=None):
         try:
@@ -232,7 +275,7 @@ def build_chad_analysis_output(app, chat_layout, light_theme) -> None:
     ):
         app.chad_analysis_text.tag_configure(
             tag_name,
-            font=("TkDefaultFont", 10, "bold"),
+            font=header_font,
             spacing1=8,
             spacing3=2,
         )
@@ -250,6 +293,7 @@ def build_chad_analysis_output(app, chat_layout, light_theme) -> None:
     app.chad_analysis_text.tag_configure("chat_spacer", spacing3=4)
     app._apply_chad_chat_theme(app._app_theme or light_theme)
     app.chad_analysis_text.configure(state="disabled")
+    _build_chad_output_zoom(app, composer_frame, body_font, header_font)
 
 
 def build_chad_analysis_footer(app, chat_layout) -> None:
@@ -281,7 +325,7 @@ def build_chad_analysis_footer(app, chat_layout) -> None:
 
 def build_chad_analysis_content(app, light_theme) -> None:
     """Build all content for the Chad analysis tab."""
-    chat_layout = build_chad_analysis_header_and_composer(app)
-    build_chad_analysis_output(app, chat_layout, light_theme)
+    chat_layout, composer_frame = build_chad_analysis_header_and_composer(app)
+    build_chad_analysis_output(app, chat_layout, composer_frame, light_theme)
     build_chad_analysis_footer(app, chat_layout)
     app._update_chad_controls_state()

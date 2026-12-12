@@ -11,7 +11,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.1.22~beta4+projectm1+suite2"
+VERSION = "1.1.22~beta4+projectm1+suite6"
 CHAD_ACCOUNT_DEPENDS = (
     "python3-gi, gir1.2-secret-1, python3-jwt, python3-cryptography, xdg-utils"
 )
@@ -20,8 +20,8 @@ BASE = (
     "3e5745164ec7283c6c28dd39624828bfc4d979d9f41ed1cba80f53225363dc15",
 )
 READER = (
-    "netmon-linux-reader_0.1.0~dev0+git.50dd072+icon1_amd64.deb",
-    "5f506ede4a190e44ffce54aeae66d7fe27cd7d0d7e466131d33c640f08f942bf",
+    "netmon-linux-reader_0.1.0~dev0+git.50dd072+icon1+chad1_amd64.deb",
+    "2c3e2eb01853bb827b93913f1033935ed50b528291934eff58ad9310a08a5fb2",
 )
 FIREFOX = (
     "netmon-mint-test-20261122/netmon-web-browser-runtime_153.7.0esr+netmon1_amd64.deb",
@@ -116,10 +116,16 @@ def _replace_functions(path, source_path, names, *, class_name=None):
 
 def _update_netmon_sources(stage):
     package = stage / "usr/lib/netmon/netmon"
-    apt_hook = stage / "etc/apt/apt.conf.d/89netmon-rkhunter-reference"
+    apt_hook_name = "etc/apt/apt.conf.d/89netmon-rkhunter-reference"
+    apt_hook = stage / apt_hook_name
     apt_hook.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / "packaging/89netmon-rkhunter-reference", apt_hook)
     apt_hook.chmod(0o644)
+    conffiles = stage / "DEBIAN/conffiles"
+    recorded = conffiles.read_text().splitlines() if conffiles.exists() else []
+    if f"/{apt_hook_name}" not in recorded:
+        conffiles.write_text("\n".join([*recorded, f"/{apt_hook_name}", ""]))
+        conffiles.chmod(0o644)
     _replace_functions(
         package / "app.py",
         ROOT / "netmon/app.py",
@@ -151,7 +157,34 @@ def _update_netmon_sources(stage):
     _replace_functions(
         package / settings,
         ROOT / "netmon" / settings,
-        ("build_settings_standalone_menu",),
+        ("build_settings_general_system", "build_settings_standalone_menu"),
+    )
+    security_tabs = Path("ui/tabs/security_tabs.py")
+    _replace_functions(
+        package / security_tabs,
+        ROOT / "netmon" / security_tabs,
+        ("build_security_baseline_detail_view",),
+    )
+    cleanup = Path("ui/tabs/cleanup_assistant_tab.py")
+    _replace_functions(
+        package / cleanup,
+        ROOT / "netmon" / cleanup,
+        (
+            "__init__",
+            "_selected_subtab_key",
+            "_restore_active_subtab",
+            "_on_subtab_changed",
+            "_record_cleanup_history",
+        ),
+        class_name="CleanupAssistantTab",
+    )
+    _replace_functions(package / "main.py", ROOT / "netmon/main.py", ("main",))
+    session = Path("modules/secure_browser/session.py")
+    _replace_functions(
+        package / session,
+        ROOT / "netmon" / session,
+        ("open",),
+        class_name="BrowserSession",
     )
     for relative in (
         "core/standalone_menu.py",
@@ -159,18 +192,25 @@ def _update_netmon_sources(stage):
         "features/chad_controller.py",
         "features/clamav_controller.py",
         "features/firewall_controller.py",
+        "features/repository_guard_controller.py",
         "features/security_audit_controller.py",
+        "features/web_browser_launcher.py",
         "core/chad_models.py",
         "core/log_redaction.py",
+        "core/package_residue.py",
         "core/rkhunter_apt_reference.py",
         "services/ai_online_service.py",
         "services/chad_account.py",
         "services/chad_account_helper.py",
+        "services/chad_tab_profiles.py",
+        "services/repository_guard_service.py",
         "services/rkhunter_analysis_service.py",
         "ui/chad_connection.py",
+        "ui/assets/netmon-roots-browser.png",
         "ui/chad_model_selectors.py",
         "ui/tabs/chad_settings_tab.py",
         "ui/tabs/chad_tab.py",
+        "ui/tabs/package_residue_tab.py",
         "core/radio_multi_recording.py",
         "core/radio_sandbox.py",
         "features/radio_controller.py",
@@ -201,6 +241,8 @@ def _update_netmon_sources(stage):
                     '    "chad_account_',
                     '    "chad_reasoning_',
                     '    "chad_status_online_unexpected_error"',
+                    '    "baseline_quick_',
+                    '    "residue_',
                     '    "security_systemcheck_sudo_reason"',
                     '    "security_systemcheck_local_running"',
                     '    "security_systemcheck_preparing_analysis"',
@@ -209,6 +251,7 @@ def _update_netmon_sources(stage):
                     '    "security_systemcheck_step_',
                     '    "security_systemcheck_status_summary_',
                     '    "radio_settings_recordings_by_station"',
+                    '    "settings_netmon_browser_menu"',
                 )
             )
         ]
@@ -225,6 +268,7 @@ def _write_control(stage, packages):
         for line in previous
         if ": " in line and not line[0].isspace()
     )
+    description = fields.pop("Description")
     dependencies = dict.fromkeys(
         dependency
         for value in (
@@ -272,6 +316,7 @@ def _write_control(stage, packages):
     )
     control.write_text(
         "".join(f"{key}: {value}\n" for key, value in fields.items())
+        + f"Description: {description}\n"
         + "".join(line + "\n" for line in previous if line.startswith(" "))
     )
     checksums = []

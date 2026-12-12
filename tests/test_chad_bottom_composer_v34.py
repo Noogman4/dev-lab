@@ -40,13 +40,37 @@ def test_input_and_actions_stay_below_scrollable_history(chad_app, geometry):
     root.geometry(geometry)
     history = fill_history(root, app)
     composer = app.chad_chat_input
-    assert (
-        history.winfo_rooty() + history.winfo_height()
-        <= app.btn_chad_import_file.winfo_rooty()
-    )
+    online = app.btn_chad_online
+    copy_prompt = app.btn_chad_browser
+    import_file = app.btn_chad_import_file
+
+    def right_edge(widget):
+        return widget.winfo_rootx() + widget.winfo_width()
+
+    assert history.winfo_rooty() + history.winfo_height() <= online.winfo_rooty()
     for button in (app.btn_chad_import_file, app.btn_chad_browser, app.btn_chad_online):
         assert button.winfo_rooty() + button.winfo_height() <= composer.winfo_rooty()
         assert button.winfo_ismapped()
+    model = app.chad_model_selectors.model
+    effort = app.chad_model_selectors.reasoning
+    assert model.winfo_ismapped() and effort.winfo_ismapped()
+    assert model.winfo_rooty() == effort.winfo_rooty()
+    assert model.winfo_height() == effort.winfo_height()
+    assert model.winfo_width() > effort.winfo_width()
+    assert model.winfo_rooty() + model.winfo_height() <= composer.winfo_rooty()
+    assert online.winfo_rooty() + online.winfo_height() <= model.winfo_rooty()
+    assert copy_prompt.winfo_rooty() == online.winfo_rooty()
+    assert right_edge(copy_prompt) < online.winfo_rootx()
+    assert right_edge(online) == right_edge(import_file) == right_edge(composer.master)
+    assert right_edge(effort) < import_file.winfo_rootx()
+    assert (
+        import_file.winfo_rooty()
+        <= effort.winfo_rooty()
+        < (import_file.winfo_rooty() + import_file.winfo_height())
+    )
+    prompt_center = copy_prompt.winfo_rootx() + copy_prompt.winfo_width() / 2
+    row_center = online.master.winfo_rootx() + online.master.winfo_width() / 2
+    assert abs(prompt_center - row_center) <= 1
     assert history.winfo_height() > composer.winfo_height()
     position = (composer.winfo_rootx(), composer.winfo_rooty(), composer.winfo_height())
     for index in ("1.0", "70.0", "end"):

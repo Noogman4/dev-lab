@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 from tempfile import NamedTemporaryFile
 
 
@@ -32,11 +33,26 @@ SECURE_BROWSER = MenuEntry(
     "Network;WebBrowser;",
     "secure-browser",
 )
+NETMON_BROWSER = MenuEntry(
+    "netmon-roots-browser.desktop",
+    "NetMonRoots Browser",
+    str(Path(__file__).resolve().parents[1] / "ui/assets/netmon-roots-browser.png"),
+    "Network;WebBrowser;",
+    "",
+)
+
 
 _MANAGED = "# NetMonRoots standalone menu entry\n"
 _HEADER = re.compile(r"^\[Desktop Entry\][ \t]*\n", re.MULTILINE)
 _NO_DISPLAY = re.compile(r"^NoDisplay[ \t]*=.*(?:\n|$)", re.MULTILINE)
 _HIDDEN = re.compile(r"^Hidden[ \t]*=.*(?:\n|$)", re.MULTILINE)
+
+
+def netmon_browser_command():
+    root = Path(__file__).resolve().parents[2]
+    if root == Path("/usr/lib/netmon"):
+        return "/usr/bin/netmon", "--browser"
+    return sys.executable, str(root / "netmon/app.py"), "--browser"
 
 
 def _user_entry_path(entry):
@@ -104,21 +120,20 @@ def _exec_arg(value):
 
 
 def _new_entry(entry, command):
-    return "\n".join(
-        (
-            _MANAGED.rstrip("\n"),
-            "[Desktop Entry]",
-            "Type=Application",
-            f"Name={entry.name}",
-            f"Exec={' '.join(_exec_arg(value) for value in command)}",
-            f"TryExec={_entry_string(command[0])}",
-            f"Icon={_entry_string(entry.icon)}",
-            "Terminal=false",
-            f"Categories={entry.categories}",
-            f"StartupWMClass={entry.window_class}",
-            "",
-        )
-    )
+    fields = [
+        _MANAGED.rstrip("\n"),
+        "[Desktop Entry]",
+        "Type=Application",
+        f"Name={entry.name}",
+        f"Exec={' '.join(_exec_arg(value) for value in command)}",
+        f"TryExec={_entry_string(command[0])}",
+        f"Icon={_entry_string(entry.icon)}",
+        "Terminal=false",
+        f"Categories={entry.categories}",
+    ]
+    if entry.window_class:
+        fields.append(f"StartupWMClass={entry.window_class}")
+    return "\n".join([*fields, ""])
 
 
 def _set_visibility(content, visible):

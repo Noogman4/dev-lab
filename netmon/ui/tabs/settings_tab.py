@@ -143,6 +143,41 @@ def build_settings_general_system(
         check.grid(
             row=row, column=0, columnspan=2, sticky="w", pady=(4, 0) if row != 1 else 0
         )
+    if app.__dict__.get("var_netmon_browser") is not None:
+        entry = standalone_menu.NETMON_BROWSER
+        label = app.tr(
+            "settings_netmon_browser_menu", "Eigenen Browser im Menü anzeigen"
+        )
+        try:
+            visible = standalone_menu.menu_visible(entry)
+        except (OSError, UnicodeError):
+            visible = False
+        menu_var = tk.BooleanVar(master=system_group, value=visible)
+
+        def toggle_browser_menu():
+            show = menu_var.get()
+            try:
+                standalone_menu.set_menu_visible(
+                    entry,
+                    show,
+                    standalone_menu.netmon_browser_command() if show else (),
+                )
+            except (OSError, ValueError) as exc:
+                menu_var.set(not show)
+                messagebox.showerror(
+                    label,
+                    app.tr(
+                        "settings_standalone_menu_error",
+                        "The app menu entry could not be changed.",
+                    )
+                    + "\n"
+                    + str(exc),
+                    parent=system_group,
+                )
+
+        ttk.Checkbutton(
+            system_group, text=label, variable=menu_var, command=toggle_browser_menu
+        ).grid(row=9, column=0, columnspan=2, sticky="w", pady=(4, 0))
     for row, key, fallback, variable, values, width in (
         (
             3,

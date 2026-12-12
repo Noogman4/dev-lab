@@ -9,7 +9,10 @@ from tkinter import ttk
 import pytest
 
 from netmon.app import App
+from netmon.core import standalone_menu
 from netmon.features import links_controller, web_browser_controller as routing
+from netmon.features import web_browser_launcher
+from netmon.main import main
 from netmon.modules.secure_browser import session
 from netmon.ui.linux_help_reader import LinuxHelpReader
 from netmon.ui.tabs.settings_tab import build_settings_general_system
@@ -146,7 +149,7 @@ def test_native_wayland_lookup_requires_a_display_name(tmp_path, monkeypatch):
         session._wayland_socket()
 
 
-def test_missing_provisioned_runtime_is_reported_without_starting(monkeypatch):
+def test_missing_provisioned_runtime_is_reported_without_starting(tmp_path, monkeypatch):
     missing = Path("/netmon-test-missing-browser/firefox")
     lstat = Path.lstat
 
@@ -161,7 +164,7 @@ def test_missing_provisioned_runtime_is_reported_without_starting(monkeypatch):
         "_display_socket",
         lambda: pytest.fail("Started before checking the runtime"),
     )
-    browser = session.BrowserSession(Path("/unused"), browser_dir=missing)
+    browser = session.BrowserSession(tmp_path / "profile", browser_dir=missing)
     browser.open("https://example.org/")
     try:
         assert browser._errors.get(timeout=5) == (
@@ -222,3 +225,40 @@ def test_nested_x11_keeps_brand_visible_in_weston_fullscreen_only():
     x11 = session._browser_policies(state_dir, runtime, nested_x11=True)
     assert pref not in wayland["policies"]["Preferences"]
     assert x11["policies"]["Preferences"][pref] == {"Value": True, "Status": "locked"}
+
+
+def test_installed_browser_menu_exec_is_the_packaged_entrypoint(monkeypatch):
+    monkeypatch.setattr(
+        standalone_menu,
+        "__file__",
+        "/usr/lib/netmon/netmon/core/standalone_menu.py",
+    )
+    assert standalone_menu.netmon_browser_command() == ("/usr/bin/netmon", "--browser")
+
+
+def test_menu_command_opens_the_shared_protected_profile(tmp_path, monkeypatch):
+    calls = []
+
+    def serve(browser, url):
+        assert browser._worker is None
+        calls.append((browser.state_dir, url))
+
+    monkeypatch.setattr(web_browser_launcher, "get_netmon_state_dir", lambda: tmp_path)
+    monkeypatch.setattr(session.BrowserSession, "_serve", serve)
+    assert main(["--browser"]) == 0
+    assert calls == [(tmp_path / "web-browser", "https://netmonroots.com/")]
+
+
+def test_menu_command_reports_the_protected_browser_error(tmp_path, monkeypatch):
+    errors = []
+
+    def serve(_browser, _url):
+        raise session.BrowserSandboxError("Browser nicht verfügbar")
+
+    monkeypatch.setattr(web_browser_launcher, "get_netmon_state_dir", lambda: tmp_path)
+    monkeypatch.setattr(session.BrowserSession, "_serve", serve)
+    monkeypatch.setattr(
+        web_browser_launcher.messagebox, "showerror", lambda *args: errors.append(args)
+    )
+    assert main(["--browser"]) == 1
+    assert errors == [("NetMonRoots Browser", "Browser nicht verfügbar")]

@@ -94,6 +94,21 @@ def test_scan_reports_missing_signed_by_keyring_file(tmp_path):
     assert "repo_no_signed_by" not in codes
 
 
+@pytest.mark.parametrize(
+    "suite, should_warn", [("./", False), ("releases/amd64/", False), ("stable", True)]
+)
+def test_scan_only_requires_components_for_named_apt_suites(tmp_path, suite, should_warn):
+    sources_file = tmp_path / "example.sources"
+    sources_file.write_text(
+        f"Types: deb\nURIs: https://example.invalid/repo\nSuites: {suite}\n",
+        encoding="utf-8",
+    )
+    result = RepositoryGuardService(source_patterns=[str(sources_file)]).scan()
+    codes = {item["code"] for item in result["findings"]}
+
+    assert ("repo_empty_components" in codes) is should_warn
+
+
 def test_scan_reports_unexpected_signed_by_path(tmp_path):
     sources_file = tmp_path / "thirdparty.list"
     sources_file.write_text(

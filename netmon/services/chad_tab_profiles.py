@@ -245,6 +245,19 @@ PROFILES = (
         "Zweck; Argumente und Wirkung; Risiko; ein passender begrenzter Übungs- oder Prüfschritt.",
     ),
     _profile(
+        "package_residue",
+        "dpkg-Paketreste",
+        "paketreste|package remnants",
+        "",
+        "Bewerte die ausgewählten dpkg-Paketreste und erkläre, welche Prüfung vor der Bereinigung sinnvoll ist.",
+        "Status rc bedeutet, dass das Paket entfernt wurde und dpkg noch Konfigurationsreste führt. "
+        "Beachte die angegebene Kernelzuordnung. Aus einem Rest allein folgt weder, dass ein Treiber läuft, "
+        "noch dass sein Kernel entfernt werden sollte. Berücksichtige, dass Systemkonfigurationen dauerhaft "
+        "entfernt werden können. Empfiehl vor einer Bereinigung die lokale APT-Vorschau.",
+        "Je Paket oder zusammengehöriger Gruppe eine kurze Einordnung, mögliche Auswirkung und "
+        "einen konkreten Prüfpunkt, wenn Informationen fehlen.",
+    ),
+    _profile(
         "security",
         "Security",
         "security|sicherheit",

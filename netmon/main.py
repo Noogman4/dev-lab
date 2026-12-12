@@ -649,12 +649,10 @@ def run_headless_smoke(app_cls, *, theme_name=None):
 
 
 def main(argv=None):
-    try:
-        from netmon.app import App, TK_IMPORT_ERROR, TkError, run_headless_snapshot, tk
-    except ModuleNotFoundError:
-        from app import App, TK_IMPORT_ERROR, TkError, run_headless_snapshot, tk
-
     parser = argparse.ArgumentParser(description="NetMon GUI / headless launcher")
+    parser.add_argument(
+        "--browser", action="store_true", help="Open the dedicated NetMonRoots Browser."
+    )
     parser.add_argument(
         "--headless",
         action="store_true",
@@ -672,6 +670,16 @@ def main(argv=None):
         help="Create the NetMon GUI once, skip heavy startup actions, and exit.",
     )
     args, unknown_args = parser.parse_known_args(argv)
+
+    if args.browser:
+        from netmon.features.web_browser_launcher import run_from_menu
+
+        return run_from_menu()
+
+    try:
+        from netmon.app import App, TK_IMPORT_ERROR, TkError, run_headless_snapshot, tk
+    except ModuleNotFoundError:
+        from app import App, TK_IMPORT_ERROR, TkError, run_headless_snapshot, tk
 
     print(f"[NetMon] startup_error.log: {get_startup_error_log_path()}")
     if unknown_args:

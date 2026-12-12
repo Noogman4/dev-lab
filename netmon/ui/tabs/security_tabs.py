@@ -289,7 +289,7 @@ def build_security_baseline_detail_view(app, baseline_content) -> None:
     app.security_baseline_detail_view = ttk.Frame(baseline_content)
     app.security_baseline_detail_view.grid(row=0, column=0, sticky="nsew")
     app.security_baseline_detail_view.columnconfigure(0, weight=1)
-    app.security_baseline_detail_view.rowconfigure(1, weight=1)
+    app.security_baseline_detail_view.rowconfigure(3, weight=1)
     detail_header = ttk.Frame(app.security_baseline_detail_view)
     detail_header.grid(row=0, column=0, sticky="ew", pady=(0, 6))
     detail_header.columnconfigure(1, weight=1)
@@ -308,8 +308,34 @@ def build_security_baseline_detail_view(app, baseline_content) -> None:
         justify="left",
         font=("TkDefaultFont", 10, "bold"),
     ).grid(row=0, column=1, sticky="w", padx=(10, 0))
-    detail_frame = ttk.Frame(app.security_baseline_detail_view)
-    detail_frame.grid(row=1, column=0, sticky="nsew")
+    app.security_baseline_detail_summary_var = tk.StringVar()
+    summary = ttk.Label(
+        app.security_baseline_detail_view,
+        textvariable=app.security_baseline_detail_summary_var,
+        justify="left",
+    )
+    summary.grid(row=1, column=0, sticky="ew", pady=(0, 6))
+    summary.bind("<Configure>", lambda event: summary.configure(wraplength=event.width))
+
+    actions = ttk.Frame(app.security_baseline_detail_view)
+    actions.grid(row=2, column=0, sticky="ew", pady=(0, 6))
+    app.btn_security_baseline_detail_action = ttk.Button(actions)
+    app.btn_security_baseline_detail_action.grid(row=0, column=0, padx=(0, 6))
+    app.btn_security_baseline_detail_action.grid_remove()
+    app.btn_security_baseline_recheck = ttk.Button(
+        actions, text=app.tr("baseline_quick_recheck", "Erneut prüfen")
+    )
+    app.btn_security_baseline_recheck.grid(row=0, column=1, padx=(0, 6))
+    app.btn_security_baseline_technical = ttk.Button(
+        actions, text=app.tr("baseline_quick_technical", "Technische Details")
+    )
+    app.btn_security_baseline_technical.grid(row=0, column=2)
+
+    app.security_baseline_detail_frame = detail_frame = ttk.Frame(
+        app.security_baseline_detail_view
+    )
+    detail_frame.grid(row=3, column=0, sticky="nsew")
+    detail_frame.grid_remove()
     detail_frame.columnconfigure(0, weight=1)
     detail_frame.rowconfigure(0, weight=1)
     scroll_y = ttk.Scrollbar(detail_frame, orient="vertical")
