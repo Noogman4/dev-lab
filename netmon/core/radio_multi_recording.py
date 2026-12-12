@@ -122,7 +122,9 @@ class MultiRecording:
             elif identifier in self._session:
                 self._session[identifier]["stop"].set()
 
-    def start(self, directory, minutes, *, external_count=0, work_root=None):
+    def start(
+        self, directory, minutes, *, external_count=0, work_root=None, by_station=False
+    ):
         minutes = int(minutes)
         if not 1 <= minutes <= 1440:
             raise ValueError(
@@ -178,7 +180,9 @@ class MultiRecording:
                 "Gemeinsame Verbindungs-, Bandbreiten- und Encoderprüfung läuft …",
             )
             thread = threading.Thread(
-                target=self._run, args=(directory, minutes, work_root), daemon=False
+                target=self._run,
+                args=(directory, minutes, work_root, by_station),
+                daemon=False,
             )
             try:
                 thread.start()
@@ -191,7 +195,7 @@ class MultiRecording:
         with self._lock:
             self._rows[key].update(values)
 
-    def _run(self, directory, minutes, work_root):
+    def _run(self, directory, minutes, work_root, by_station):
         workers = []
         publish = threading.Event()
         staging = None
@@ -214,6 +218,7 @@ class MultiRecording:
                         minutes,
                         work_root,
                         publish,
+                        by_station,
                     ),
                     daemon=False,
                 )
@@ -319,7 +324,9 @@ class MultiRecording:
                 self._active = False
                 self._session = {}
 
-    def _record(self, key, state, staging, directory, minutes, work_root, publish):
+    def _record(
+        self, key, state, staging, directory, minutes, work_root, publish, by_station
+    ):
         row = self._rows[key]
         station = row["station"]
         proc = None
@@ -368,9 +375,24 @@ class MultiRecording:
                     and final_path is None
                     and not self._cancel.is_set()
                 ):
-                    candidate = directory / name
-                    with user_json_write_scope(candidate):
-                        os.link(proc.output_path, candidate, follow_symlinks=False)
+                    station_name = (
+                        str(station.get("name") or "Radio") if by_station else None
+                    )
+                    with (
+                        user_json_write_scope(directory),
+                        radio_sandbox.recording_directory(directory, station_name) as (
+                            target_dir,
+                            target_fd,
+                        ),
+                    ):
+                        candidate = target_dir / name
+                        with user_json_write_scope(candidate):
+                            os.link(
+                                proc.output_path,
+                                name,
+                                dst_dir_fd=target_fd,
+                                follow_symlinks=False,
+                            )
                     final_path = candidate
                     proc.output_path = str(final_path)
                     self._update(key, path=str(final_path))

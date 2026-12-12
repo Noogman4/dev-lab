@@ -1,8 +1,11 @@
 import threading
 from types import SimpleNamespace
 
+import pytest
+
+import netmon.app as app_module
 from netmon.app import App
-from netmon.features import chad_controller
+from netmon.features import chad_controller, security_audit_controller
 
 
 class DummyVar:
@@ -149,8 +152,8 @@ def test_refresh_chad_security_tools_status_reports_rkhunter_and_clamav(monkeypa
     assert "ClamAV fehlt" in status
 
 
-def test_run_next_security_systemcheck_step_sends_missing_tool_result_to_chad():
-    app = App.__new__(App)
+def test_run_next_security_systemcheck_step_collects_missing_tool_for_summary():
+    app = _systemcheck_app()
     app.security_systemcheck_queue = [
         {
             "title": "rkhunter Analyse",
@@ -158,26 +161,16 @@ def test_run_next_security_systemcheck_step_sends_missing_tool_result_to_chad():
             "unavailable_text": lambda: "rkhunter fehlt lokal",
         }
     ]
-    app.security_systemcheck_running = True
-    app.security_systemcheck_lock_chad_tab = True
-    app.security_systemcheck_results = []
-    app.security_systemcheck_status_var = DummyVar("")
-    captured = {}
-
-    def fake_send(title, raw_text, done_callback=None):
-        captured["title"] = title
-        captured["raw_text"] = raw_text
-        captured["done_callback"] = done_callback
-
-    app._send_security_systemcheck_result_to_chad = fake_send
-    app.after = lambda _delay, callback: callback()
-    app.append_to_chad_output = lambda *_args, **_kwargs: None
+    summaries = []
+    app._send_security_systemcheck_summary_to_chad = lambda: summaries.append(
+        app._build_security_systemcheck_summary_text()
+    )
 
     app._run_next_security_systemcheck_step()
 
-    assert captured["title"] == "rkhunter Analyse"
-    assert captured["raw_text"] == "rkhunter fehlt lokal"
-    assert captured["done_callback"] == app._run_next_security_systemcheck_step
+    assert len(summaries) == 1
+    assert "rkhunter fehlt lokal" in summaries[0]
+    assert "Collected with problems: 1" in summaries[0]
 
 
 def test_selected_security_systemcheck_specs_use_app_rkhunter_runner():
@@ -238,6 +231,259 @@ def test_collect_clamav_for_systemcheck_prefers_stable_snapshot():
 
     assert "Funde: 0" in result
     assert "Keine Bedrohungen gefunden" in result
+
+
+def _systemcheck_app():
+    app = App.__new__(App)
+    app.tr = lambda _key, fallback: fallback
+    app.security_systemcheck_running = False
+    app.security_systemcheck_status_var = DummyVar("")
+    app.chad_online_status_var = DummyVar("Online analysis: inactive")
+    app.chad_analysis_status_var = DummyVar("")
+    app.chad_analysis_source_var = DummyVar("")
+    app.ai_online_service = SimpleNamespace(is_available=lambda: True)
+    app.refresh_chad_security_tools_status = lambda: None
+    app.append_to_chad_output = lambda *_args: None
+    app._send_security_systemcheck_summary_to_chad = lambda: None
+    app.after = lambda _delay, callback: callback()
+    return app
+
+
+@pytest.mark.parametrize("outcome", ["answer", "timeout", "offline", "exception"])
+def test_systemcheck_shows_current_phase_and_final_outcome(monkeypatch, outcome):
+    app = _systemcheck_app()
+    app._send_security_systemcheck_summary_to_chad = (
+        App._send_security_systemcheck_summary_to_chad.__get__(app)
+    )
+    app.clamav_running = False
+    app.chad_pending_files = [{"type": "image"}]
+    app.log_safe = lambda *_args: None
+    append_log, futures, requests, scheduled = [], [], [], []
+    app.after = lambda _delay, callback: scheduled.append(callback)
+    monkeypatch.setattr(
+        chad_controller, "call_in_ui_thread", lambda _app, fn: scheduled.append(fn)
+    )
+    monkeypatch.setattr(
+        chad_controller,
+        "append_to_chad_output",
+        lambda _app, title, text, kind=None: append_log.append((title, text, kind)),
+    )
+    monkeypatch.setattr(chad_controller, "ensure_chad_enabled", lambda *_args: True)
+    monkeypatch.setattr(
+        chad_controller,
+        "threading",
+        SimpleNamespace(
+            Thread=lambda target, daemon: SimpleNamespace(
+                start=lambda: futures.append(target)
+            )
+        ),
+    )
+    available = True
+
+    def analyze(prompt, files):
+        requests.append((prompt, files))
+        if outcome == "exception":
+            raise RuntimeError("synthetic service interruption")
+        if outcome == "timeout":
+            return False, "Zeitlimit erreicht"
+        return True, "Chad response"
+
+    app.ai_online_service = SimpleNamespace(
+        is_available=lambda: available, analyze=analyze
+    )
+
+    def start_scan():
+        assert app.chad_online_status_var.get() == "System check running locally…"
+        assert app.chad_analysis_status_var.get() == "Checking now: ClamAV"
+        app.clamav_running = True
+
+    app._selected_security_systemcheck_specs = lambda: [
+        {
+            "title": "ClamAV",
+            "runner": start_scan,
+            "collector": lambda: "Synthetic scan output",
+            "wait": lambda: app.clamav_running,
+        }
+    ]
+
+    app.run_selected_security_systemcheck()
+    assert not requests and not futures
+    app.clamav_running = False
+    available = outcome != "offline"
+    scheduled.pop(0)()
+    scheduled.pop(0)()
+    if available:
+        assert len(futures) == 1
+        assert app.chad_online_status_var.get() == "Analyse läuft..."
+        futures.pop(0)()
+        assert app.security_systemcheck_running
+        scheduled.pop(0)()
+        assert len(requests) == 1
+        assert "Synthetic scan output" in requests[0][0]
+        assert requests[0][1] == []
+    else:
+        assert not futures and not requests
+        assert "API-Schlüssel fehlt." in app.chad_analysis_status_var.get()
+    assert not app.security_systemcheck_running
+    assert not app.security_systemcheck_lock_chad_tab
+    assert app.chad_pending_files == [{"type": "image"}]
+    if outcome == "answer":
+        assert app.chad_online_status_var.get() == "Analysis completed."
+        assert app.chad_online_result == "Chad response"
+        assert any(text == "Chad response" for _title, text, _kind in append_log)
+    else:
+        assert any(kind == "error" for _title, _text, kind in append_log)
+        assert "failed" in app.security_systemcheck_status_var.get()
+
+
+@pytest.mark.parametrize(
+    "selected, approved, valid_at_scan",
+    [
+        (False, False, False),
+        (True, False, False),
+        (True, True, False),
+        (True, True, True),
+    ],
+)
+def test_systemcheck_only_requests_sudo_up_front_for_rkhunter(
+    monkeypatch, selected, approved, valid_at_scan
+):
+    app = _systemcheck_app()
+    events = []
+    monkeypatch.setattr(chad_controller, "ensure_chad_enabled", lambda *_args: True)
+    monkeypatch.setattr(app_module, "check_sudo_nopasswd", lambda: valid_at_scan)
+
+    def authorize(_reason):
+        events.append("authorize")
+        return approved
+
+    def rkhunter(*, prompt_for_sudo):
+        assert prompt_for_sudo is False
+        events.append("rkhunter")
+        app.rkhunter_scan_run = object()
+        app.rkhunter_last_result = {"scan_completed": True}
+        app.rkhunter_last_scan_output = "Fresh rkhunter output"
+
+    app.ensure_sudo_session = authorize
+    app.rkhunter_last_scan_output = "Stale rkhunter output"
+    app._selected_security_systemcheck_specs = lambda: [
+        {
+            "title": "Monitoring",
+            "runner": None,
+            "collector": lambda: events.append("monitoring") or "Monitoring summary",
+        },
+        *(
+            [
+                {
+                    "title": "rkhunter",
+                    "needs_sudo": True,
+                    "availability": lambda: True,
+                    "runner": rkhunter,
+                    "collector": app._collect_rkhunter_for_systemcheck,
+                    "run_attr": "rkhunter_scan_run",
+                    "result_attr": "rkhunter_last_result",
+                    "result_ok": lambda result: result["scan_completed"],
+                }
+            ]
+            if selected
+            else []
+        ),
+    ]
+
+    app.run_selected_security_systemcheck()
+
+    assert events == (
+        (["authorize"] if selected else [])
+        + ["monitoring"]
+        + (["rkhunter"] if valid_at_scan else [])
+    )
+    sections = app.security_systemcheck_collected_sections
+    assert len(sections) == 1 + selected
+    assert sections[0]["ok"]
+    if selected:
+        assert sections[1]["ok"] == valid_at_scan
+        assert sections[1]["text"] == (
+            "Fresh rkhunter output"
+            if valid_at_scan
+            else "Skipped: administrator approval is missing."
+        )
+    summary = app._build_security_systemcheck_summary_text()
+    assert "Stale rkhunter output" not in summary
+    assert ("rkhunter [skipped or unsuccessful]" in summary) == (
+        selected and not valid_at_scan
+    )
+
+
+def test_systemcheck_does_not_consume_cached_startup_guard_result(tmp_path):
+    app = _systemcheck_app()
+    app.startup_guard_running = False
+    app.startup_guard_service = object()
+    app.startup_guard_baseline_path = str(tmp_path / "missing-baseline")
+    app.startup_guard_last_result = {"previous": "Stale startup scan"}
+    app.log = lambda _text: None
+    app.open_startup_guard_tab = lambda: None
+    app.set_startup_guard_light = lambda *_args: None
+    app.update_startup_guard_output = lambda _text: None
+    app.security_systemcheck_queue = [
+        {
+            "title": "Startup Guard",
+            "runner": lambda: security_audit_controller.startup_guard_check(app),
+            "wait": lambda: app.startup_guard_running,
+            "collector": lambda: pytest.fail("The cached result must not be read"),
+            "run_attr": "startup_guard_check_run",
+            "result_attr": "startup_guard_last_result",
+        }
+    ]
+
+    app._run_next_security_systemcheck_step()
+
+    assert app.security_systemcheck_collected_sections == [
+        {
+            "title": "Startup Guard",
+            "ok": False,
+            "text": "No evaluable result from this run.",
+        },
+    ]
+    assert app.startup_guard_last_result == {"previous": "Stale startup scan"}
+
+
+@pytest.mark.parametrize("other_scan", [False, True])
+def test_systemcheck_only_collects_the_async_scan_it_started(other_scan):
+    app = _systemcheck_app()
+    scheduled = []
+    app.after = lambda _delay, callback: scheduled.append(callback)
+    app.lynis_running = False
+    app.lynis_last_result = {"rc": 0}
+
+    def start_lynis():
+        app.lynis_running = True
+        app.lynis_audit_run = object()
+
+    app.security_systemcheck_queue = [
+        {
+            "title": "Lynis",
+            "runner": start_lynis,
+            "wait": lambda: app.lynis_running,
+            "collector": lambda: app.lynis_last_result["text"],
+            "run_attr": "lynis_audit_run",
+            "result_attr": "lynis_last_result",
+            "result_ok": lambda result: result["rc"] == 0,
+        }
+    ]
+    app._run_next_security_systemcheck_step()
+    assert not app.__dict__.get("security_systemcheck_collected_sections")
+
+    app.lynis_running = False
+    app.lynis_last_result = {"rc": 0, "text": "Fresh audit"}
+    if other_scan:
+        app.lynis_audit_run = object()
+    scheduled.pop(0)()
+
+    section = app.security_systemcheck_collected_sections[0]
+    assert section["ok"] is not other_scan
+    assert section["text"] == (
+        "No evaluable result from this run." if other_scan else "Fresh audit"
+    )
 
 
 def test_save_and_load_chad_analysis_json_roundtrip(tmp_path):

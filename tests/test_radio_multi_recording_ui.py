@@ -188,8 +188,9 @@ def test_popup_start_and_hidden_running_status_remain_responsive(
 ):
     from test_radio_multi_recording import FakeRecording, wait_for
 
-    app, actions, _, _ = radio_pages
-    add_station(app)
+    app, actions, _, recordings = radio_pages
+    station = add_station(app)
+    assert radio.set_recordings_by_station(app, True)
     controller.add_selected(app)
     mode = controller.manager(app)
     mode.check_seconds = 0.7
@@ -233,3 +234,4 @@ def test_popup_start_and_hidden_running_status_remain_responsive(
         window.refresh()
     assert "beendet" in app.radio_record_status_var.get()
     assert "disabled" not in host_button.state()
+    assert len(list((recordings / station["name"]).glob("*.mp3"))) == 1

@@ -14,6 +14,7 @@ import pytest
 from netmon import app as app_module
 from netmon import main
 from netmon.core import crash, diagnostics, log_redaction as redact, private_logs
+from netmon.features import firewall_controller
 
 SECRET = "SYNTHETIC_VALUE_NEVER_PERSIST"
 PEM = (
@@ -211,6 +212,47 @@ def test_runtime_gui_stdout_files_and_network_memory_are_redacted(tmp_path, caps
     assert SECRET not in "".join(captured + app._network_debug_entries)
     for path in (tmp_path / "logs").iterdir():
         assert SECRET not in path.read_text()
+
+
+def test_firewall_status_displays_rows_and_persists_one_redacted_record(
+    tmp_path, monkeypatch
+):
+    displayed = []
+    path = tmp_path / "runtime.log"
+    app = app_module.App.__new__(app_module.App)
+    app._runtime_log_paths = lambda: [str(path)]
+    app.ensure_sudo_session = lambda _purpose: True
+    app.ufw_lock = app_module.threading.Lock()
+    app.text = SimpleNamespace(
+        insert=lambda _index, value: displayed.append(value), see=lambda _index: None
+    )
+    fw_output = (
+        "Status: active\n"
+        "Default: deny (incoming), allow (outgoing)\n"
+        f"Logging: on (low) password={SECRET}\n"
+        "443/tcp ALLOW IN Anywhere\n"
+    )
+
+    def read_firewall(command, *, timeout):
+        assert command == ["sudo", "-n", "ufw", "status", "verbose"]
+        return 0, fw_output
+
+    monkeypatch.setattr(firewall_controller, "run_cmd", read_firewall)
+    app.fw_status()
+    report = displayed[0]
+    assert (
+        "Firewall status\nActive: active\nDefault IN: DENY\nDefault OUT: ALLOW"
+        in report
+    )
+    assert "\n=== STANDARD PORTS (IPv4) ===\nALLOW IN  443/tcp" in report
+    assert SECRET not in report
+    records = path.read_text().splitlines()
+    assert len(records) == 1
+    assert r"Firewall status\nActive: active\nDefault IN: DENY" in records[0]
+    assert SECRET not in records[0]
+
+    app.log("Firewall status\nUntrusted continuation")
+    assert r"Firewall status\nUntrusted continuation" in displayed[-1]
 
 
 def test_port_debug_records_remain_valid_json_with_sensitive_fields_redacted(

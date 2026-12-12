@@ -15,6 +15,7 @@ import urllib.error
 import urllib.request
 import zlib
 
+from netmon.core.chad_models import MODEL_LABELS, compatible_reasoning
 from netmon.core.image_snapshot import (
     ImageSnapshot,
     attachment_snapshots,
@@ -36,6 +37,8 @@ _MAX_TRANSPORT_BYTES = 2 * 1024 * 1024
 _MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 _MAX_ERROR_BYTES = 64 * 1024
 _READ_CHUNK_BYTES = 16 * 1024
+OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
+OPENAI_MODELS_URL = "https://api.openai.com/v1/models"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -308,13 +311,55 @@ class AiOnlineService:
     def __init__(self):
         self.api_key = os.environ.get("OPENAI_API_KEY", "").strip()
         self.default_model = "gpt-4.1-mini"
+        self.api_reasoning = ""
         self.last_usage = {}
         self.last_usage_text = ""
         self._http_lock = threading.Lock()
         self.last_response_incomplete = False
+        self.connection = "api"
+        self._account = ("", "", 0, "")
 
     def is_available(self):
-        return bool(self.api_key)
+        return self._credentials() is not None
+
+    def set_account(self, token="", model="", expires=0, reasoning=""):
+        self._account = (token, model, expires, compatible_reasoning(model, reasoning))
+
+    def active_model(self):
+        return self._account[1] if self.connection == "chatgpt" else self.default_model
+
+    def _credentials(self):
+        if self.connection == "chatgpt":
+            token, model, expires, effort = self._account
+            if token and model and expires > time.time():
+                return token, model, True, effort
+            return None
+        if self.api_key:
+            return (
+                self.api_key,
+                self.default_model,
+                False,
+                compatible_reasoning(self.default_model, self.api_reasoning),
+            )
+        return None
+
+    def account_models(self, token):
+        status, body = self._post_json(
+            OPENAI_MODELS_URL, {"Authorization": f"Bearer {token}"}, None, timeout=20
+        )
+        if status != 200:
+            raise ValueError("ChatGPT model list unavailable.")
+        entries = json.loads(body).get("models", [])
+        return {
+            item["slug"]: item["display_name"]
+            for item in entries
+            if isinstance(item, dict)
+            and item.get("visibility") == "list"
+            and isinstance(item.get("slug"), str)
+            and 0 < len(item["slug"]) <= 128
+            and isinstance(item.get("display_name"), str)
+            and 0 < len(item["display_name"]) <= 160
+        }
 
     def image_to_data_url(self, image: ImageSnapshot | str) -> str:
         # Direct callers still get a bounded, no-follow read. Queued attachments
@@ -333,7 +378,7 @@ class AiOnlineService:
             for snapshot in attachment_snapshots(files)
         ]
 
-    def _post_json(self, url: str, headers: dict, payload: dict, timeout: int):
+    def _post_json(self, url: str, headers: dict, payload: dict | None, timeout: int):
         deadline = time.monotonic() + timeout
         _remaining(deadline)
         # System DNS cannot be cancelled portably. Bound the caller and permit
@@ -446,7 +491,11 @@ class AiOnlineService:
                 session.mount("http://", BudgetAdapter())
                 session.mount("https://", BudgetAdapter())
                 session.resolve_redirects = lambda *args, **kwargs: iter(())
-                with session.post(
+                # Preserve the selected Bearer credential when netrc is configured.
+                if "Authorization" in headers:
+                    session.auth = lambda request: request
+                send = session.get if payload is None else session.post
+                with send(
                     url,
                     headers=headers,
                     json=payload,
@@ -466,8 +515,8 @@ class AiOnlineService:
                         deadline,
                     )
 
-        body = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+        body = json.dumps(payload).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(url, data=body, headers=headers)
         opener = urllib.request.build_opener(
             _NoRedirect(),
             _BudgetHTTPHandler(
@@ -615,78 +664,116 @@ class AiOnlineService:
             return False, "Empty response from API."
         return True, text
 
-    @staticmethod
-    def _redact_outbound(text) -> str:
+    def _redact_outbound(self, text, token) -> str:
         """Final boundary: every locally sourced text is redacted before upload.
 
         Callers already show redacted previews; repeating the idempotent shared
         filter here also covers direct prompts and future callers.
         """
-        return redact_sensitive_text(str(text or ""))
+        text = redact_sensitive_text(str(text or ""))
+        for credential in (token, self.api_key):
+            if credential:
+                text = text.replace(credential, "[REDACTED]")
+        return text
+
+    def _submit(self, credentials, payload, timeout):
+        if self._credentials() != credentials:
+            return False, "Chad-Zugang oder Modell wurde vor dem Senden geändert."
+        token, model, account, effort = credentials
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
+        if account:
+            headers["Accept"] = "text/event-stream"
+            payload.pop("max_output_tokens", None)
+            payload.update(store=False, stream=True)
+        if model in MODEL_LABELS and effort != "none":
+            if not account:
+                # The API counts reasoning and visible output against the same limit.
+                payload["max_output_tokens"] = max(payload["max_output_tokens"], 25_000)
+            timeout = max(timeout, 120)
+        if effort:
+            payload["reasoning"] = {"effort": effort}
+        status, body = self._post_json(
+            OPENAI_RESPONSES_URL, headers, payload, timeout=timeout
+        )
+        if status != 200:
+            if account:
+                return False, {
+                    401: "ChatGPT-Sitzung abgelaufen. Bitte erneut anmelden.",
+                    403: "ChatGPT-Abo-Nutzung oder Modell für dieses Konto nicht freigegeben.",
+                    429: "ChatGPT-Nutzungslimit erreicht. Bitte prüfe die Abo-Nutzung.",
+                }.get(status, f"ChatGPT-Anfrage fehlgeschlagen (HTTP {status}).")
+            return False, self._format_api_error(
+                body.replace(token, "[REDACTED]"), status
+            )
+        if account:
+            return self._read_account_stream(body, token)
+        return self._read_response(json.loads(body))
+
+    def _read_account_stream(self, body, token):
+        events = []
+        for line in body.split("\n"):
+            line = line.removesuffix("\r")
+            if line.startswith("data:"):
+                events.append(line[5:].lstrip(" "))
+            if line or not events:
+                continue
+            event = json.loads("\n".join(events))
+            events.clear()
+            if event.get("type") in {"response.completed", "response.incomplete"}:
+                success, answer = self._read_response(event.get("response", {}))
+                return success, answer.replace(token, "[REDACTED]")
+            if event.get("type") in {"response.failed", "error"}:
+                return False, "ChatGPT hat die Anfrage mit einem Fehler beendet."
+        return False, "ChatGPT-Antwort wurde vor dem Abschluss getrennt."
 
     def analyze(self, prompt: str, files: list[dict] | None = None) -> tuple[bool, str]:
         self.last_response_incomplete = False
-        if not self.api_key:
-            return False, "No API key configured (OPENAI_API_KEY)."
-        prompt = self._redact_outbound(prompt)
+        credentials = self._credentials()
+        if credentials is None:
+            return False, self.connection_required()
+        prompt = self._redact_outbound(prompt, credentials[0])
 
         try:
-            url = "https://api.openai.com/v1/responses"
-
-            headers = {
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            }
-
+            _, model, account, _ = credentials
             files = files or []
             max_output_tokens = self._analysis_max_output_tokens(prompt, files)
             timeout_seconds = self._analysis_timeout_seconds(prompt, files)
-            if files:
+            if files or account:
                 content_items = [{"type": "input_text", "text": prompt}]
                 content_items.extend(self._image_content_items(files))
                 payload = {
-                    "model": self.default_model,
+                    "model": model,
                     "input": [{"role": "user", "content": content_items}],
                     "max_output_tokens": max_output_tokens,
                 }
             else:
                 payload = {
-                    "model": self.default_model,
+                    "model": model,
                     "input": prompt,
                     "max_output_tokens": max_output_tokens,
                 }
 
             payload["instructions"] = CHAD_COMMAND_GUIDANCE
-            status_code, response_text = self._post_json(
-                url,
-                headers,
-                payload,
-                timeout=timeout_seconds,
-            )
-
-            if status_code != 200:
-                return False, self._format_api_error(response_text, status_code)
-
-            data = json.loads(response_text)
-            return self._read_response(data)
+            return self._submit(credentials, payload, timeout_seconds)
 
         except Exception as exc:
-            return False, "Error during online analysis: " + self._safe_error_text(exc)
+            return False, self._request_error(
+                credentials, exc, "Error during online analysis: "
+            )
 
     def chat(
         self, messages: list[dict], files: list[dict] | None = None
     ) -> tuple[bool, str]:
         self.last_response_incomplete = False
-        if not self.api_key:
-            return False, "No API key configured."
+        credentials = self._credentials()
+        if credentials is None:
+            return False, self.connection_required()
 
         try:
-            url = "https://api.openai.com/v1/responses"
-
-            headers = {
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            }
+            _, model, account, _ = credentials
 
             input_items = [
                 {
@@ -718,7 +805,7 @@ class AiOnlineService:
                 role = msg.get("role", "user")
                 text = (msg.get("content") or "").strip()
                 if role != "assistant":
-                    text = self._redact_outbound(text).strip()
+                    text = self._redact_outbound(text, credentials[0]).strip()
                 if not text:
                     continue
 
@@ -730,7 +817,9 @@ class AiOnlineService:
                         }
                     )
                 else:
-                    if role not in ("user", "developer", "system"):
+                    if account and role == "system":
+                        role = "developer"
+                    elif role not in ("user", "developer", "system"):
                         role = "user"
 
                     content_items = [{"type": "input_text", "text": text}]
@@ -745,27 +834,29 @@ class AiOnlineService:
                     )
 
             payload = {
-                "model": self.default_model,
+                "model": model,
                 "input": input_items,
                 "instructions": CHAD_COMMAND_GUIDANCE,
                 "max_output_tokens": 900,
             }
 
-            status_code, response_text = self._post_json(
-                url,
-                headers,
-                payload,
-                timeout=30,
-            )
-
-            if status_code != 200:
-                return False, self._format_api_error(response_text, status_code)
-
-            data = json.loads(response_text)
-            return self._read_response(data)
+            return self._submit(credentials, payload, 30)
 
         except Exception as exc:
-            return False, "Error in chat: " + self._safe_error_text(exc)
+            return False, self._request_error(credentials, exc, "Error in chat: ")
+
+    def connection_required(self):
+        if self.connection == "chatgpt":
+            return "ChatGPT-Konto verbinden und verfügbares Modell wählen."
+        return "No API key configured (OPENAI_API_KEY)."
+
+    def _request_error(self, credentials, exc, prefix):
+        token, _, account, _ = credentials
+        if account:
+            if isinstance(exc, TimeoutError):
+                return "Zeitlimit für die ChatGPT-Anfrage erreicht."
+            return "ChatGPT-Antwort konnte nicht vollständig verarbeitet werden."
+        return prefix + self._safe_error_text(str(exc).replace(token, "[REDACTED]"))
 
 
 __all__ = ["AiOnlineService"]

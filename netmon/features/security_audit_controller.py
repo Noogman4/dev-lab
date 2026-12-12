@@ -55,12 +55,14 @@ try:
         analyze_rkhunter_output,
         extract_replaced_script_paths,
         extract_warning_command_paths,
+        rkhunter_scan_completed,
     )
 except ModuleNotFoundError:
     from services.rkhunter_analysis_service import (
         analyze_rkhunter_output,
         extract_replaced_script_paths,
         extract_warning_command_paths,
+        rkhunter_scan_completed,
     )
 
 try:
@@ -478,6 +480,7 @@ def start_lynis_scan(
         app.open_lynis_tab()
         return
 
+    app.lynis_audit_run = object()
     app.lynis_running = True
     app.lynis_active_process = "thread"
     app.lynis_status_var.set(app.tr("lynis_status_running", "running"))
@@ -7593,6 +7596,9 @@ def rkhunter_scan_worker(app):
         ["sudo", "-n", "rkhunter", "--check", "--skip-keypress", "--nocolors"],
         timeout=1800,
     )
+    if not rkhunter_scan_completed(out, rc):
+        call_in_ui_thread(app, lambda: app._finish_rkhunter_scan(rc, out))
+        return
     log_rc, log_out = run_cmd(
         ["sudo", "-n", "cat", "/var/log/rkhunter.log"], timeout=30
     )
@@ -7837,6 +7843,7 @@ def rkhunter_scan_async(
     app,
     *,
     is_rkhunter_installed_fn,
+    prompt_for_sudo=True,
 ):
     if app.rkhunter_running or app.rkhunter_updating:
         app.log_safe(
@@ -7869,7 +7876,7 @@ def rkhunter_scan_async(
         app.show_rkhunter_install_hint()
         app.open_rkhunter_tab()
         return
-    if not app.ensure_sudo_session("rkhunter Scan"):
+    if prompt_for_sudo and not app.ensure_sudo_session("rkhunter Scan"):
         _app_var_set(
             app,
             "rkhunter_status_var",
@@ -7892,6 +7899,7 @@ def rkhunter_scan_async(
         app.open_rkhunter_tab()
         return
 
+    app.rkhunter_scan_run = object()
     app.rkhunter_running = True
     app.rkhunter_active_process = "thread"
     _app_var_set(
@@ -8711,6 +8719,7 @@ def startup_guard_check(app):
         )
         return
 
+    app.startup_guard_check_run = object()
     app.startup_guard_running = True
     app.startup_guard_status_var.set(
         app.tr(

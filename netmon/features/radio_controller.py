@@ -81,6 +81,7 @@ def default_radio_settings():
         "last_search": "",
         "station_list_columns": ["name", "genre", "bitrate"],
         "recordings_dir": "",
+        "recordings_by_station": False,
         "system_folder_path": "",
         "playlist_entries": [],
         "playlist_path": "",
@@ -343,6 +344,21 @@ def _radio_recordings_dir(app) -> str:
     return str(
         getattr(app, "radio_recordings_dir", "") or _default_recordings_dir(app)
     ).strip()
+
+
+def recordings_by_station(app) -> bool:
+    return (getattr(app, "radio_settings", {}) or {}).get(
+        "recordings_by_station"
+    ) is True
+
+
+def set_recordings_by_station(app, enabled: bool) -> bool:
+    previous = app.radio_settings
+    app.radio_settings = {**previous, "recordings_by_station": enabled}
+    if save_radio_settings(app):
+        return True
+    app.radio_settings = previous
+    return False
 
 
 def _radio_playlists_dir(app) -> str:
@@ -766,6 +782,7 @@ def save_radio_settings(app):
                 or getattr(app, "radio_settings", {}).get("recordings_dir", "")
                 or _default_recordings_dir(app)
             ).strip(),
+            "recordings_by_station": recordings_by_station(app),
             "system_folder_path": str(
                 getattr(app, "radio_system_folder_path", "")
                 or getattr(app, "radio_settings", {}).get("system_folder_path", "")
@@ -3579,6 +3596,9 @@ def start_radio_recording(app):
         _recording_status_text(app, "Aufnahme fehlgeschlagen: keine Stream-URL.")
         return False
     target_path = _recording_file_path(app, station)
+    station_name = (
+        str(station.get("name") or "Radio") if recordings_by_station(app) else None
+    )
     with _recording_lock(app):
         busy = _recording_busy(app)
         multi = vars(app).get("_radio_multi_recording")
@@ -3624,7 +3644,10 @@ def start_radio_recording(app):
                     status_text = "Aufnahme gestoppt."
                     return
             record_proc = radio_sandbox.start_recording(
-                stream_url, target_path, work_root=_radio_ipc_dir(app)
+                stream_url,
+                target_path,
+                work_root=_radio_ipc_dir(app),
+                station_name=station_name,
             )
             with _recording_lock(app):
                 cancelled = getattr(app, "radio_record_generation", 0) != generation

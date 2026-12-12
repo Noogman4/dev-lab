@@ -5,6 +5,8 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
+from netmon.core.chad_models import api_model_choices
+
 
 def build_chad_settings_tab(app):
     app.tab_chad_settings = ttk.Frame(app.nb, padding=10)
@@ -179,7 +181,7 @@ def build_chad_settings_connection(app, frame) -> None:
     app.chad_model_combo = ttk.Combobox(
         model_row,
         textvariable=app.chad_model_var,
-        values=app.chad_model_choices,
+        values=tuple(api_model_choices(app.chad_model_choices)),
         state="readonly",
         width=18,
     )
@@ -190,6 +192,12 @@ def build_chad_settings_connection(app, frame) -> None:
         textvariable=app.chad_analysis_status_var,
         justify="left",
     ).pack(anchor="w", pady=(8, 0))
+    if getattr(app, "ai_online_service", None) is not None:
+        from netmon.ui.chad_connection import ChadConnectionControls
+
+        app.chad_connection_controls = ChadConnectionControls(
+            app, connection, api_row, model_row
+        )
 
 
 def build_chad_settings_status(app, frame) -> None:

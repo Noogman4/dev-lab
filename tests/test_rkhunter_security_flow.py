@@ -249,6 +249,30 @@ def test_scan_worker_collects_dpkg_verification(monkeypatch):
     ]
 
 
+def test_scan_worker_never_reads_old_log_when_sudo_fails(monkeypatch):
+    app = _app()
+    completed = []
+    app._finish_rkhunter_scan = lambda *args: completed.append(args)
+
+    def fake_run_cmd(args, timeout):
+        assert args == [
+            "sudo",
+            "-n",
+            "rkhunter",
+            "--check",
+            "--skip-keypress",
+            "--nocolors",
+        ]
+        return 1, "sudo: a password is required"
+
+    monkeypatch.setattr(controller, "run_cmd", fake_run_cmd)
+    monkeypatch.setattr(controller, "call_in_ui_thread", lambda _app, fn: fn())
+
+    controller.rkhunter_scan_worker(app)
+
+    assert completed == [(1, "sudo: a password is required")]
+
+
 def test_rkhunter_log_line_evidence_matches_warning_and_hidden_entries():
     assert controller._rkhunter_log_line_is_evidence(
         "[12:00:00] Warning: Hidden file found: /etc/.java"

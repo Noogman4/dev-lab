@@ -733,11 +733,9 @@ try:
     )
     from netmon.ui.tabs.fun_tab import build_fun_tab
     from netmon.ui.tabs.hdd_tab import build_hdd_tab
-    from netmon.ui.tabs.linux_help_tab import build_linux_help_tab
     from netmon.ui.tabs.links_tab import build_links_tab
     from netmon.ui.tabs.log_tab import build_log_tab
     from netmon.ui.tabs.radio_tab import build_radio_tab
-    from netmon.ui.tabs.secure_browser_tab import build_secure_browser_tab
     from netmon.ui.tabs.security_tabs import (
         build_lynis_content,
         build_rkhunter_tab as build_rkhunter_tab_ui,
@@ -749,6 +747,10 @@ try:
         build_settings_backup,
         build_settings_content,
         build_settings_tab as build_settings_tab_ui,
+    )
+    from netmon.ui.tabs.standalone_module_tab import (
+        build_linux_reader_launcher_tab,
+        build_secure_browser_launcher_tab,
     )
     from netmon.ui.tabs.system_tab import build_system_monitor, build_system_tab
     from netmon.ui.tabs.tools_tabs import build_basic_tools_tabs
@@ -801,7 +803,6 @@ except ModuleNotFoundError:
     from ui.tabs.cleanup_assistant_tab import build_cleanup_assistant_tab
     from ui.tabs.log_tab import build_log_tab
     from ui.tabs.radio_tab import build_radio_tab
-    from ui.tabs.secure_browser_tab import build_secure_browser_tab
     from ui.tabs.fun_tab import build_fun_tab
     from ui.tabs.dns_tab import build_dns_tab
     from ui.tabs.download_scan_tab import (
@@ -809,7 +810,6 @@ except ModuleNotFoundError:
         build_download_scan_content,
     )
     from ui.tabs.hdd_tab import build_hdd_tab
-    from ui.tabs.linux_help_tab import build_linux_help_tab
     from ui.tabs.links_tab import build_links_tab
     from ui.tabs.security_tabs import (
         build_lynis_content,
@@ -822,6 +822,10 @@ except ModuleNotFoundError:
         build_settings_backup,
         build_settings_content,
         build_settings_tab as build_settings_tab_ui,
+    )
+    from ui.tabs.standalone_module_tab import (
+        build_linux_reader_launcher_tab,
+        build_secure_browser_launcher_tab,
     )
     from ui.tabs.system_tab import build_system_monitor, build_system_tab
     from ui.tabs.tools_tabs import build_basic_tools_tabs
@@ -6029,7 +6033,7 @@ class App(TkBase):
 
         build_chad_tab(self)
         build_chad_settings_tab_ui(self)
-        build_secure_browser_tab(self)
+        build_secure_browser_launcher_tab(self)
 
         self.nb.add(self.tab_system_main, text=self.tr("tab_system", "System"))
         self.nb.add(self.tab_tools, text=self.tr("tab_tools", "Tools"))
@@ -6042,7 +6046,7 @@ class App(TkBase):
         build_radio_tab(self)
         build_fun_tab(self)
 
-        build_linux_help_tab(self)
+        build_linux_reader_launcher_tab(self)
         build_cleanup_assistant_tab(self)
 
         build_system_tab(self)
@@ -7418,7 +7422,7 @@ class App(TkBase):
         return build_guided_tour_tab_definitions(self)
 
     def _guided_tour_tab_specs(self):
-        return [
+        specs = [
             {
                 "id": "tab-system-main",
                 "tour_title": self.tr(
@@ -9400,6 +9404,23 @@ class App(TkBase):
             },
         ]
 
+        standalone_descriptions = {
+            "tab-secure-browser": self.tr(
+                "standalone_secure_browser_tour", "Open the standalone profile manager."
+            ),
+            "tab-linux-help": self.tr(
+                "standalone_linux_reader_tour", "Open the standalone Linux Reader."
+            ),
+        }
+        for spec in specs:
+            if spec["id"] in standalone_descriptions:
+                spec.update(
+                    description=standalone_descriptions[spec["id"]],
+                    hint=None,
+                    detail_steps=[],
+                )
+        return specs
+
     def _build_guided_tab_tour_steps(self, spec):
         return build_guided_tab_tour_steps(self, spec)
 
@@ -9762,12 +9783,8 @@ class App(TkBase):
                 "target": "tab_linux_help",
                 "title": self.tr("tour_quickstart_linux_help_title", "Linux Hilfe"),
                 "body": self.tr(
-                    "tour_quickstart_linux_help_body",
-                    "Hier bündelt NetMon Hinweise zu Linux-Befehlen, Abläufen und typischen Systemwegen. Der Tab ist als Nachschlage- und Lernbereich gedacht.",
-                ),
-                "hint": self.tr(
-                    "tour_quickstart_linux_help_hint",
-                    "Praktisch, wenn du aus einem Fund direkt in einen Linux-Arbeitsweg wechseln willst.",
+                    "standalone_linux_reader_tour",
+                    "Open the standalone Linux Reader to browse the command documentation.",
                 ),
                 "prepare": lambda: self._select_tools_tab(self.tab_linux_help),
             },
@@ -12125,8 +12142,9 @@ class App(TkBase):
         )
 
     def log(self, msg):
-        msg = format_log_message(self._translate_runtime_log_message(msg))
-        line = f"[{runtime_log_timestamp()}] {msg}"
+        translated = self._translate_runtime_log_message(msg)
+        prefix = f"[{runtime_log_timestamp()}] "
+        line = prefix + format_log_message(translated)
         try:
             self._append_runtime_log_line(line)
         except Exception:
@@ -12134,7 +12152,14 @@ class App(TkBase):
         text_widget = self.__dict__.get("text")
         if text_widget is not None:
             try:
-                text_widget.insert("end", line + "\n")
+                displayed_line = line
+                if isinstance(
+                    msg, getattr(firewall_controller, "FirewallStatusLog", ())
+                ):
+                    displayed_line = prefix + format_log_message(
+                        translated, multiline=True
+                    )
+                text_widget.insert("end", displayed_line + "\n")
                 text_widget.see("end")
                 return
             except Exception:
@@ -16197,7 +16222,7 @@ class App(TkBase):
             (
                 getattr(self, "tools_nb", None),
                 getattr(self, "tab_linux_help", None),
-                "Linux: Hilfen, Hinweise und Unterstützung zu Linux-Befehlen und typischen Arbeitswegen. Gut geeignet, wenn du Befehle nachschlagen oder kleine Linux-Wege direkt im Lab stützen willst.",
+                "standalone_linux_reader_tour",
             ),
             (
                 getattr(self, "tools_nb", None),
@@ -18856,13 +18881,19 @@ class App(TkBase):
 
     def load_ai_config(self):
         try:
+            using_account = (
+                getattr(self.ai_online_service, "connection", None) == "chatgpt"
+            )
             if self.ai_online_service is not None:
                 env_key = (self.ai_online_service.api_key or "").strip()
                 if env_key:
                     self.openai_api_key_var.set(env_key)
-                    self.chad_online_status_var.set(
-                        self.tr("chad_online_status_ready", "Online-Analyse: bereit")
-                    )
+                    if not using_account:
+                        self.chad_online_status_var.set(
+                            self.tr(
+                                "chad_online_status_ready", "Online-Analyse: bereit"
+                            )
+                        )
                 self.apply_chad_model_selection()
                 self.refresh_chad_runtime_status()
 
@@ -18905,15 +18936,16 @@ class App(TkBase):
                         or "gpt-4.1-mini"
                     )
                 self.openai_api_key_saved = True
-                self.chad_analysis_status_var.set(
-                    self.tr(
-                        "chad_status_api_key_loaded_from_keyring",
-                        "API-Key aus System-Keyring geladen.",
+                if not using_account:
+                    self.chad_analysis_status_var.set(
+                        self.tr(
+                            "chad_status_api_key_loaded_from_keyring",
+                            "API-Key aus System-Keyring geladen.",
+                        )
                     )
-                )
-                self.chad_online_status_var.set(
-                    self.tr("chad_online_status_ready", "Online-Analyse: bereit")
-                )
+                    self.chad_online_status_var.set(
+                        self.tr("chad_online_status_ready", "Online-Analyse: bereit")
+                    )
                 self.refresh_chad_runtime_status()
             else:
                 self.chad_analysis_status_var.set(
@@ -23418,6 +23450,8 @@ class App(TkBase):
                 ),
                 "collector": self._collect_startup_guard_for_systemcheck,
                 "wait": lambda: bool(getattr(self, "startup_guard_running", False)),
+                "result_attr": "startup_guard_last_result",
+                "run_attr": "startup_guard_check_run",
             },
             {
                 "enabled": bool(self.var_systemcheck_path_guard.get()),
@@ -23431,6 +23465,7 @@ class App(TkBase):
                 ),
                 "collector": self._collect_path_guard_for_systemcheck,
                 "wait": None,
+                "result_attr": "path_guard_last_result",
             },
             {
                 "enabled": bool(self.var_systemcheck_process_guard.get()),
@@ -23444,6 +23479,8 @@ class App(TkBase):
                 ),
                 "collector": self._collect_process_guard_for_systemcheck,
                 "wait": None,
+                "result_attr": "process_guard_last_result",
+                "result_ok": lambda result: result.get("available") is True,
             },
             {
                 "enabled": bool(self.var_systemcheck_lynis.get()),
@@ -23457,6 +23494,10 @@ class App(TkBase):
                 ),
                 "collector": self._collect_lynis_for_systemcheck,
                 "wait": lambda: bool(getattr(self, "lynis_running", False)),
+                "result_attr": "lynis_last_result",
+                "run_attr": "lynis_audit_run",
+                "result_ok": lambda result: result.get("rc") == 0
+                and result.get("tests") not in (None, "-", "", "0", 0),
             },
             {
                 "enabled": bool(self.var_systemcheck_rkhunter.get()),
@@ -23469,6 +23510,10 @@ class App(TkBase):
                 ),
                 "availability": self._is_rkhunter_available_for_chad_systemcheck,
                 "unavailable_text": self._missing_rkhunter_for_chad_systemcheck_message,
+                "needs_sudo": True,
+                "result_attr": "rkhunter_last_result",
+                "run_attr": "rkhunter_scan_run",
+                "result_ok": lambda result: result.get("scan_completed") is True,
             },
             {
                 "enabled": bool(self.var_systemcheck_clamav.get()),
@@ -23478,62 +23523,32 @@ class App(TkBase):
                 "wait": lambda: bool(getattr(self, "security_clamav_running", False)),
                 "availability": self._is_clamav_available_for_chad_systemcheck,
                 "unavailable_text": self._missing_clamav_for_chad_systemcheck_message,
+                "result_attr": "clamav_quickscan_result",
+                "run_attr": "clamav_quickscan_run",
+                "result_ok": lambda result: result["ok"],
             },
         ]
         return [spec for spec in specs if spec.get("enabled")]
 
     def _collect_security_summary_for_systemcheck(self) -> str:
-        if security_monitoring_controller is not None:
-            try:
-                return security_monitoring_controller.build_security_chad_summary(self)
-            except Exception:
-                pass
-        return "Keine Security-Zusammenfassung verfügbar."
+        if security_monitoring_controller is None:
+            return ""
+        return security_monitoring_controller.build_security_chad_summary(self)
 
     def _collect_startup_guard_for_systemcheck(self) -> str:
-        result = getattr(self, "startup_guard_last_result", None) or {}
-        if result and security_audit_controller is not None:
-            try:
-                count = len(getattr(self, "startup_guard_visible_entries", []) or [])
-                return security_audit_controller.render_startup_guard_result(
-                    self,
-                    result,
-                    count,
-                )
-            except Exception:
-                pass
-        text = self._read_text_widget_content("startup_guard_details_text")
-        if text:
-            return text
-        return str(
-            self.startup_guard_status_var.get()
-            or "Startup Guard ohne Ergebnis beendet."
+        count = len(self.startup_guard_visible_entries or [])
+        return security_audit_controller.render_startup_guard_result(
+            self, self.startup_guard_last_result, count
         )
 
     def _collect_path_guard_for_systemcheck(self) -> str:
-        result = getattr(self, "path_guard_last_result", None)
-        if result and security_audit_controller is not None:
-            try:
-                return security_audit_controller.format_path_guard_result(result)
-            except Exception:
-                pass
-        return str(
-            self.path_guard_status_var.get() or "PATH Guard ohne Ergebnis beendet."
+        return security_audit_controller.format_path_guard_result(
+            self.path_guard_last_result
         )
 
     def _collect_process_guard_for_systemcheck(self) -> str:
-        result = getattr(self, "process_guard_last_result", None)
-        if result and process_guard_controller is not None:
-            try:
-                return process_guard_controller.format_process_guard_result(result)
-            except Exception:
-                pass
-        text = self._read_text_widget_content("process_guard_detail")
-        if text:
-            return text
-        return str(
-            self.process_guard_status_var.get()
-            or "Process Guard ohne Ergebnis beendet."
+        return process_guard_controller.format_process_guard_result(
+            self.process_guard_last_result
         )
 
     def _collect_lynis_for_systemcheck(self) -> str:
@@ -23547,42 +23562,24 @@ class App(TkBase):
                     )
                 )
                 if filtered.strip():
-                    return filtered
+                    text = filtered
             except Exception:
                 pass
         if text:
-            return text
-        widget_text = self._read_text_widget_content("lynis_text")
-        if widget_text:
-            return widget_text
-        return str(self.lynis_summary_var.get() or "Lynis ohne Ergebnis beendet.")
+            header = self.tr(
+                "security_systemcheck_step_lynis_limited",
+                "Lynis quick audit with user privileges (limited coverage).",
+            )
+            return f"{header}\n\n{text}"
+        return ""
 
     def _collect_rkhunter_for_systemcheck(self) -> str:
-        text = self._read_text_widget_content("rkhunter_text")
-        if text:
-            return text
-        return str(self.rkhunter_summary_var.get() or "rkhunter ohne Ergebnis beendet.")
+        return str(self.__dict__.get("rkhunter_last_scan_output", "") or "").strip()
 
     def _collect_clamav_for_systemcheck(self) -> str:
-        snapshot = str(
+        return str(
             getattr(self, "security_clamav_last_systemcheck_text", "") or ""
         ).strip()
-        if snapshot:
-            return snapshot
-        text = self._read_text_widget_content("clamav_output_text")
-        if text:
-            return text
-        return "\n".join(
-            [
-                "=== ClamAV ===",
-                f"Status: {self.clamav_status_var.get()}",
-                f"Signaturen: {self.clamav_signatures_var.get()}",
-                f"Letzter Scan: {self.clamav_last_scan_var.get()}",
-                f"Ziel: {self.clamav_last_target_var.get()}",
-                f"Funde: {self.clamav_findings_var.get()}",
-                f"Ergebnis: {self.clamav_result_var.get()}",
-            ]
-        )
 
     def _is_rkhunter_available_for_chad_systemcheck(self) -> bool:
         try:
@@ -24016,18 +24013,9 @@ class App(TkBase):
             return
         service = self.ai_online_service
         if service is None or not service.is_available():
-            self.security_systemcheck_status_var.set(
-                self.tr(
-                    "security_systemcheck_status_openai_not_ready",
-                    "OpenAI connection is not ready. Please check the API key.",
-                )
-            )
-            self.chad_analysis_status_var.set(
-                self.tr(
-                    "security_systemcheck_status_openai_not_ready",
-                    "OpenAI connection is not ready. Please check the API key.",
-                )
-            )
+            status = chad_controller.connection_missing_status(self)
+            self.security_systemcheck_status_var.set(status)
+            self.chad_analysis_status_var.set(status)
             return
         self.refresh_chad_security_tools_status()
         specs = self._selected_security_systemcheck_specs()
@@ -24040,10 +24028,22 @@ class App(TkBase):
             )
             return
         self.security_systemcheck_running = True
+        for spec in specs:
+            if spec.get("needs_sudo") and spec["availability"]():
+                reason = self.tr(
+                    "security_systemcheck_sudo_reason", "System check (rkhunter)"
+                )
+                spec["sudo_denied"] = not self.ensure_sudo_session(reason)
         self.security_systemcheck_lock_chad_tab = True
         self.security_systemcheck_queue = list(specs)
         self.security_systemcheck_results = []
         self.security_systemcheck_collected_sections = []
+        self.chad_online_status_var.set(
+            self.tr(
+                "security_systemcheck_local_running",
+                "System check running locally…",
+            )
+        )
         self.security_systemcheck_status_var.set(
             self.tr(
                 "security_systemcheck_status_started",
@@ -24072,12 +24072,12 @@ class App(TkBase):
             return
         spec = self.security_systemcheck_queue.pop(0)
         title = str(spec.get("title") or "Security analysis")
-        self.security_systemcheck_status_var.set(
-            self.tr(
-                "security_systemcheck_status_checking_now",
-                "Checking now: {title}",
-            ).format(title=title)
-        )
+        checking = self.tr(
+            "security_systemcheck_status_checking_now",
+            "Checking now: {title}",
+        ).format(title=title)
+        self.security_systemcheck_status_var.set(checking)
+        self.chad_analysis_status_var.set(checking)
         availability = spec.get("availability")
         try:
             available = bool(availability()) if callable(availability) else True
@@ -24098,15 +24098,39 @@ class App(TkBase):
                 or f"{title} is not available locally and could not be started."
             )
             self._collect_security_systemcheck_result(title, detail, ok=False)
-            self._send_security_systemcheck_result_to_chad(
-                title,
-                detail,
-                done_callback=self._run_next_security_systemcheck_step,
-            )
+            self.after(80, self._run_next_security_systemcheck_step)
             return
+        wait = spec.get("wait")
+        if spec.get("needs_sudo") and (
+            spec.get("sudo_denied") or not check_sudo_nopasswd()
+        ):
+            detail = self.tr(
+                "security_systemcheck_step_sudo_skipped",
+                "Skipped: administrator approval is missing.",
+            )
+        elif callable(wait) and wait():
+            detail = self.tr(
+                "security_systemcheck_step_already_running",
+                "Skipped: this check was already running.",
+            )
+        else:
+            detail = ""
+        if detail:
+            self._collect_security_systemcheck_result(title, detail, ok=False)
+            self.after(80, self._run_next_security_systemcheck_step)
+            return
+
+        result_attr = spec.get("result_attr")
+        run_attr = spec.get("run_attr")
+        if result_attr:
+            spec["previous_result"] = self.__dict__.get(result_attr)
+        if run_attr:
+            spec["previous_run"] = self.__dict__.get(run_attr)
         runner = spec.get("runner")
         try:
-            if callable(runner):
+            if spec.get("needs_sudo"):
+                runner(prompt_for_sudo=False)
+            elif callable(runner):
                 runner()
         except Exception as exc:
             self.log_safe(f"Security system check error in {title}: {exc}")
@@ -24117,17 +24141,20 @@ class App(TkBase):
             )
             self.after(80, self._run_next_security_systemcheck_step)
             return
-        wait = spec.get("wait")
-        if callable(wait):
+        if run_attr:
+            spec["started_run"] = self.__dict__.get(run_attr)
+        if callable(wait) and wait():
             self.after(
                 700, lambda current=spec: self._poll_security_systemcheck_step(current)
             )
             return
-        self.after(
-            120, lambda current=spec: self._finish_security_systemcheck_step(current)
-        )
+        self._finish_security_systemcheck_step(spec)
 
     def _poll_security_systemcheck_step(self, spec):
+        run_attr = spec.get("run_attr")
+        if run_attr and self.__dict__.get(run_attr) is not spec["started_run"]:
+            self._finish_security_systemcheck_step(spec)
+            return
         wait = spec.get("wait")
         try:
             still_running = bool(wait()) if callable(wait) else False
@@ -24143,14 +24170,34 @@ class App(TkBase):
     def _finish_security_systemcheck_step(self, spec):
         title = str(spec.get("title") or "Security analysis")
         collector = spec.get("collector")
+        result_attr = spec.get("result_attr")
+        run_attr = spec.get("run_attr")
+        result = self.__dict__.get(result_attr) if result_attr else None
+        started_run = spec.get("started_run")
+        fresh = (
+            not result_attr or (bool(result) and result is not spec["previous_result"])
+        ) and (
+            not run_attr
+            or (
+                started_run is not spec["previous_run"]
+                and started_run is self.__dict__.get(run_attr)
+            )
+        )
+        check_result = spec.get("result_ok")
         try:
-            raw_text = collector() if callable(collector) else ""
+            raw_text = (
+                str(collector() or "").strip() if fresh and callable(collector) else ""
+            )
+            ok = bool(raw_text) and (check_result is None or check_result(result))
         except Exception as exc:
             raw_text = f"{title} could not be evaluated. Error: {exc}"
-        raw_text = (
-            str(raw_text or "").strip() or f"{title} did not return evaluable output."
-        )
-        self._collect_security_systemcheck_result(title, raw_text, ok=True)
+            ok = False
+        if not raw_text:
+            raw_text = self.tr(
+                "security_systemcheck_step_no_current_result",
+                "No evaluable result from this run.",
+            )
+        self._collect_security_systemcheck_result(title, raw_text, ok=ok)
         self.after(80, self._run_next_security_systemcheck_step)
 
     def _collect_security_systemcheck_result(self, title: str, raw_text: str, ok: bool):
@@ -24187,198 +24234,80 @@ class App(TkBase):
         for section in sections:
             title = str(section.get("title") or "Security analysis").strip()
             text = str(section.get("text") or "").strip() or "No evaluable output."
+            if not section.get("ok"):
+                title += " [skipped or unsuccessful]"
             lines.extend(["", f"--- {title} ---", text])
 
         return "\n".join(lines).strip()
 
     def _send_security_systemcheck_summary_to_chad(self):
-        sections = list(
-            self.__dict__.get("security_systemcheck_collected_sections", []) or []
+        sections = self.security_systemcheck_collected_sections
+        title = self.tr(
+            "security_systemcheck_analysis_title",
+            "Security system check overall analysis",
         )
-        summary_text = self._build_security_systemcheck_summary_text()
-        title = "Security system check overall analysis"
-        prompt = chad_controller.build_chad_analysis_prompt(self, title, summary_text)
-        self.chad_analysis_current_prompt = prompt
-        self.chad_online_result = ""
-        chad_analysis_source_var = self.__dict__.get("chad_analysis_source_var")
-        if chad_analysis_source_var is not None:
-            chad_analysis_source_var.set(
-                f"{self.tr('chad_label_source_prefix', 'Source')}: {title}"
-            )
-        chad_analysis_status_var = self.__dict__.get("chad_analysis_status_var")
-        if chad_analysis_status_var is not None:
-            chad_analysis_status_var.set(
-                self.tr(
-                    "chad_status_analysis_prepared_for_title",
-                    "{title}: analysis prepared.",
-                ).format(title=title)
-            )
-        self.append_to_chad_output(title, prompt)
-        chad_online_status_var = self.__dict__.get("chad_online_status_var")
-        if chad_online_status_var is not None:
-            chad_online_status_var.set(
-                self.tr(
-                    "chad_online_status_running_for_title",
-                    "{title}: analysis running...",
-                ).format(title=title)
-            )
-        service = self.__dict__.get("ai_online_service")
 
-        def _finish_systemcheck(success: bool):
-            completed = len(sections)
+        def finish(success: bool):
             self.security_systemcheck_lock_chad_tab = False
             self.security_systemcheck_running = False
-            status_var = self.__dict__.get("security_systemcheck_status_var")
-            if success:
-                if status_var is not None:
-                    status_var.set(
-                        f"Security system check completed: collected {completed} area(s), created one Chad overall analysis."
-                    )
-                self.append_to_chad_output(
-                    "Systemcheck",
-                    f"Security system check completed. Collected areas: {completed}. Created one Chad overall analysis.",
-                )
-            else:
-                if status_var is not None:
-                    status_var.set(
-                        f"Security system check completed: collected {completed} area(s), Chad overall analysis failed."
-                    )
-
-        if service is None or not service.is_available():
-            if chad_online_status_var is not None:
-                chad_online_status_var.set(
-                    self.tr("chad_online_status_inactive", "Online analysis: inactive")
-                )
-            if chad_analysis_status_var is not None:
-                chad_analysis_status_var.set(
-                    self.tr(
-                        "chad_status_openai_connection_unavailable",
-                        "OpenAI connection unavailable.",
-                    )
-                )
-            self.after(0, lambda: _finish_systemcheck(False))
-            return
-
-        def worker():
-            success, result = service.analyze(prompt, files=[])
-
-            def update_ui():
-                if success:
-                    self.chad_online_result = result
-                    self.append_to_chad_output(
-                        chad_controller._format_chad_response_title(self, title),
-                        result,
-                    )
-                    chad_controller.update_chad_summary_from_result(
-                        self,
-                        title,
-                        result,
-                    )
-                    self.chad_online_status_var.set(
-                        self.tr("chad_online_status_done", "Analysis completed.")
-                    )
-                else:
-                    self.append_to_chad_output("Systemcheck", f"{title}: {result}")
-                    chad_controller.update_chad_summary_from_result(
-                        self,
-                        title,
-                        str(result),
-                        status_override="Error",
-                    )
-                    self.chad_analysis_status_var.set(str(result))
-                    self.chad_online_status_var.set(
-                        self.tr("chad_online_status_error", "Error during analysis.")
-                    )
-                    chad_controller.log_chad_error(self, "Systemcheck", str(result))
-                self.after(80, lambda current=success: _finish_systemcheck(current))
-
-            self.after(0, update_ui)
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _send_security_systemcheck_result_to_chad(
-        self, title: str, raw_text: str, done_callback=None
-    ):
-        prompt = chad_controller.build_chad_analysis_prompt(self, title, raw_text)
-        self.chad_analysis_current_prompt = prompt
-        self.chad_online_result = ""
-        self.chad_analysis_source_var.set(
-            f"{self.tr('chad_label_source_prefix', 'Source')}: {title}"
-        )
-        self.chad_analysis_status_var.set(
-            self.tr(
-                "chad_status_analysis_prepared_for_title",
-                "{title}: analysis prepared.",
-            ).format(title=title)
-        )
-        self.append_to_chad_output(title, prompt)
-        self.chad_online_status_var.set(
-            self.tr(
-                "chad_online_status_running_for_title",
-                "{title}: analysis running...",
-            ).format(title=title)
-        )
-        service = self.ai_online_service
-
-        def _finish_next():
-            if callable(done_callback):
-                done_callback()
-
-        if service is None or not service.is_available():
-            self.chad_online_status_var.set(
-                self.tr("chad_online_status_inactive", "Online analysis: inactive")
-            )
-            self.security_systemcheck_status_var.set(
+            completed = sum(1 for section in sections if section["ok"])
+            summary_status = (
                 self.tr(
-                    "chad_status_openai_connection_unavailable_for_title",
-                    "{title}: OpenAI connection unavailable.",
-                ).format(title=title)
+                    "security_systemcheck_status_summary_ready",
+                    "{completed} of {total} areas provided results. Chad analysis ready.",
+                )
+                if success
+                else self.tr(
+                    "security_systemcheck_status_summary_failed",
+                    "{completed} of {total} areas provided results. Chad analysis failed.",
+                )
+            ).format(completed=completed, total=len(sections))
+            self.security_systemcheck_status_var.set(summary_status)
+            if success:
+                self.append_to_chad_output("Systemcheck", summary_status)
+
+        def show_error(status):
+            self.chad_online_status_var.set(
+                self.tr("chad_online_status_error", "Error during analysis.")
             )
-            self.after(0, _finish_next)
-            return
+            self.chad_analysis_status_var.set(status)
+            try:
+                chad_controller.append_to_chad_output(
+                    self, "Systemcheck", status, kind="error"
+                )
+                chad_controller.log_chad_error(self, "Systemcheck", status)
+            finally:
+                finish(False)
 
-        def worker():
-            success, result = service.analyze(prompt, files=[])
-
-            def update_ui():
-                if success:
-                    self.chad_online_result = result
-                    self.append_to_chad_output(
-                        chad_controller._format_chad_response_title(self, title),
-                        result,
-                    )
-                    chad_controller.update_chad_summary_from_result(
-                        self,
-                        title,
-                        result,
-                    )
-                    self.chad_online_status_var.set(
-                        self.tr("chad_online_status_done", "Analysis completed.")
-                    )
-                    self.security_systemcheck_results.append(
-                        {"title": title, "ok": True}
-                    )
-                else:
-                    self.append_to_chad_output("Systemcheck", f"{title}: {result}")
-                    chad_controller.update_chad_summary_from_result(
-                        self,
-                        title,
-                        str(result),
-                        status_override="Error",
-                    )
-                    self.chad_analysis_status_var.set(str(result))
-                    self.chad_online_status_var.set(
-                        self.tr("chad_online_status_error", "Error during analysis.")
-                    )
-                    self.security_systemcheck_results.append(
-                        {"title": title, "ok": False}
-                    )
-                    chad_controller.log_chad_error(self, "Systemcheck", str(result))
-                self.after(80, _finish_next)
-
-            self.after(0, update_ui)
-
-        threading.Thread(target=worker, daemon=True).start()
+        try:
+            self.chad_online_status_var.set(
+                self.tr(
+                    "security_systemcheck_preparing_analysis",
+                    "Preparing Chad analysis…",
+                )
+            )
+            chad_controller.set_chad_analysis(
+                self, title, self._build_security_systemcheck_summary_text()
+            )
+            service = self.ai_online_service
+            if service is None or not service.is_available():
+                show_error(chad_controller.connection_missing_status(self))
+                return
+            chad_controller.start_chad_online_analysis(
+                self,
+                service,
+                self.chad_analysis_current_prompt,
+                title,
+                files=[],
+                on_finished=finish,
+            )
+        except Exception:
+            show_error(
+                self.tr(
+                    "security_systemcheck_analysis_start_failed",
+                    "The Chad analysis could not be started.",
+                )
+            )
 
     def build_settings_tab(self):
         build_settings_content(self, THEME_DISPLAY_NAMES, DNS_PROFILES)
@@ -25030,10 +24959,19 @@ class App(TkBase):
         service = self.ai_online_service
         if service is not None:
             service.default_model = model
+            service.api_reasoning = self.__dict__.get("settings", {}).get(
+                "chad_api_reasoning", ""
+            )
+            if getattr(service, "connection", None) == "chatgpt":
+                self.refresh_chad_runtime_status()
+                return
         try:
             self.chad_settings_model_var.set(model)
         except Exception:
             pass
+        selectors = self.__dict__.get("chad_model_selectors")
+        if selectors is not None:
+            selectors.refresh()
 
     def update_chad_output_layout(self):
         widget = self.__dict__.get("chad_analysis_text")
@@ -32527,6 +32465,7 @@ class App(TkBase):
     def _find_secure_browser_firefox_source_dir(self):
         candidates = [
             self._secure_browser_firefox_target_dir(),
+            "/opt/netmon-web-browser/firefox",
             "/opt/netmon-browser/firefox",
         ]
         for candidate in candidates:
@@ -42254,10 +42193,11 @@ class App(TkBase):
             is_rkhunter_installed_fn=is_rkhunter_installed,
         )
 
-    def rkhunter_scan_async(self):
+    def rkhunter_scan_async(self, *, prompt_for_sudo=True):
         security_audit_controller.rkhunter_scan_async(
             self,
             is_rkhunter_installed_fn=is_rkhunter_installed,
+            prompt_for_sudo=prompt_for_sudo,
         )
 
     def rkhunter_propupd_async(self):

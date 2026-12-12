@@ -177,6 +177,10 @@ def _get_online_service_model_name(app) -> str:
             "chad_settings_status_no_model_active",
             "Noch kein Modell aktiv",
         )
+    if getattr(service, "connection", None) == "chatgpt":
+        return service.active_model() or _tr(
+            app, "chad_settings_status_no_model_active", "Noch kein Modell aktiv"
+        )
     model = str(getattr(service, "default_model", "") or "").strip()
     if model:
         return model
@@ -217,7 +221,11 @@ def refresh_chad_runtime_status(app):
         app,
         "chad_settings_api_status_var",
         (
-            _tr(app, "chad_settings_status_key_present", "API-Key vorhanden")
+            (
+                _tr(app, "chad_account_ready", "ChatGPT-Abo verbunden.")
+                if getattr(service, "connection", None) == "chatgpt"
+                else _tr(app, "chad_settings_status_key_present", "API-Key vorhanden")
+            )
             if available
             else _tr(app, "chad_settings_status_disconnected", "Getrennt")
         ),
@@ -225,6 +233,21 @@ def refresh_chad_runtime_status(app):
     _set_var(app, "chad_settings_model_var", _get_online_service_model_name(app))
 
     _set_var(app, "chad_settings_tokens_var", _get_online_service_usage_text(app))
+
+    selectors = _app_value(app, "chad_model_selectors")
+    if selectors is not None:
+        selectors.refresh()
+
+
+def connection_missing_status(app):
+    service = _app_value(app, "ai_online_service")
+    if getattr(service, "connection", None) == "chatgpt":
+        return _tr(
+            app,
+            "chad_account_connection_required",
+            "ChatGPT-Konto verbinden und verfügbares Modell wählen.",
+        )
+    return _tr(app, "chad_status_api_key_missing", "API-Schlüssel fehlt.")
 
 
 def mark_chad_status_event(
@@ -691,6 +714,13 @@ def _update_chad_dev_filter_status(app):
 def update_chad_controls_state(app):
     enabled = is_chad_enabled(app)
     _update_chad_dev_filter_status(app)
+    connection = _app_value(app, "chad_connection_controls")
+    if connection is not None:
+        connection.sync_enabled()
+    else:
+        selectors = _app_value(app, "chad_model_selectors")
+        if selectors is not None:
+            selectors.refresh()
 
     _set_widget_state(
         _app_value(app, "openai_api_key_entry"), "normal" if enabled else "disabled"
@@ -1492,9 +1522,7 @@ def send_chad_chat_message(app):
     service = getattr(app, "ai_online_service", None)
     refresh_chad_runtime_status(app)
     if service is None or not service.is_available():
-        app.chad_chat_status_var.set(
-            app.tr("chad_status_api_key_missing", "API key missing.")
-        )
+        app.chad_chat_status_var.set(connection_missing_status(app))
         return "break"
 
     try:
@@ -1597,6 +1625,8 @@ def add_current_analysis_to_chad_chat(app):
 def run_chad_online_analysis(app):
     if not ensure_chad_enabled(app):
         return
+    if _app_value(app, "security_systemcheck_running", False):
+        return
     prompt = (app.chad_analysis_current_prompt or "").strip()
 
     if not prompt:
@@ -1626,9 +1656,7 @@ def run_chad_online_analysis(app):
     service = getattr(app, "ai_online_service", None)
     refresh_chad_runtime_status(app)
     if service is None or not service.is_available():
-        app.chad_analysis_status_var.set(
-            _tr(app, "chad_status_api_key_missing", "API-Schlüssel fehlt.")
-        )
+        app.chad_analysis_status_var.set(connection_missing_status(app))
         app.chad_online_status_var.set(
             _tr(app, "chad_online_status_inactive", "Online-Analyse: inaktiv")
         )
@@ -1652,25 +1680,56 @@ def run_chad_online_analysis(app):
         )
         return
 
+    start_chad_online_analysis(
+        app,
+        service,
+        prompt,
+        source_name,
+        files=list(app.chad_pending_files),
+        prompt_entry=prompt_entry,
+    )
+
+
+def start_chad_online_analysis(
+    app, service, prompt, source_name, *, files, prompt_entry=None, on_finished=None
+):
     app.chad_online_status_var.set(
         _tr(app, "chad_online_status_running", "Analyse läuft...")
     )
-    pending_files = list(app.chad_pending_files)
+    app.chad_analysis_status_var.set(source_name)
+    unexpected_error = _tr(
+        app,
+        "chad_status_online_unexpected_error",
+        "Die Online-Anfrage konnte nicht abgeschlossen werden.",
+    )
 
     def worker():
         started_at = time.monotonic()
-        success, result = service.analyze(prompt, files=pending_files)
+        try:
+            success, result = service.analyze(prompt, files=files)
+        except Exception:
+            success, result = False, unexpected_error
         latency_ms = int((time.monotonic() - started_at) * 1000)
 
         def update_ui():
-            if any(entry is prompt_entry for entry in _ensure_chad_output_store(app)):
+            try:
+                show_result()
+            finally:
+                if on_finished is not None:
+                    on_finished(success)
+
+        def show_result():
+            if prompt_entry is not None and any(
+                entry is prompt_entry for entry in _ensure_chad_output_store(app)
+            ):
                 if success:
                     prompt_entry.update(prompt_foldable=True, prompt_collapsed=True)
                 elif prompt_entry.get("prompt_foldable") is True:
                     prompt_entry["prompt_collapsed"] = False
             if success:
                 app.chad_online_result = result
-                app.chad_pending_files = []
+                if on_finished is None:
+                    app.chad_pending_files = []
                 mark_chad_status_event(
                     app,
                     analysis_title=f"Abgeschlossen: {source_name or 'Analyse'}",
@@ -1693,6 +1752,7 @@ def run_chad_online_analysis(app):
                         "Analysis completed.",
                     )
                 )
+                app.chad_analysis_status_var.set(source_name)
             else:
                 incomplete = bool(getattr(service, "last_response_incomplete", False))
                 app.chad_online_status_var.set(

@@ -254,15 +254,36 @@ def _recording_command():
     ]
 
 
-def _recording_target(path):
+@contextmanager
+def recording_directory(directory, station_name=None):
+    """Open the selected folder or a single, real directory for the station."""
+    parent = Path(directory).resolve(strict=True)
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    with ExitStack() as stack:
+        descriptor = os.open(parent, flags)
+        stack.callback(os.close, descriptor)
+        if station_name is not None:
+            label = "".join(
+                char if char.isprintable() and char not in '/\\:*?"<>|' else "_"
+                for char in station_name
+            )
+            label = label.encode("utf-8")[:200].decode("utf-8", errors="ignore")
+            name = label.strip(" .") or "Radio"
+            try:
+                os.mkdir(name, mode=0o700, dir_fd=descriptor)
+            except FileExistsError:
+                pass
+            descriptor = os.open(name, flags, dir_fd=descriptor)
+            stack.callback(os.close, descriptor)
+            parent /= name
+        yield parent, descriptor
+
+
+def _recording_target(path, station_name=None):
     path = Path(path)
     if not path.is_absolute() or path.suffix.lower() != ".mp3":
         raise RadioSandboxError("Ungültiges Aufnahmeziel.")
-    parent = path.parent.resolve(strict=True)
-    directory = os.open(
-        parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
-    )
-    try:
+    with recording_directory(path.parent, station_name) as (parent, directory):
         for index in range(1000):
             name = path.name if index == 0 else f"{path.stem}-{index:03d}.mp3"
             try:
@@ -276,8 +297,6 @@ def _recording_target(path):
                 continue
             return descriptor, str(parent / name)
         raise RadioSandboxError("Kein freier Aufnahmedateiname verfügbar.")
-    finally:
-        os.close(directory)
 
 
 def _recording_sandbox_command(directory, runtime):
@@ -471,7 +490,9 @@ class RecordingProcess:
                     child.kill()
 
 
-def start_recording(url, output_path, *, work_root=None, metadata=False):
+def start_recording(
+    url, output_path, *, work_root=None, metadata=False, station_name=None
+):
     """Return only after bounded positive encoder progress; no unsafe retry."""
     if (
         not recording_available()
@@ -500,7 +521,7 @@ def start_recording(url, output_path, *, work_root=None, metadata=False):
         progress_path = directory / "progress"
         os.mkfifo(progress_path, 0o600)
         progress_fd = os.open(progress_path, os.O_RDWR | os.O_NONBLOCK | os.O_CLOEXEC)
-        descriptor, actual_path = _recording_target(output_path)
+        descriptor, actual_path = _recording_target(output_path, station_name)
         read_fd, write_fd = os.pipe()
         fetch_command = _fetch_command(directory, None, stdlib, source_runtime)
         if metadata:

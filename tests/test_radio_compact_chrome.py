@@ -1,6 +1,7 @@
 """Real compact radio controls, with all external actions intercepted."""
 
 import io
+import json
 from tkinter import font as tkfont, ttk
 
 from PIL import Image, ImageTk
@@ -12,6 +13,7 @@ from netmon.features import radio_controller as radio
 from netmon.core import radio_logo
 
 radio_pages = view_tests.radio_pages
+save_radio_settings = radio.save_radio_settings
 
 
 @pytest.mark.parametrize(
@@ -467,6 +469,59 @@ def test_settings_audio_setup_sits_below_database_and_tracks_readiness(
     assert not app.radio_output_setup_button.cget("text").startswith("✓")
     popup.tk.call(popup.protocol("WM_DELETE_WINDOW"))
     app.update()
+    assert actions == []
+
+
+def test_settings_station_folder_checkbox_position_and_persistence(
+    radio_pages, monkeypatch, tmp_path
+):
+    app, actions, _, recordings = radio_pages
+    app.radio_settings_path = str(tmp_path / "radio_settings.json")
+    monkeypatch.setattr(radio, "save_radio_settings", save_radio_settings)
+
+    def checkbox(popup):
+        body = next(
+            child for child in popup.winfo_children() if isinstance(child, ttk.Frame)
+        )
+        return next(
+            child
+            for child in body.winfo_children()
+            if isinstance(child, ttk.Checkbutton)
+        )
+
+    popup = app.open_radio_record_settings_popup()
+    app.update()
+    option = checkbox(popup)
+    displayed_path = next(
+        child
+        for child in option.master.winfo_children()
+        if isinstance(child, ttk.Label)
+        and child.cget("textvariable") == str(app.radio_record_dir_var)
+    )
+    assert option.winfo_rootx() == displayed_path.winfo_rootx()
+    assert (
+        option.winfo_rooty()
+        >= displayed_path.winfo_rooty() + displayed_path.winfo_height()
+    )
+    assert not option.instate(["selected"])
+    option.invoke()
+    assert option.instate(["selected"])
+    settings = tmp_path / "radio_settings.json"
+    assert json.loads(settings.read_text())["recordings_by_station"] is True
+    popup.tk.call(popup.protocol("WM_DELETE_WINDOW"))
+    app.radio_settings = json.loads(settings.read_text())
+    popup = app.open_radio_record_settings_popup()
+    option = checkbox(popup)
+    assert option.instate(["selected"])
+    monkeypatch.setattr(radio, "save_radio_settings", lambda _app: False)
+    option.invoke()
+    assert option.instate(["selected"])
+    assert radio.recordings_by_station(app)
+    monkeypatch.setattr(radio, "save_radio_settings", save_radio_settings)
+    option.invoke()
+    assert not option.instate(["selected"])
+    assert json.loads(settings.read_text())["recordings_by_station"] is False
+    assert sorted(path.name for path in recordings.iterdir()) == ["recording.mp3"]
     assert actions == []
 
 

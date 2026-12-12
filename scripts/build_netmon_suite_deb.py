@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Assemble the local NetMon amd64 suite from the checked beta packages."""
+
+import argparse
+import ast
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = "1.1.22~beta4+projectm1+suite2"
+CHAD_ACCOUNT_DEPENDS = (
+    "python3-gi, gir1.2-secret-1, python3-jwt, python3-cryptography, xdg-utils"
+)
+BASE = (
+    "netmon_1.1.22~beta4+projectm1+modules4_amd64.deb",
+    "3e5745164ec7283c6c28dd39624828bfc4d979d9f41ed1cba80f53225363dc15",
+)
+READER = (
+    "netmon-linux-reader_0.1.0~dev0+git.50dd072+icon1_amd64.deb",
+    "5f506ede4a190e44ffce54aeae66d7fe27cd7d0d7e466131d33c640f08f942bf",
+)
+FIREFOX = (
+    "netmon-mint-test-20261122/netmon-web-browser-runtime_153.7.0esr+netmon1_amd64.deb",
+    "963fee35d629f025c2d3e7a9a7e19231787b043669edc637d98d79810b7b8b73",
+)
+
+
+def _verified_input(entry):
+    relative, expected = entry
+    path = ROOT / "dist" / relative
+    with path.open("rb") as handle:
+        if hashlib.file_digest(handle, "sha256").hexdigest() != expected:
+            raise ValueError(f"Unexpected input package: {path}")
+    return path
+
+
+def _fields(package):
+    metadata = {}
+    data = subprocess.check_output(["/usr/bin/dpkg-deb", "-f", str(package)], text=True)
+    for line in data.splitlines():
+        if line and not line[0].isspace():
+            key, _, value = line.partition(":")
+            metadata[key] = value.strip()
+    return metadata
+
+
+def _add_payload(package, unpacked, target, expected_name):
+    fields = _fields(package)
+    if fields["Package"] != expected_name or fields["Architecture"] != "amd64":
+        raise ValueError(f"Unexpected identity for {package}")
+    subprocess.run(
+        ["/usr/bin/dpkg-deb", "--raw-extract", str(package), str(unpacked)], check=True
+    )
+    control = unpacked / "DEBIAN"
+    if any(path.name not in {"control", "md5sums"} for path in control.iterdir()):
+        raise ValueError(f"Review maintainer scripts and conffiles in {package}")
+    subprocess.run(
+        ["/usr/bin/md5sum", "--quiet", "--check", "DEBIAN/md5sums"],
+        cwd=unpacked,
+        check=True,
+    )
+    for path in sorted(unpacked.rglob("*")):
+        if path.is_relative_to(control):
+            continue
+        destination = target / path.relative_to(unpacked)
+        if path.is_dir() and not path.is_symlink():
+            if destination.is_symlink():
+                raise ValueError(f"Directory conflicts with link: {destination}")
+            destination.mkdir(mode=0o755, exist_ok=True)
+            destination.chmod(0o755)
+        elif destination.exists() or destination.is_symlink():
+            raise ValueError(f"Overlapping package file: {destination}")
+        elif path.is_symlink():
+            destination.symlink_to(path.readlink())
+        elif path.is_file():
+            shutil.copyfile(path, destination)
+            destination.chmod(path.stat().st_mode & 0o777)
+        else:
+            raise ValueError(f"Unsupported package member: {path}")
+    return fields
+
+
+def _replace_functions(path, source_path, names, *, class_name=None):
+    def functions(source):
+        contents = ast.parse(source).body
+        if class_name:
+            contents = next(
+                node.body
+                for node in contents
+                if isinstance(node, ast.ClassDef) and node.name == class_name
+            )
+        return {
+            node.name: node for node in contents if isinstance(node, ast.FunctionDef)
+        }
+
+    original, source = path.read_text(), source_path.read_text()
+    original_functions, source_functions = functions(original), functions(source)
+    old_lines, new_lines = original.splitlines(keepends=True), source.splitlines(
+        keepends=True
+    )
+    for name in sorted(
+        names, key=lambda key: original_functions[key].lineno, reverse=True
+    ):
+        before, after = original_functions[name], source_functions[name]
+        old_lines[before.lineno - 1 : before.end_lineno] = new_lines[
+            after.lineno - 1 : after.end_lineno
+        ]
+    updated = "".join(old_lines)
+    ast.parse(updated)
+    path.write_text(updated)
+
+
+def _update_netmon_sources(stage):
+    package = stage / "usr/lib/netmon/netmon"
+    apt_hook = stage / "etc/apt/apt.conf.d/89netmon-rkhunter-reference"
+    apt_hook.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "packaging/89netmon-rkhunter-reference", apt_hook)
+    apt_hook.chmod(0o644)
+    _replace_functions(
+        package / "app.py",
+        ROOT / "netmon/app.py",
+        (
+            "_populate_dependency_installer_rows",
+            "_find_secure_browser_firefox_source_dir",
+            "apply_chad_model_selection",
+            "load_ai_config",
+            "log",
+            "_selected_security_systemcheck_specs",
+            "_collect_security_summary_for_systemcheck",
+            "_collect_startup_guard_for_systemcheck",
+            "_collect_path_guard_for_systemcheck",
+            "_collect_process_guard_for_systemcheck",
+            "_collect_lynis_for_systemcheck",
+            "_collect_rkhunter_for_systemcheck",
+            "_collect_clamav_for_systemcheck",
+            "run_selected_security_systemcheck",
+            "_run_next_security_systemcheck_step",
+            "_poll_security_systemcheck_step",
+            "_finish_security_systemcheck_step",
+            "_build_security_systemcheck_summary_text",
+            "_send_security_systemcheck_summary_to_chad",
+            "rkhunter_scan_async",
+        ),
+        class_name="App",
+    )
+    settings = Path("ui/tabs/settings_tab.py")
+    _replace_functions(
+        package / settings,
+        ROOT / "netmon" / settings,
+        ("build_settings_standalone_menu",),
+    )
+    for relative in (
+        "core/standalone_menu.py",
+        "ui/tabs/standalone_module_tab.py",
+        "features/chad_controller.py",
+        "features/clamav_controller.py",
+        "features/firewall_controller.py",
+        "features/security_audit_controller.py",
+        "core/chad_models.py",
+        "core/log_redaction.py",
+        "core/rkhunter_apt_reference.py",
+        "services/ai_online_service.py",
+        "services/chad_account.py",
+        "services/chad_account_helper.py",
+        "services/rkhunter_analysis_service.py",
+        "ui/chad_connection.py",
+        "ui/chad_model_selectors.py",
+        "ui/tabs/chad_settings_tab.py",
+        "ui/tabs/chad_tab.py",
+        "core/radio_multi_recording.py",
+        "core/radio_sandbox.py",
+        "features/radio_controller.py",
+        "features/radio_multi_recording_controller.py",
+        "netmon_radio_app.py",
+    ):
+        destination = package / relative
+        shutil.copyfile(ROOT / "netmon" / relative, destination)
+        destination.chmod(0o644)
+    for relative in ("core/standalone_setup.py", "ui/standalone_setup.py"):
+        (package / relative).unlink()
+    for language in ("de.json", "en.json"):
+        path = package / "lang" / language
+        texts = [
+            line
+            for line in path.read_text().splitlines(keepends=True)
+            if not line.startswith('    "standalone_setup_')
+        ]
+        translations = (
+            (ROOT / "netmon" / "lang" / language).read_text().splitlines(keepends=True)
+        )
+        additions = [
+            line
+            for line in translations
+            if line.startswith(
+                (
+                    '    "chad_connection_',
+                    '    "chad_account_',
+                    '    "chad_reasoning_',
+                    '    "chad_status_online_unexpected_error"',
+                    '    "security_systemcheck_sudo_reason"',
+                    '    "security_systemcheck_local_running"',
+                    '    "security_systemcheck_preparing_analysis"',
+                    '    "security_systemcheck_analysis_start_failed"',
+                    '    "security_systemcheck_analysis_title"',
+                    '    "security_systemcheck_step_',
+                    '    "security_systemcheck_status_summary_',
+                    '    "radio_settings_recordings_by_station"',
+                )
+            )
+        ]
+        updated = "".join([texts[0], *additions, *texts[1:]])
+        json.loads(updated)
+        path.write_text(updated)
+
+
+def _write_control(stage, packages):
+    control = stage / "DEBIAN/control"
+    previous = control.read_text().splitlines()
+    fields = dict(
+        line.split(": ", 1)
+        for line in previous
+        if ": " in line and not line[0].isspace()
+    )
+    dependencies = dict.fromkeys(
+        dependency
+        for value in (
+            fields["Depends"],
+            CHAD_ACCOUNT_DEPENDS,
+            *(package["Depends"] for package in packages),
+        )
+        for dependency in value.split(", ")
+    )
+    # The combined package assumes ownership of the complete payload of each
+    # old component. No separate removal transaction is needed during upgrade.
+    replaces = []
+    for package in packages:
+        operator = (
+            "<="
+            if package["Package"] in {"netmon-linux-reader", "netmon-secure-browser"}
+            else "="
+        )
+        replaces.append(f"{package['Package']} ({operator} {package['Version']})")
+    provides = [
+        f"{package['Package']} (= {package['Version']})" for package in packages
+    ]
+    recommends = dict.fromkeys(fields["Recommends"].split(", "))
+    recommends.pop("netmon-web-browser-runtime", None)
+    recommends["python3-apt"] = None
+    fields.update(
+        {
+            "Version": VERSION,
+            "Depends": ", ".join(dependencies),
+            "Recommends": ", ".join(recommends),
+            "Replaces": ", ".join(replaces),
+            "Provides": ", ".join(provides),
+        }
+    )
+    fields["Installed-Size"] = str(
+        (
+            sum(
+                path.stat().st_size
+                for path in stage.rglob("*")
+                if path.is_file() and not path.is_symlink()
+            )
+            + 1023
+        )
+        // 1024
+    )
+    control.write_text(
+        "".join(f"{key}: {value}\n" for key, value in fields.items())
+        + "".join(line + "\n" for line in previous if line.startswith(" "))
+    )
+    checksums = []
+    for path in sorted(stage.rglob("*")):
+        if (
+            path.is_file()
+            and not path.is_symlink()
+            and not path.is_relative_to(control.parent)
+        ):
+            with path.open("rb") as handle:
+                digest = hashlib.file_digest(handle, "md5").hexdigest()
+            checksums.append(f"{digest}  {path.relative_to(stage)}\n")
+    (control.parent / "md5sums").write_text("".join(checksums))
+
+
+def build(output):
+    output = output.resolve()
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    main, reader, firefox = map(_verified_input, (BASE, READER, FIREFOX))
+    with TemporaryDirectory(prefix="netmon-suite-") as temporary:
+        work = Path(temporary)
+        stage = work / "stage"
+        browser = work / "secure-browser.deb"
+        subprocess.run(
+            [
+                str(ROOT / "secure-browser/.venv/bin/python"),
+                "-B",
+                str(ROOT / "scripts/build_netmon_secure_browser_deb.py"),
+                "--output",
+                str(browser),
+            ],
+            check=True,
+        )
+        subprocess.run(
+            ["/usr/bin/dpkg-deb", "--raw-extract", str(main), str(stage)], check=True
+        )
+        _update_netmon_sources(stage)
+        packages = [
+            _add_payload(package, work / name, stage, name)
+            for package, name in (
+                (reader, "netmon-linux-reader"),
+                (browser, "netmon-secure-browser"),
+                (firefox, "netmon-web-browser-runtime"),
+            )
+        ]
+        marker = stage / (
+            "usr/lib/netmon-secure-browser/runtime/lib/python3.12/site-packages/"
+            "secure_browser/resources/netmon-managed-runtime"
+        )
+        marker.write_text("NetMonRoots\n", encoding="utf-8")
+        marker.chmod(0o644)
+        _write_control(stage, packages)
+        subprocess.run(
+            [
+                "/usr/bin/dpkg-deb",
+                "--threads-max=2",
+                "--root-owner-group",
+                "--build",
+                str(stage),
+                str(output),
+            ],
+            check=True,
+        )
+    return output
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output", type=Path, default=ROOT / f"dist/netmon_{VERSION}_amd64.deb"
+    )
+    print(build(parser.parse_args().output))

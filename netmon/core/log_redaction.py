@@ -36,17 +36,22 @@ def encode_log_record(text, *, limit=MAX_LOG_MESSAGE_CHARS):
     return text if len(text) <= limit else TRUNCATED_LOG_MESSAGE
 
 
-def format_log_message(value):
+def format_log_message(value, *, multiline=False):
     """Redact complete, bounded input before encoding any record separators."""
     text = str(value or "")
     if len(text) > MAX_LOG_MESSAGE_CHARS:
         return TRUNCATED_LOG_MESSAGE
-    return encode_log_record(redact_sensitive_text(text))
+    text = redact_sensitive_text(text)
+    if multiline:
+        # This is for rendering an application-formatted report in the GUI.
+        text = "\n".join(escape_log_controls(row) for row in text.split("\n"))
+        return text if len(text) <= MAX_LOG_MESSAGE_CHARS else TRUNCATED_LOG_MESSAGE
+    return encode_log_record(text)
 
 
 _KEY = (
     r"(?:private[-_]?key|preshared[-_]?key|client[-_]?secret|access[-_]?token|"
-    r"refresh[-_]?token|api[-_]?key|passphrase|password|passwd|secret|token|pwd|psk)"
+    r"refresh[-_]?token|(?:openai[-_])?api[-_]?key|passphrase|password|passwd|secret|token|pwd|psk)"
 )
 _VALUE = r"""(?:"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)|[^\r\n]+)"""
 _ASSIGNMENT = re.compile(

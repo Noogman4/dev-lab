@@ -132,6 +132,7 @@ def start(app, minutes):
             minutes,
             external_count=int(radio._recording_busy(app)),
             work_root=radio._radio_ipc_dir(app),
+            by_station=radio.recordings_by_station(app),
         )
     radio.stop_radio_random(app, "recording")
 

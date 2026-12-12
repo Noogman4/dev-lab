@@ -7,7 +7,9 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from ...config.constants import NETMON_SUPPORT_EMAIL
+from ...core import standalone_menu
 from ..widgets.scrollable_form import ScrollableForm
+from .standalone_module_tab import linux_reader_command, secure_browser_command
 
 
 def build_settings_tab(app):
@@ -43,6 +45,7 @@ def build_settings_content(app, theme_display_names, dns_profiles) -> None:
     backup_tab = app.settings_scroll_forms["backup"].content
     support_tab = app.settings_scroll_forms["support"].content
     build_settings_general_system(app, general_tab, theme_display_names, dns_profiles)
+    build_settings_standalone_menu(app, general_tab)
     build_settings_tooltips(app, general_tab)
     build_settings_donation(app, general_tab)
     build_settings_privacy(app, general_tab)
@@ -176,6 +179,68 @@ def build_settings_general_system(
             state="readonly",
             width=width,
         ).grid(row=row, column=1, sticky="w", padx=(8, 0), pady=(8, 0))
+
+
+def build_settings_standalone_menu(app, general_tab) -> None:
+    group = ttk.LabelFrame(
+        general_tab,
+        text=app.tr("settings_standalone_menu_group", "Standalone apps in the menu"),
+        padding=10,
+    )
+    group.pack(fill="x", pady=(0, 10))
+    for entry, label, command in (
+        (
+            standalone_menu.LINUX_READER,
+            app.tr("settings_linux_reader_menu", "Show Linux Reader in the app menu"),
+            linux_reader_command,
+        ),
+        (
+            standalone_menu.SECURE_BROWSER,
+            app.tr(
+                "settings_secure_browser_menu", "Show Secure Browser in the app menu"
+            ),
+            secure_browser_command,
+        ),
+    ):
+        try:
+            standalone_menu.refresh_managed_menu_entry(entry)
+            value = standalone_menu.menu_visible(entry)
+        except (OSError, UnicodeError):
+            value = False
+        variable = tk.BooleanVar(master=group, value=value)
+
+        def toggle(entry=entry, label=label, command=command, variable=variable):
+            visible = variable.get()
+            try:
+                resolved = command() if visible else ()
+                if visible and not resolved:
+                    variable.set(False)
+                    messagebox.showinfo(
+                        label,
+                        app.tr(
+                            "standalone_module_missing",
+                            "Install the standalone app before starting it here.",
+                        ),
+                        parent=group,
+                    )
+                    return
+                standalone_menu.set_menu_visible(entry, visible, resolved)
+            except (OSError, ValueError) as exc:
+                variable.set(not visible)
+                messagebox.showerror(
+                    label,
+                    app.tr(
+                        "settings_standalone_menu_error",
+                        "The app menu entry could not be changed.",
+                    )
+                    + "\n"
+                    + str(exc),
+                    parent=group,
+                )
+
+        ttk.Checkbutton(group, text=label, variable=variable, command=toggle).pack(
+            anchor="w"
+        )
 
 
 def build_settings_tooltips(app, general_tab) -> None:

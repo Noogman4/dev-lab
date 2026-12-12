@@ -1,0 +1,7 @@
+// NetMon updates existing rkhunter records for verified files in this APT run.
+DPkg::Pre-Install-Pkgs {
+  "if test -r /usr/lib/netmon/netmon/core/rkhunter_apt_reference.py; then exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C /usr/bin/python3 -I /usr/lib/netmon/netmon/core/rkhunter_apt_reference.py prepare; fi";
+};
+DPkg::Post-Invoke {
+  "if test -r /usr/lib/netmon/netmon/core/rkhunter_apt_reference.py; then exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C /usr/bin/python3 -I /usr/lib/netmon/netmon/core/rkhunter_apt_reference.py apply; fi";
+};

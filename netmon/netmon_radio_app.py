@@ -6656,6 +6656,24 @@ class NetMonRadioApp(tk.Tk):
             wraplength=420,
         ).grid(row=4, column=0, sticky="w", pady=(6, 0))
 
+        by_station = tk.BooleanVar(
+            master=popup, value=radio_controller.recordings_by_station(self)
+        )
+
+        def _toggle_recording_subfolders():
+            if not radio_controller.set_recordings_by_station(self, by_station.get()):
+                by_station.set(radio_controller.recordings_by_station(self))
+
+        ttk.Checkbutton(
+            body,
+            text=self.tr(
+                "radio_settings_recordings_by_station",
+                "Save recordings in a subfolder per station",
+            ),
+            variable=by_station,
+            command=_toggle_recording_subfolders,
+        ).grid(row=5, column=0, sticky="w", pady=(6, 0))
+
         def _open_station_database():
             _close_popup()
             self.open_radio_database_sources_popup()
@@ -6664,7 +6682,7 @@ class NetMonRadioApp(tk.Tk):
             body,
             text=self.tr("radio_settings_station_database", "Station database"),
             command=_open_station_database,
-        ).grid(row=5, column=0, sticky="w", pady=(12, 0))
+        ).grid(row=6, column=0, sticky="w", pady=(12, 0))
 
         if vars(self).get("radio_output_button_var") is None:
             self.radio_output_button_var = tk.StringVar(
@@ -6675,7 +6693,7 @@ class NetMonRadioApp(tk.Tk):
             textvariable=self.radio_output_button_var,
             command=self.manage_protected_radio_output,
         )
-        self.radio_output_setup_button.grid(row=6, column=0, sticky="w", pady=(12, 0))
+        self.radio_output_setup_button.grid(row=7, column=0, sticky="w", pady=(12, 0))
         radio_controller._radio_output_hint(self)
 
         def _close_popup():
@@ -6687,7 +6705,7 @@ class NetMonRadioApp(tk.Tk):
             self.radio_output_setup_button = None
 
         ttk.Button(body, text=self.tr("btn_close", "Close"), command=_close_popup).grid(
-            row=7, column=0, sticky="e", pady=(14, 0)
+            row=8, column=0, sticky="e", pady=(14, 0)
         )
         popup.protocol("WM_DELETE_WINDOW", _close_popup)
         self.radio_record_settings_window = popup

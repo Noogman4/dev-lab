@@ -7,8 +7,10 @@ from tkinter import ttk
 
 try:
     from netmon.features import chad_composer, chad_controller, chad_system_context
+    from netmon.ui.chad_model_selectors import ChadModelSelectors
 except ModuleNotFoundError:
     from features import chad_composer, chad_controller, chad_system_context
+    from ui.chad_model_selectors import ChadModelSelectors
 
 
 def build_chad_tab(app):
@@ -56,24 +58,18 @@ def build_chad_analysis_header_and_composer(app):
     composer_frame = ttk.Frame(chat_layout)
     composer_frame.grid(row=1, column=0, sticky="ew", pady=(6, 3))
     composer_frame.columnconfigure(0, weight=1)
-    app.btn_chad_import_file = ttk.Button(
-        composer_frame,
-        text=app.tr("chad_btn_import_file", "Insert file"),
-        command=app.import_file_to_chad_chat,
-    )
-    app.btn_chad_import_file.grid(row=0, column=0, sticky="w", padx=(0, 3))
     app.btn_chad_browser = ttk.Button(
         composer_frame,
         text=app.tr("chad_btn_copy_open_chatgpt", "Prompt kopieren & ChatGPT öffnen"),
         command=lambda: chad_controller.copy_prompt_and_open_chatgpt(app),
     )
-    app.btn_chad_browser.grid(row=0, column=1, sticky="w", padx=(0, 6))
+    app.btn_chad_browser.grid(row=0, column=0, columnspan=2)
     app.btn_chad_online = ttk.Button(
         composer_frame,
         text=app.tr("chad_btn_online_analysis", "Online analysieren"),
         command=app.run_chad_online_analysis,
     )
-    app.btn_chad_online.grid(row=0, column=2, sticky="w", padx=(0, 6))
+    app.btn_chad_online.grid(row=0, column=0, sticky="e")
     app.btn_chad_system_prompt = ttk.Button(
         top,
         text=app.tr("chad_btn_system_prompt", "Systemcheck-Prompt"),
@@ -89,8 +85,21 @@ def build_chad_analysis_header_and_composer(app):
         wraplength=260,
     ).grid(row=1, column=1, columnspan=2, sticky="w", padx=(12, 0), pady=(4, 0))
 
+    options = ttk.Frame(composer_frame)
+    options.grid(row=1, column=0, sticky="ew", pady=(6, 0))
+    options.columnconfigure(0, weight=1)
+    selectors = ttk.Frame(options)
+    selectors.grid(row=0, column=0, sticky="w")
+    app.chad_model_selectors = ChadModelSelectors(app, selectors)
+    app.btn_chad_import_file = ttk.Button(
+        options,
+        text=app.tr("chad_btn_import_file", "Insert file"),
+        command=app.import_file_to_chad_chat,
+    )
+    app.btn_chad_import_file.grid(row=0, column=1, sticky="e", padx=(6, 0))
+
     composer_input_frame = ttk.Frame(composer_frame)
-    composer_input_frame.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(6, 0))
+    composer_input_frame.grid(row=2, column=0, sticky="ew", pady=(6, 0))
     composer_input_frame.columnconfigure(0, weight=1)
     composer_input_frame.rowconfigure(0, weight=1)
     composer_input_scroll = ttk.Scrollbar(composer_input_frame, orient="vertical")
@@ -104,15 +113,15 @@ def build_chad_analysis_header_and_composer(app):
     app.chad_chat_input.grid(row=0, column=0, sticky="ew")
     composer_input_scroll.configure(command=app.chad_chat_input.yview)
     app.btn_chad_send = ttk.Button(
-        composer_input_frame,
+        composer_frame,
         text=app.tr("chad_btn_send", "Senden"),
         command=lambda: app.send_chad_chat_message(),
     )
-    app.btn_chad_send.grid(row=0, column=2, sticky="se", padx=(6, 0))
+    app.btn_chad_send.grid(row=2, column=1, sticky="se", padx=(6, 0))
     ttk.Label(
         composer_frame,
         text=app.tr("chad_input_hint", "Enter: senden · Shift+Enter: neue Zeile"),
-    ).grid(row=2, column=0, columnspan=3, sticky="w", pady=(2, 0))
+    ).grid(row=3, column=0, sticky="w", pady=(2, 0))
     app.attach_copy_paste_context_menu(app.chad_chat_input)
     chad_composer.bind_input(app)
     return chat_layout

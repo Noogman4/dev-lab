@@ -21,15 +21,21 @@ def test_secure_browser_tour_is_available_in_setup_and_full_tour():
         for tour_id, _label in items
     ]
     definitions = app._guided_tour_definitions()
-    secure_steps = definitions["tab-secure-browser"]["steps"]
-    full_tour_titles = [
-        str(step.get("title") or "") for step in definitions["full-tour"]["steps"]
-    ]
-
     assert "tab-secure-browser" in launcher_ids
-    assert len(secure_steps) == 9
-    assert "Privatsphäregewinn durch die Installation" in full_tour_titles
-    assert "Wichtige Schutzgrenzen" in full_tour_titles
+    secure_steps = definitions["tab-secure-browser"]["steps"]
+    assert len(secure_steps) == 3
+    assert secure_steps[1]["target"] == "tab_secure_browser"
+    assert secure_steps[1]["body"] == "Open the standalone profile manager."
+    assert any(
+        step.get("target") == "tab_secure_browser"
+        and step.get("body") == secure_steps[1]["body"]
+        for step in definitions["full-tour"]["steps"]
+    )
+
+    reader_steps = definitions["tab-linux-help"]["steps"]
+    assert len(reader_steps) == 3
+    assert reader_steps[1]["target"] == "tab_linux_help"
+    assert reader_steps[1]["body"] == "Open the standalone Linux Reader."
 
 
 def test_secure_browser_tour_has_all_privacy_topics_in_both_languages():

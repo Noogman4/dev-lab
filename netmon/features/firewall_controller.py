@@ -611,6 +611,10 @@ def format_ufw_rule_line(rule, duplicate_count=1):
     return f"{action:<5} {direction:<3} {target}{suffix}"
 
 
+class FirewallStatusLog(str):
+    """Formatted UFW status rows for the NetMon log widget."""
+
+
 def format_ufw_status_grouped(
     status_label, default_in, default_out, rules, metadata=None
 ):
@@ -2581,7 +2585,7 @@ def fw_status(app):
         rules=structured_rules,
         metadata=metadata_lines,
     )
-    app.log(summary)
+    app.log(FirewallStatusLog(summary))
 
 
 def fw_disable(app, interactive_guard=True):

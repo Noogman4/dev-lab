@@ -64,17 +64,36 @@ def encoder_script(*, tail=""):
     )
 
 
-def test_completed_recording_owns_exact_output_and_reaps_both(monkeypatch, tmp_path):
+@pytest.mark.parametrize("station_name", [None, "Radio Köln / Live"])
+def test_completed_recording_owns_exact_output_and_reaps_both(
+    monkeypatch, tmp_path, station_name
+):
     children = controlled_pipeline(monkeypatch, tmp_path, encoder_script())
     proc = sandbox.start_recording(
-        "https://example.com/?private-token", tmp_path / "test.mp3", work_root=tmp_path
+        "https://example.com/?private-token",
+        tmp_path / "test.mp3",
+        work_root=tmp_path,
+        station_name=station_name,
     )
     assert proc.ready and proc.runtime_verified is False
     assert proc.wait(timeout=2) == 0 and proc.poll() == 0
     assert Path(proc.output_path).read_bytes() == b"encoded"
+    folder = tmp_path / "Radio Köln _ Live" if station_name else tmp_path
+    assert Path(proc.output_path) == folder / "test.mp3"
     assert Path(proc.output_path).stat().st_mode & 0o777 == 0o600
     assert all(p.poll() == 0 for p in children)
     assert not list(tmp_path.glob("record-*"))
+
+
+def test_station_folder_does_not_follow_a_symlink(tmp_path):
+    recordings = tmp_path / "recordings"
+    recordings.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (recordings / "Radio Köln").symlink_to(outside)
+    with pytest.raises(OSError):
+        sandbox._recording_target(recordings / "test.mp3", "Radio Köln")
+    assert list(outside.iterdir()) == []
 
 
 @pytest.mark.parametrize("kind", ["file", "symlink", "fifo", "directory"])

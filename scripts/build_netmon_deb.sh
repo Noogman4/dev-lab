@@ -11,10 +11,11 @@ MAINTAINER="Mr. Happy <netmon.proglab@protonmail.ch>"
 TEST_BUILD=0
 PACKAGE_SUMMARY="Linux-Netzwerkmonitor mit Security-, VPN- und Radio-Funktionen"
 PYTHON_DEPENDS="python3 (>= 3.11), python3-tk, python3-psutil, python3-pil, python3-pil.imagetk"
-FEATURE_TOOLS="network-manager, systemd-resolved, dnsutils, wireguard-tools, ufw, traceroute, mtr, nmap, iproute2, iftop, htop, lynis, rkhunter, clamav, clamav-freshclam, speedtest-cli, mpv, pipewire-bin, librsvg2-2 (>= 2.46), libcairo2, whois, python3-keyring, python3-gi, gir1.2-vte-2.91"
+FEATURE_TOOLS="network-manager, systemd-resolved, dnsutils, wireguard-tools, ufw, traceroute, mtr, nmap, iproute2, iftop, htop, lynis, rkhunter, python3-apt, clamav, clamav-freshclam, speedtest-cli, mpv, pipewire-bin, librsvg2-2 (>= 2.46), libcairo2, whois, python3-keyring, python3-gi, gir1.2-vte-2.91"
 EXTRA_TOOLS="wireshark, tshark, projectm, projectm-pulseaudio, python3-pypdf2, python3-docx, python3-openpyxl, python3-pygame, python3-pgzero, sudo, gnome-keyring"
 BROWSER_DEPENDS="bubblewrap (>= 0.9.0), slirp4netns (>= 1.2.1), dbus-daemon, dbus-bin"
-DEPENDENCIES="$PYTHON_DEPENDS, udisks2, cryptsetup, $BROWSER_DEPENDS"
+CHAD_ACCOUNT_DEPENDS="python3-gi, gir1.2-secret-1, python3-jwt, python3-cryptography, xdg-utils"
+DEPENDENCIES="$PYTHON_DEPENDS, udisks2, cryptsetup, $BROWSER_DEPENDS, $CHAD_ACCOUNT_DEPENDS"
 RELATIONSHIPS="Recommends: netmon-manager (>= 1.0.0~beta1), netmon-web-browser-runtime, weston, $FEATURE_TOOLS
 Suggests: $EXTRA_TOOLS"
 RELEASE_BUILD=0
@@ -72,7 +73,7 @@ if (( $# )); then
   PKG_VERSION="$2"
   TEST_BUILD=1
   PACKAGE_SUMMARY="TESTBUILD NetMon V4 DNS (DHCP/ISP-Freigabe gesperrt)"
-  DEPENDENCIES="$PYTHON_DEPENDS, $BROWSER_DEPENDS"
+  DEPENDENCIES="$PYTHON_DEPENDS, $BROWSER_DEPENDS, $CHAD_ACCOUNT_DEPENDS"
   RELATIONSHIPS="Suggests: $FEATURE_TOOLS, $EXTRA_TOOLS, udisks2, cryptsetup, netmon-web-browser-runtime, weston"
 fi
 
@@ -240,6 +241,7 @@ copy_file_if_exists "$ROOT_DIR/netmon_radio_app.py" "$APP_ROOT/netmon_radio_app.
 
 copy_tree "$ROOT_DIR/netmon/config" "$APP_PY_ROOT/config"
 copy_tree "$ROOT_DIR/netmon/core" "$APP_PY_ROOT/core"
+copy_file "$ROOT_DIR/packaging/89netmon-rkhunter-reference" "$PKG_DIR/etc/apt/apt.conf.d/89netmon-rkhunter-reference"
 copy_tree "$ROOT_DIR/netmon/features" "$APP_PY_ROOT/features"
 rm -f "$APP_PY_ROOT/features/Code-the-Classics.zip"
 copy_tree "$ROOT_DIR/netmon/lang" "$APP_PY_ROOT/lang"

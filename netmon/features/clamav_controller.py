@@ -6,7 +6,6 @@ import json
 import os
 import re
 import stat
-import tempfile
 import threading
 import time
 from datetime import datetime
@@ -38,8 +37,10 @@ except ModuleNotFoundError:
 
 CLAMAV_DATABASE_EXTENSIONS = (".cvd", ".cld")
 CLAMAV_PROGRESS_TICK_MS = 500
-FRESHCLAM_SYSTEM_BINARY = "/usr/bin/freshclam"
-FRESHCLAM_SYSTEM_CONFIG = "/etc/clamav/freshclam.conf"
+CLAMAV_SYSTEM_DATABASE = "/var/lib/clamav"
+FRESHCLAM_SERVICE = "clamav-freshclam.service"
+FRESHCLAM_ONCE_SERVICE = "clamav-freshclam-once.service"
+SYSTEMCTL = ("/usr/bin/systemctl", "--system", "--no-ask-password")
 CLAMAV_QUICK_TARGET_IDS = (
     "downloads",
     "desktop",
@@ -106,29 +107,6 @@ def clamav_user_database_dir() -> str:
     return _clamav_validate_path_text(os.path.join(base_dir, "netmon", "clamav-db"))
 
 
-def _clamav_check_system_update_paths() -> None:
-    """Only root-controlled Debian paths may feed a privileged FreshClam."""
-    for path in (
-        "/",
-        "/usr",
-        "/usr/bin",
-        FRESHCLAM_SYSTEM_BINARY,
-        "/etc",
-        "/etc/clamav",
-        FRESHCLAM_SYSTEM_CONFIG,
-    ):
-        entry = os.lstat(path)
-        is_file = path in {FRESHCLAM_SYSTEM_BINARY, FRESHCLAM_SYSTEM_CONFIG}
-        expected_type = stat.S_ISREG if is_file else stat.S_ISDIR
-        if (
-            entry.st_uid != 0
-            or entry.st_mode & 0o022
-            or not expected_type(entry.st_mode)
-            or (path == FRESHCLAM_SYSTEM_BINARY and not entry.st_mode & 0o111)
-        ):
-            raise PermissionError(f"Unsicherer FreshClam-Systempfad: {path}")
-
-
 def _clamav_database_dir_is_secure(path: str) -> bool:
     try:
         entry = os.lstat(path)
@@ -154,11 +132,16 @@ def clamav_database_dir_has_signatures(path: str) -> bool:
 
 
 def clamav_database_args(app) -> list[str]:
+    if any(
+        os.path.isfile(os.path.join(CLAMAV_SYSTEM_DATABASE, "daily" + extension))
+        for extension in CLAMAV_DATABASE_EXTENSIONS
+    ):
+        return ["--database", CLAMAV_SYSTEM_DATABASE]
     user_db_dir = clamav_user_database_dir()
     candidates = [
         _app_value(app, "clamav_database_dir", ""),
         user_db_dir,
-        "/var/lib/clamav",
+        CLAMAV_SYSTEM_DATABASE,
     ]
     seen = set()
     for path in candidates:
@@ -166,7 +149,7 @@ def clamav_database_args(app) -> list[str]:
         if not path or path in seen:
             continue
         seen.add(path)
-        if path != "/var/lib/clamav" and not _clamav_database_dir_is_secure(path):
+        if path != CLAMAV_SYSTEM_DATABASE and not _clamav_database_dir_is_secure(path):
             continue
         if clamav_database_dir_has_signatures(path):
             return ["--database", path]
@@ -1615,10 +1598,53 @@ def clamav_abort_scan(app):
     app.log("ClamAV-Scan-Abbruch angefordert...")
 
 
+def _freshclam_unit_state(unit: str) -> tuple[str, str]:
+    rc, output = run_cmd(
+        [
+            "/usr/bin/env",
+            "-i",
+            "LC_ALL=C",
+            *SYSTEMCTL,
+            "show",
+            "--property=LoadState,ActiveState",
+            unit,
+        ],
+        timeout=5,
+    )
+    properties = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+    # Some systemd versions return a nonzero status for an absent unit.
+    if properties.get("LoadState") == "not-found":
+        return "not-found", "inactive"
+    if rc or not {"LoadState", "ActiveState"} <= properties.keys():
+        raise RuntimeError(
+            f"FreshClam-Dienststatus konnte nicht gelesen werden: {output}"
+        )
+    return properties["LoadState"], properties["ActiveState"]
+
+
+def _freshclam_system_action() -> tuple[list[str], str, bool]:
+    load_state, active_state = _freshclam_unit_state(FRESHCLAM_SERVICE)
+    if active_state in {"active", "reloading"}:
+        # FreshClam handles SIGUSR1 as a request to check again.
+        return ["kill", "--kill-who=main", "--signal=SIGUSR1"], FRESHCLAM_SERVICE, False
+    if active_state in {"activating", "deactivating"}:
+        raise RuntimeError(
+            "FreshClam startet oder stoppt gerade. Bitte erneut versuchen."
+        )
+
+    once_load_state, _ = _freshclam_unit_state(FRESHCLAM_ONCE_SERVICE)
+    if once_load_state == "loaded":
+        return ["start"], FRESHCLAM_ONCE_SERVICE, True
+    if once_load_state == "not-found" and load_state == "loaded":
+        # Older Debian/Ubuntu packages only provide the daemon unit.
+        return ["start"], FRESHCLAM_SERVICE, False
+    raise RuntimeError("Kein startbarer FreshClam-Systemdienst verfügbar.")
+
+
 def security_clamav_update_async(app):
     if os.geteuid() == 0:
         update_clamav_panel(app, status="Fehler", signatures="Update blockiert")
-        app.log("ClamAV-Benutzerupdate: NetMon bitte ohne Root-Rechte starten.")
+        app.log("ClamAV-Update: NetMon bitte ohne Root-Rechte starten.")
         return
     if not has_cmd("freshclam"):
         update_clamav_panel(
@@ -1631,152 +1657,52 @@ def security_clamav_update_async(app):
         return
 
     app.security_clamav_update_running = True
+    if not app.ensure_sudo_session("ClamAV-Signaturupdate"):
+        app.security_clamav_update_running = False
+        update_clamav_panel(app, status="Update abgebrochen")
+        return
     update_clamav_panel(app, status="Update läuft")
 
     def job():
-        temp_cfg_path = ""
         try:
-            app.log_safe("ClamAV-Update gestartet...")
+            action, unit, wait_for_update = _freshclam_system_action()
+            app.log_safe(f"ClamAV-Update über {unit}.")
+            rc, output = run_cmd(
+                ["sudo", "-n", "--", *SYSTEMCTL, *action, unit],
+                timeout=900 if wait_for_update else 30,
+            )
+            if rc:
+                if rc == 124:
+                    raise RuntimeError(
+                        f"Zeitlimit für {unit} erreicht. Dienststatus prüfen."
+                    )
+                raise RuntimeError(output or f"{unit} meldet Fehler {rc}.")
 
-            # Reject malformed environment paths before any command or mkdir.
-            user_db_dir = clamav_user_database_dir()
-            user_config_ready = False
-            try:
-                _safe_makedirs_no_symlink(user_db_dir)
-                with tempfile.NamedTemporaryFile(
-                    "w",
-                    delete=False,
-                    prefix="netmon-freshclam-",
-                    suffix=".conf",
-                ) as cfg:
-                    temp_cfg_path = cfg.name
-                    cfg.write("DatabaseMirror database.clamav.net\n")
-                    cfg.write("Foreground true\n")
-                    cfg.write("CompressLocalDatabase no\n")
-                user_config_ready = True
-            except Exception as cfg_exc:
-                app.log_debug_safe(
-                    f"ClamAV-Update: Temp-Config konnte nicht erstellt werden: {cfg_exc}"
+            if not wait_for_update:
+                update_clamav_panel_safe(app, status="Update angefordert")
+                app.log_safe("FreshClam prüft die Signaturen im Hintergrund.")
+                return
+
+            rc, output = run_cmd(
+                ["/usr/bin/clamscan", "--database", CLAMAV_SYSTEM_DATABASE, "--version"]
+            )
+            version = re.search(
+                r"^ClamAV [^/\n]+/(\d+)/([^\n]+)$", output, re.MULTILINE
+            )
+            if rc or not version:
+                raise RuntimeError(
+                    "FreshClam-Aufruf beendet. Systemsignaturen konnten nicht geprüft werden."
                 )
-
-            attempts = []
-            if user_config_ready:
-                attempts.append(
-                    (
-                        "freshclam --stdout --config-file <temp> --datadir <user>",
-                        [
-                            "freshclam",
-                            "--stdout",
-                            "--config-file",
-                            temp_cfg_path,
-                            "--datadir",
-                            user_db_dir,
-                        ],
-                    )
-                )
-            # User configuration must never cross the sudo boundary. System
-            # updates use only fixed distribution paths, checked before sudo.
-            system_cmd = [
-                FRESHCLAM_SYSTEM_BINARY,
-                "--stdout",
-                "--config-file",
-                FRESHCLAM_SYSTEM_CONFIG,
-            ]
-            attempts.append(("freshclam --stdout --config-file <system>", system_cmd))
-            if has_cmd("sudo"):
-                attempts.append(
-                    (
-                        "sudo -n freshclam --stdout --config-file <system>",
-                        ["sudo", "-n", "--", *system_cmd],
-                    )
-                )
-
-            rc = 1
-            used_sudo = False
-            all_outputs = []
-            for label, cmd in attempts:
-                if label.startswith("sudo "):
-                    try:
-                        _clamav_check_system_update_paths()
-                    except OSError as exc:
-                        all_outputs.append(f"[{label}]\nSystemupdate blockiert: {exc}")
-                        continue
-                rc, cmd_out = run_cmd(cmd, timeout=900)
-                if cmd_out:
-                    all_outputs.append(f"[{label}]\n{cmd_out}")
-                if rc == 0:
-                    used_sudo = label.startswith("sudo ")
-                    break
-
-            if rc == 0:
-                if "--datadir" not in cmd:
-                    app.clamav_database_dir = ""
-                elif clamav_database_dir_has_signatures(user_db_dir):
-                    app.clamav_database_dir = user_db_dir
-                update_clamav_panel_safe(app, status="bereit", signatures="aktuell")
-                app.log_safe("ClamAV-Update abgeschlossen.")
-                if getattr(app, "clamav_database_dir", ""):
-                    app.log_safe(
-                        f"ClamAV nutzt Signaturen aus: {app.clamav_database_dir}"
-                    )
-                if used_sudo:
-                    app.log_debug_safe("ClamAV-Update wurde mit sudo -n ausgeführt.")
-            else:
-                merged = "\n".join(all_outputs).strip()
-                lines = [ln.strip() for ln in merged.splitlines() if ln.strip()]
-                last_line = lines[-1] if lines else ""
-                lower_merged = merged.lower()
-
-                if clamav_is_nonfatal_update_issue(merged):
-                    update_clamav_panel_safe(
-                        app, status="bereit", signatures="unbekannt"
-                    )
-                    app.log_safe(
-                        "ClamAV-Update: Hinweis – clamav-daemon/clamd ist nicht geladen."
-                    )
-                    app.log_safe("Update-Lauf wurde ohne aktiven Daemon fortgesetzt.")
-                else:
-                    if "a password is required" in lower_merged:
-                        user_error = (
-                            "freshclam benötigt Root-Rechte "
-                            "(sudo ohne Passwort derzeit nicht möglich)."
-                        )
-                    elif any(
-                        token in merged
-                        for token in [
-                            "Failed to open log file /var/log/clamav/freshclam",
-                            "Can't open /var/log/clamav/freshclam",
-                        ]
-                    ):
-                        user_error = (
-                            "freshclam kann sein System-Logfile nicht öffnen "
-                            "(/var/log/clamav/freshclam)."
-                        )
-                    elif last_line:
-                        user_error = last_line
-                    else:
-                        user_error = f"Unbekannter Fehler (rc={rc})."
-
-                    update_clamav_panel_safe(
-                        app, status="Fehler", signatures="Update fehlgeschlagen"
-                    )
-                    app.log_safe(f"ClamAV-Update fehlgeschlagen: {user_error}")
-
-            if all_outputs:
-                app.log_debug_safe(
-                    "ClamAV update raw: " + "\n\n".join(all_outputs)[:3000]
-                )
+            update_clamav_panel_safe(app, status="bereit", signatures=version[1])
+            app.log_safe(
+                f"ClamAV-Signaturstand nach Update-Lauf: {version[1]} ({version[2]})."
+            )
         except (OSError, ValueError, RuntimeError) as exc:
             update_clamav_panel_safe(
                 app, status="Fehler", signatures="Update fehlgeschlagen"
             )
             app.log_safe(f"ClamAV-Update fehlgeschlagen: {exc}")
         finally:
-            if temp_cfg_path:
-                try:
-                    os.remove(temp_cfg_path)
-                except Exception:
-                    pass
             app.security_clamav_update_running = False
 
     threading.Thread(target=job, daemon=True).start()
@@ -1791,14 +1717,21 @@ def security_clamav_quickscan_async(app):
         app.log("ClamAV-Schnellscan läuft bereits.")
         return
 
+    app.clamav_quickscan_run = object()
     app.security_clamav_running = True
     app.security_clamav_last_systemcheck_text = ""
     update_clamav_panel(app, status="Scan läuft", result="-")
 
     def job():
+        completed = False
         try:
             targets, used_home_fallback = app._clamav_quick_targets()
             if not targets:
+                app.security_clamav_last_systemcheck_text = _tr(
+                    app,
+                    "clamav_quickscan_log_not_started_no_paths",
+                    "ClamAV-Schnellscan nicht gestartet: keine gültigen Schnellscan-Pfade.",
+                )
                 update_clamav_panel_safe(
                     app,
                     status=_tr(app, "status_ready_short", "bereit"),
@@ -1942,6 +1875,11 @@ def security_clamav_quickscan_async(app):
 
             if timed_out:
                 timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                app.security_clamav_last_systemcheck_text = _tr(
+                    app,
+                    "clamav_quickscan_output_timeout",
+                    "ClamAV-Schnellscan Timeout.",
+                )
                 update_clamav_panel_safe(
                     app,
                     status="Fehler",
@@ -2024,6 +1962,7 @@ def security_clamav_quickscan_async(app):
                         ),
                         f"Letzter Scan: {timestamp}",
                         f"Ziel: {target_label or '-'}",
+                        f"Dateien gescannt: {scanned_files}",
                         f"Funde: {findings_txt}",
                         "Ergebnis: "
                         + (
@@ -2088,6 +2027,7 @@ def security_clamav_quickscan_async(app):
                             "ClamAV-Schnellscan: Einige Dateien konnten nicht gelesen werden (Zugriffswarnungen).",
                         )
                     )
+                completed = scanned_files > 0
             else:
                 error_line = clamav_extract_error_message(out)
                 app.security_clamav_last_systemcheck_text = "\n".join(
@@ -2143,6 +2083,7 @@ def security_clamav_quickscan_async(app):
             if out:
                 app.log_debug_safe("ClamAV scan raw: " + out[:1000])
         finally:
+            app.clamav_quickscan_result = {"ok": completed}
             app.security_clamav_running = False
             app._clamav_progress_finish_safe()
 

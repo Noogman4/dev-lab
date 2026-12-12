@@ -444,6 +444,16 @@ def _rkhunter_critical_flags(codes: set[str]) -> dict[str, bool]:
     }
 
 
+def rkhunter_scan_completed(output: str, rc: int) -> bool:
+    return rc in (0, 1) and bool(
+        re.search(
+            r"(?:system checks summary|rootkit checks|possible rootkits?\s*:\s*\d+)",
+            _ANSI_RE.sub("", output or ""),
+            re.IGNORECASE,
+        )
+    )
+
+
 def analyze_rkhunter_output(
     output: str,
     rc: int,
@@ -548,13 +558,7 @@ def analyze_rkhunter_output(
     risk = _rkhunter_risk_from_categories(categories, rc)
 
     codes = {item["code"] for item in findings}
-    scan_completed = rc in (0, 1) and bool(
-        re.search(
-            r"(?:system checks summary|rootkit checks|possible rootkits?\s*:\s*\d+)",
-            cleaned_output,
-            re.IGNORECASE,
-        )
-    )
+    scan_completed = rkhunter_scan_completed(cleaned_output, rc)
     dpkg_verified = dpkg_rc == 0 and not any(
         item["category"] in (CATEGORY_REVIEW, CATEGORY_CRITICAL)
         for item in dpkg_findings
