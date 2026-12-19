@@ -10,8 +10,12 @@ import pytest
 from netmon import manage_assistant as manager
 from netmon.core import lifecycle
 
-
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def isolated_manager_state(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
 
 
 @pytest.fixture
@@ -44,7 +48,7 @@ def test_single_visible_management_entry_and_hidden_legacy_install_entry():
 def test_opening_window_is_passive_and_both_removal_buttons_forward_the_mode(window):
     app, calls = window
     assert calls == []
-    assert list(app.buttons) == ["install", "backup", "keep", "delete"]
+    assert list(app.buttons) == ["install", "backup", "restore", "keep", "delete"]
 
     def labels(widget):
         for child in widget.winfo_children():
@@ -102,7 +106,7 @@ def test_window_keeps_close_button_visible_and_all_actions_reachable(
             app.footer_text.winfo_y() + app.footer_text.winfo_height()
             <= app.footer_text.master.winfo_height()
         )
-        for action in ("install", "backup", "keep", "delete"):
+        for action in ("install", "backup", "restore", "keep", "delete"):
             button = app.buttons[action]
             reachable = False
             for step in range(21):
@@ -152,6 +156,7 @@ def test_incomplete_or_unknown_action_cannot_launch(action, package):
 @pytest.mark.parametrize("folder", ["", "/tmp/Sicherung ' neu; $(touch marker)"])
 def test_backup_folder_selection_and_cancellation(window, monkeypatch, folder):
     app, calls = window
+    monkeypatch.setattr(app, "_choose_backup_folders", lambda: ())
     options = []
 
     def choose(**kwargs):
@@ -167,6 +172,26 @@ def test_backup_folder_selection_and_cancellation(window, monkeypatch, folder):
         if folder
         else []
     )
+
+
+def test_restore_button_passes_the_chosen_folder_as_one_argument(window, monkeypatch):
+    app, calls = window
+    folder = "/tmp/Sicherung ' Version 1"
+    monkeypatch.setattr(manager.filedialog, "askdirectory", lambda **_: folder)
+    app.buttons["restore"].invoke()
+    assert calls == [
+        ["/usr/bin/netmon-manage", "--restore", "--source", folder, "--lang", "de"]
+    ]
+
+
+def test_partial_backup_button_passes_selected_folders(window, monkeypatch):
+    app, calls = window
+    monkeypatch.setattr(
+        app, "_choose_backup_folders", lambda: ("Config", "Secure Browser")
+    )
+    monkeypatch.setattr(manager.filedialog, "askdirectory", lambda **_: "/tmp/backups")
+    app.buttons["backup"].invoke()
+    assert calls[0][-2:] == ["--folder=Config", "--folder=Secure Browser"]
 
 
 def test_backup_terminal_preserves_quoted_folder_as_one_argument(monkeypatch):
@@ -199,7 +224,33 @@ def test_backup_cli_does_not_open_a_window(monkeypatch):
         manager, "ManagementWindow", Mock(side_effect=AssertionError("No GUI expected"))
     )
     assert manager.main(["--backup", "--parent", "/tmp/backups", "--lang", "en"]) == 0
-    backup.assert_called_once_with("/tmp/backups", lang="en")
+    backup.assert_called_once_with("/tmp/backups", lang="en", folders=None)
+
+
+def test_management_window_lock_blocks_a_second_start_and_allows_restart(
+    tmp_path, monkeypatch, capsys
+):
+    state_dir = tmp_path / "state"
+    monkeypatch.setattr(manager, "get_netmon_state_dir", lambda: str(state_dir))
+    monkeypatch.setattr(manager, "language", lambda: "de")
+    window = Mock()
+    monkeypatch.setattr(manager, "ManagementWindow", window)
+
+    lock_path = state_dir / manager.INSTANCE_LOCK_NAME
+    with manager.private_state_lock(lock_path):
+        assert manager.main([]) == 0
+        window.assert_not_called()
+        assert capsys.readouterr().err.strip() == manager.COPY["de"]["already_open"]
+
+        backup = Mock(return_value=0)
+        monkeypatch.setattr(manager, "run_backup", backup)
+        assert manager.main(["--backup", "--parent", "/tmp/backups"]) == 0
+        backup.assert_called_once_with("/tmp/backups", lang="de", folders=None)
+
+    assert manager.main([]) == 0
+    assert manager.main([]) == 0
+    assert window.call_count == 2
+    assert window.return_value.mainloop.call_count == 2
 
 
 @pytest.mark.parametrize(
@@ -218,7 +269,7 @@ def test_backup_refuses_root_before_any_work(monkeypatch, capsys):
     monkeypatch.setattr(manager.os, "geteuid", lambda: 0)
     backup = Mock()
     closed = Mock()
-    monkeypatch.setattr(manager, "backup_for_update", backup)
+    monkeypatch.setattr(manager, "create_verified_backup", backup)
     monkeypatch.setattr(manager, "ensure_closed", closed)
     assert manager.run_backup("/tmp/backups") == 1
     backup.assert_not_called()
@@ -231,7 +282,7 @@ def test_running_netmon_stops_backup_before_export(monkeypatch, capsys):
         manager, "ensure_closed", Mock(side_effect=ValueError("Close NetMon first"))
     )
     backup = Mock()
-    monkeypatch.setattr(manager, "backup_for_update", backup)
+    monkeypatch.setattr(manager, "create_verified_backup", backup)
     assert manager.run_backup("/tmp/backups", lang="en") == 1
     backup.assert_not_called()
     output = capsys.readouterr()
@@ -273,7 +324,7 @@ def test_changed_browser_data_cannot_be_reported_as_verified(monkeypatch, capsys
     monkeypatch.setattr(manager, "ensure_closed", lambda: None)
     monkeypatch.setattr(
         manager,
-        "backup_for_update",
+        "create_verified_backup",
         Mock(
             side_effect=ValueError(
                 "Quelle wurde verändert: Secure Browser/Proton/profile/cache.json"
@@ -303,6 +354,56 @@ def test_management_removal_is_explicit_and_never_attached_to_keep(window):
     assert calls[-1] == ["/usr/bin/netmon-uninstall", "--mode", "manager"]
     with pytest.raises(ValueError):
         manager.action_command("keep", remove_manager=True)
+
+
+@pytest.mark.parametrize(
+    "folders,choice,config_after,imported",
+    [
+        (None, "2", b"saved config\n", True),
+        (("Config",), "1", b"current config\n", False),
+        (None, "", b"current config\n", False),
+    ],
+)
+def test_restore_round_trip(
+    tmp_path, monkeypatch, capsys, folders, choice, config_after, imported
+):
+    documents = tmp_path / "documents"
+    source = documents / "NetMon"
+    config = source / "Config/example.txt"
+    config.parent.mkdir(parents=True)
+    config.write_bytes(b"saved config\n")
+    favorite = source / "Radio/example.txt"
+    favorite.parent.mkdir()
+    favorite.write_bytes(b"saved favorite\n")
+    parent = tmp_path / "backups"
+    parent.mkdir()
+    monkeypatch.setattr(manager, "document_root", lambda: documents)
+    monkeypatch.setattr(lifecycle, "document_root", lambda: documents)
+    monkeypatch.setattr(manager, "ensure_closed", lambda: None)
+    assert manager.run_backup(str(parent), folders=folders) == 0
+    (backup,) = parent.glob("netmon_documents_backup_*")
+    config.write_bytes(b"current config\n")
+    favorite.unlink()
+    monkeypatch.setattr("builtins.input", lambda _: choice)
+    assert manager.main(["--restore", "--source", str(backup), "--lang", "de"]) == 0
+    assert config.read_bytes() == config_after
+    assert favorite.exists() == imported
+    reports = source / "Wiederherstellungen"
+    if choice == "2":
+        assert any(
+            p.read_bytes() == b"current config\n" for p in reports.rglob("example.txt")
+        )
+    elif choice == "1":
+        assert any(
+            p.read_bytes() == b"saved config\n" for p in reports.rglob("example.txt")
+        )
+    else:
+        assert not reports.exists()
+    output = capsys.readouterr().out
+    assert (
+        manager.COPY["de"]["restore_target_differs"].format(path="Config/example.txt")
+        in output
+    )
 
 
 def test_version_refresh_after_external_uninstall(window, monkeypatch):

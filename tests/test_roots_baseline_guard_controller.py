@@ -197,6 +197,7 @@ class DummyApp:
             "raw_text": raw_text,
             "show_preview": show_preview,
         }
+        return True
 
     def ensure_sudo_session(self, reason=""):
         self.ensure_sudo_reasons.append(reason)

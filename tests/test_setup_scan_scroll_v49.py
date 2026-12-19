@@ -129,10 +129,10 @@ def test_setup_all_subpages_and_scan_are_bounded_scrollable_forms(
             root.update()
         if name == "backup":
             manager = app.btn_backup_netmon_manager
-            assert manager.winfo_y() > app.btn_backup_netmon_export.winfo_y()
-            assert manager.grid_info()["columnspan"] == 2
             restore = app.__dict__.get("btn_backup_netmon_restore")
             if restore is not None:
+                assert manager.winfo_y() > app.btn_backup_netmon_export.winfo_y()
+                assert manager.grid_info()["columnspan"] == 2
                 assert manager.winfo_y() > restore.winfo_y()
                 assert manager.winfo_width() == restore.winfo_width()
             launch_manager = Mock()
@@ -150,6 +150,7 @@ def test_setup_all_subpages_and_scan_are_bounded_scrollable_forms(
         assert app.settings_nb.winfo_rooty() < form.canvas.winfo_rooty()
     App.return_to_guided_tour_tab(app)
     assert app.settings_nb.select() == str(app.settings_tours_tab)
+
     assert str(app.settings_backup_tab) in app.settings_nb.tabs()
     app.nb.select(app.tab_download_scan)
     form = app.download_scan_form
@@ -223,6 +224,35 @@ def test_setup_all_subpages_and_scan_are_bounded_scrollable_forms(
     ):
         getattr(app, name).assert_not_called()
     assert not errors.called
+
+
+@pytest.mark.parametrize(
+    "version,managed", [("", False), ("1.0.0~beta2", False), ("1.0.0~beta3", True)]
+)
+def test_setup_backup_delegates_only_to_a_manager_with_restore(
+    workspace, monkeypatch, version, managed
+):
+    root, _, _ = workspace
+    app = PassiveUI(root=root)
+    app.tr = lambda key, default=None: default or key
+    run = subprocess.run
+
+    def package_status(command, **kwargs):
+        if command[0] == "/usr/bin/dpkg-query":
+            return subprocess.CompletedProcess(
+                command,
+                0 if version else 1,
+                stdout=f"installed {version}" if version else "",
+            )
+        return run(command, **kwargs)
+
+    monkeypatch.setattr(settings_tab.subprocess, "run", package_status)
+    build_settings_backup(app, ttk.Frame(root))
+    assert "btn_backup_netmon_manager" in app.__dict__
+    assert ("btn_backup_netmon_restore" in app.__dict__) is not managed
+    assert ("btn_backup_netmon_export" in app.__dict__) is not managed
+    assert "btn_backup_timeshift_start" in app.__dict__
+    assert "btn_backup_open_data_tool" in app.__dict__
 
 
 def test_form_bindings_are_removed_on_destroy(workspace):

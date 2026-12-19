@@ -25,7 +25,12 @@ def file_view(monkeypatch):
     app.tk, app._w, app.children = root.tk, root._w, root.children
     app.tr = lambda _key, fallback: fallback
     handed, sounds = [], []
-    app.prepare_chad_analysis = lambda title, text: handed.append((title, text))
+
+    def prepare(title, text):
+        handed.append((title, text))
+        return True
+
+    app.prepare_chad_analysis = prepare
     app._click_sound_command = root.register(lambda: sounds.append("click"))
     files = {
         "/etc/fstab": "# mount configuration\n",

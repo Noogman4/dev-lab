@@ -30,6 +30,11 @@ def document_root():
 
 def backup_for_update(parent, *, progress=None):
     """Export a full snapshot and read every file back before authorizing update."""
+    return create_verified_backup(parent, progress=progress)
+
+
+def create_verified_backup(parent, *, selected=None, progress=None):
+    """Export the requested NetMon folders and read every file back."""
     source = document_root() / "NetMon"
     if not source.is_dir():
         raise ValueError(
@@ -49,14 +54,16 @@ def backup_for_update(parent, *, progress=None):
             os.mkdir(parent.name, 0o700, dir_fd=directory)
         except FileExistsError:
             pass
-    exported = user_backup.export_backup(source, parent, progress=progress)
+    exported = user_backup.export_backup(
+        source, parent, selected=selected, progress=progress
+    )
     preview = user_backup.preview_restore(
         exported,
         parent / (".netmon-update-preview-" + secrets.token_hex(12)),
         progress=progress,
     )
-    if preview.kind != "full":
-        raise ValueError("Keine Vollsicherung erzeugt.")
+    if preview.kind != ("full" if selected is None else "partial"):
+        raise ValueError("Das Sicherungsinventar passt nicht zur Ordnerauswahl.")
     return {
         "backup": str(exported),
         "source": str(source),

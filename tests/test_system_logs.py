@@ -181,7 +181,12 @@ def view(monkeypatch):
 
     app._click_sound_command = root.register(play)
     handed = []
-    app.prepare_chad_analysis = lambda title, text: handed.append((title, text))
+
+    def prepare(title, text):
+        handed.append((title, text))
+        return True
+
+    app.prepare_chad_analysis = prepare
     reads = []
 
     def read_source(key, range_key, lines):

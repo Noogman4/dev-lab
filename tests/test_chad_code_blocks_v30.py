@@ -93,6 +93,7 @@ def test_real_copy_buttons_and_transcript_keep_code_exact(chad_app):
 
 def test_icon_copy_works_from_keyboard_and_explains_itself_with_tooltip(chad_app):
     root, app = chad_app
+    app.tooltips_enabled.set(True)
     controller.append_to_chad_output(
         app, "Chad Antwort", "```bash\necho 'einzeln'\n```"
     )

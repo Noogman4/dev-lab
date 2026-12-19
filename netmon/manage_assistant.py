@@ -1,6 +1,7 @@
-"""One explanatory graphical entry for NetMon installation and removal."""
+"""Install, back up, restore and remove NetMon from one management window."""
 
 import argparse
+from collections import Counter
 import json
 import locale
 import os
@@ -11,18 +12,26 @@ import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from netmon.core import user_backup
+from netmon.core.lifecycle import create_verified_backup, document_root
+from netmon.core.lock import NETMON_INSTANCE_LOCK_NAME
+from netmon.core.log_redaction import escape_log_controls
 from netmon.core.privilege_launcher import (
     maintenance_terminal_command,
     terminal_environment,
 )
-from netmon.core.lifecycle import backup_for_update
-from netmon.core.state import netmon_documents_path
+from netmon.core.private_state import private_state_lock
+from netmon.core.state import get_netmon_state_dir, netmon_documents_path
 from netmon.install_assistant import ensure_closed, installed_version
+
+INSTANCE_LOCK_NAME = "netmon_manager.lock"
 
 COPY = {
     "de": {
         "title": "NetMon verwalten",
-        "subtitle": "Installieren, aktualisieren, sichern oder entfernen – du entscheidest, was mit deinen Daten passiert.",
+        "already_open": "NetMon verwalten ist bereits geöffnet.",
+        "lock_error": "Die Startsperre für NetMon verwalten ist nicht verfügbar.",
+        "subtitle": "NetMon installieren, aktualisieren, sichern, wiederherstellen oder entfernen.",
         "installed": "Installierte Version: ",
         "remove_manager": "NetMon verwalten ebenfalls entfernen",
         "manager_only": "Verwaltung entfernen …",
@@ -39,6 +48,24 @@ COPY = {
         "terminal": "Es wurde kein unterstütztes Terminal gefunden.",
         "launched": "Der Assistent wurde im Terminal geöffnet. Dort geht es weiter.",
         "choose_backup": "Zielordner für die NetMon-Sicherung auswählen",
+        "backup_selection": "NetMon-Ordner zur Sicherung auswählen",
+        "backup_full": "NetMon-Ordner komplett",
+        "backup_continue": "Weiter zur Zielauswahl …",
+        "restore_button": "Sicherung prüfen und wiederherstellen …",
+        "choose_restore": "NetMon-Sicherungsordner auswählen",
+        "restore_check": "Sicherung und Zielordner werden geprüft.",
+        "restore_summary": "{kind} aus NetMon {version}\nZielordner: {target}\nNeu: {new}, identisch: {same}, abweichend: {conflicts}, gesondert archiviert: {archived}",
+        "restore_target_differs": "Abweichende Datei: {path}",
+        "backup_complete_kind": "Vollsicherung",
+        "backup_partial_kind": "Teilsicherung",
+        "restore_prompt": "1 = aktuelle Dateien behalten, 2 = Abweichungen ersetzen und Originale sichern. Eingabetaste bricht ab: ",
+        "restore_cancelled": "Wiederherstellung abgebrochen.",
+        "restore_done": "Wiederherstellung abgeschlossen. Bericht: {path}",
+        "restore_failed": "Wiederherstellung fehlgeschlagen: {error}",
+        "restore_no_root": "Die Wiederherstellung bitte als normaler Benutzer ohne sudo starten.",
+        "data_busy": "NetMon ist geöffnet oder eine Sicherung oder Wiederherstellung läuft bereits.",
+        "restore_stage": "Dateien vorbereiten",
+        "restore_apply": "Dateien übernehmen",
         "backup_intro": "NetMon-Sicherung: Dateien werden kopiert und anschließend vollständig mit Prüfsummen geprüft.",
         "backup_close": "Für eine konsistente Sicherung müssen NetMon, Radio und Secure Browser geschlossen sein.",
         "backup_export": "Sichern",
@@ -82,7 +109,9 @@ COPY = {
     },
     "en": {
         "title": "Manage NetMon",
-        "subtitle": "Install, update, back up or remove NetMon – choose what happens to your personal data.",
+        "already_open": "Manage NetMon is already open.",
+        "lock_error": "The Manage NetMon startup lock is unavailable.",
+        "subtitle": "Install, update, back up, restore or remove NetMon.",
         "installed": "Installed version: ",
         "remove_manager": "Also remove Manage NetMon",
         "manager_only": "Remove management application …",
@@ -99,6 +128,24 @@ COPY = {
         "terminal": "No supported terminal was found.",
         "launched": "The assistant opened in a terminal. Continue there.",
         "choose_backup": "Select the destination folder for the NetMon backup",
+        "backup_selection": "Select NetMon folders to back up",
+        "backup_full": "Entire NetMon folder",
+        "backup_continue": "Continue to destination …",
+        "restore_button": "Review and restore a backup …",
+        "choose_restore": "Select a NetMon backup folder",
+        "restore_check": "Checking the backup and destination folder.",
+        "restore_summary": "{kind} from NetMon {version}\nDestination: {target}\nNew: {new}, identical: {same}, different: {conflicts}, archived separately: {archived}",
+        "restore_target_differs": "Different file: {path}",
+        "backup_complete_kind": "Full backup",
+        "backup_partial_kind": "Partial backup",
+        "restore_prompt": "1 = keep current files, 2 = replace different files and save originals. Press Enter to cancel: ",
+        "restore_cancelled": "Restore cancelled.",
+        "restore_done": "Restore complete. Report: {path}",
+        "restore_failed": "Restore failed: {error}",
+        "restore_no_root": "Start the restore as your normal user without sudo.",
+        "data_busy": "NetMon is open or a backup or restore is already running.",
+        "restore_stage": "Preparing files",
+        "restore_apply": "Restoring files",
         "backup_intro": "NetMon backup: files are copied and then fully verified against their checksums.",
         "backup_close": "Close NetMon, Radio and Secure Browsers for a consistent backup.",
         "backup_export": "Backing up",
@@ -156,7 +203,14 @@ def language():
 
 
 def action_command(
-    action, package=None, *, backup_parent=None, lang="de", remove_manager=False
+    action,
+    package=None,
+    *,
+    backup_parent=None,
+    backup_folders=(),
+    restore_source=None,
+    lang="de",
+    remove_manager=False,
 ):
     if remove_manager and action != "delete":
         raise ValueError("Management removal can only accompany data deletion")
@@ -175,33 +229,131 @@ def action_command(
             str(backup_parent),
             "--lang",
             lang,
+            *(f"--folder={name}" for name in backup_folders),
+        ]
+    if action == "restore" and restore_source and lang in COPY:
+        return [
+            "/usr/bin/netmon-manage",
+            "--restore",
+            "--source",
+            str(restore_source),
+            "--lang",
+            lang,
         ]
     raise ValueError("Unknown or incomplete management action")
 
 
-def run_backup(parent, *, lang="de"):
+def _data_progress(copy, phase, done, total):
+    if done % 1000 == 0 or done == total:
+        label = copy[
+            {
+                "export": "backup_export",
+                "verify": "backup_verify",
+                "stage": "restore_stage",
+                "restore": "restore_apply",
+            }[phase]
+        ]
+        print(f"{label}: {done}/{total}", file=sys.stderr, flush=True)
+
+
+def run_backup(parent, *, lang="de", folders=None):
     copy = COPY[lang]
     if os.geteuid() == 0:
         print(copy["backup_no_root"], file=sys.stderr)
         return 1
     try:
         ensure_closed()
-        print(copy["backup_intro"], flush=True)
-        print(copy["backup_close"], flush=True)
-        print(copy["duration"], flush=True)
-
-        def progress(phase, done, total):
-            if done % 1000 == 0 or done == total:
-                label = copy["backup_export" if phase == "export" else "backup_verify"]
-                print(f"{label}: {done}/{total}", file=sys.stderr, flush=True)
-
-        receipt = backup_for_update(parent, progress=progress)
+        lock_path = Path(get_netmon_state_dir()) / NETMON_INSTANCE_LOCK_NAME
+        with private_state_lock(lock_path, blocking=False):
+            print(copy["backup_intro"], flush=True)
+            print(copy["backup_close"], flush=True)
+            print(copy["duration"], flush=True)
+            receipt = create_verified_backup(
+                parent,
+                selected=folders,
+                progress=lambda *args: _data_progress(copy, *args),
+            )
+    except BlockingIOError:
+        print(copy["data_busy"], file=sys.stderr)
+        return 1
     except (OSError, ValueError) as exc:
-        print(copy["backup_failed"].format(error=exc), file=sys.stderr)
+        print(
+            copy["backup_failed"].format(error=escape_log_controls(str(exc))),
+            file=sys.stderr,
+        )
         return 1
     print(copy["backup_done"], flush=True)
-    print(copy["backup_target"].format(path=receipt["backup"]), flush=True)
+    print(
+        copy["backup_target"].format(path=escape_log_controls(receipt["backup"])),
+        flush=True,
+    )
     print(copy["backup_files"].format(count=receipt["files_verified"]), flush=True)
+    return 0
+
+
+def run_restore(source, *, lang="de"):
+    copy = COPY[lang]
+    if os.geteuid() == 0:
+        print(copy["restore_no_root"], file=sys.stderr)
+        return 1
+
+    def progress(phase, done, total):
+        _data_progress(copy, phase, done, total)
+
+    try:
+        ensure_closed()
+        lock_path = Path(get_netmon_state_dir()) / NETMON_INSTANCE_LOCK_NAME
+        with private_state_lock(lock_path, blocking=False):
+            print(copy["restore_check"], flush=True)
+            plan = user_backup.preview_restore(
+                source, document_root() / "NetMon", progress=progress
+            )
+            counts = Counter(entry.action for entry in plan.entries)
+            print(
+                copy["restore_summary"].format(
+                    kind=copy[
+                        (
+                            "backup_complete_kind"
+                            if plan.kind == "full"
+                            else "backup_partial_kind"
+                        )
+                    ],
+                    version=escape_log_controls(plan.app_version),
+                    target=escape_log_controls(str(plan.target)),
+                    new=counts["new"],
+                    same=counts["identical"],
+                    conflicts=counts["conflict"],
+                    archived=counts["archive"],
+                )
+            )
+            for entry in plan.entries:
+                if entry.action == "conflict":
+                    print(
+                        copy["restore_target_differs"].format(
+                            path=escape_log_controls(entry.path)
+                        )
+                    )
+            try:
+                choice = input(copy["restore_prompt"]).strip()
+            except EOFError:
+                choice = ""
+            if choice not in {"1", "2"}:
+                print(copy["restore_cancelled"])
+                return 0
+            ensure_closed()
+            report_path, _ = user_backup.restore_backup(
+                plan, replace_conflicts=choice == "2", progress=progress
+            )
+    except BlockingIOError:
+        print(copy["data_busy"], file=sys.stderr)
+        return 1
+    except (OSError, ValueError) as exc:
+        print(
+            copy["restore_failed"].format(error=escape_log_controls(str(exc))),
+            file=sys.stderr,
+        )
+        return 1
+    print(copy["restore_done"].format(path=escape_log_controls(str(report_path))))
     return 0
 
 
@@ -443,6 +595,62 @@ class ManagementWindow(tk.Tk):
         )
         control.pack(anchor="w")
         self.buttons[action] = control
+        if action == "backup":
+            restore = ttk.Button(
+                body,
+                text=self.copy["restore_button"],
+                command=lambda: self._action("restore"),
+            )
+            restore.pack(anchor="w", pady=(8, 0))
+            self.buttons["restore"] = restore
+
+    def _choose_backup_folders(self):
+        names = user_backup.selectable_backup_folders(document_root() / "NetMon")
+        window = tk.Toplevel(self)
+        window.title(self.copy["backup_selection"])
+        window.transient(self)
+        frame = ttk.Frame(window, padding=16)
+        frame.pack(fill="both", expand=True)
+        full = tk.BooleanVar(window, value=True)
+        ttk.Checkbutton(frame, text=self.copy["backup_full"], variable=full).pack(
+            anchor="w", pady=(0, 8)
+        )
+        choices = ttk.Frame(frame)
+        choices.pack(fill="both", expand=True)
+        folders = tk.Listbox(
+            choices, selectmode="multiple", exportselection=False, height=8
+        )
+        scroll = ttk.Scrollbar(choices, command=folders.yview)
+        folders.configure(yscrollcommand=scroll.set)
+        folders.pack(side="left", fill="both", expand=True)
+        scroll.pack(side="right", fill="y")
+        for name in names:
+            folders.insert("end", name)
+        selected = None
+
+        def finish():
+            nonlocal selected
+            selected = (
+                () if full.get() else tuple(names[i] for i in folders.curselection())
+            )
+            window.destroy()
+
+        proceed = ttk.Button(frame, text=self.copy["backup_continue"], command=finish)
+        proceed.pack(anchor="e", pady=(10, 0))
+
+        def refresh(*_):
+            folders.configure(state="disabled" if full.get() else "normal")
+            proceed.configure(
+                state="normal" if full.get() or folders.curselection() else "disabled"
+            )
+
+        full.trace_add("write", refresh)
+        folders.bind("<<ListboxSelect>>", refresh)
+        window.bind("<Escape>", lambda _: window.destroy())
+        refresh()
+        window.grab_set()
+        window.wait_window()
+        return selected
 
     def _resize(self, event):
         self.canvas.itemconfigure(self.canvas_window, width=event.width)
@@ -455,6 +663,8 @@ class ManagementWindow(tk.Tk):
     def _action(self, action):
         package = None
         backup_parent = None
+        backup_folders = ()
+        restore_source = None
         if action == "install":
             package = filedialog.askopenfilename(
                 parent=self,
@@ -464,6 +674,13 @@ class ManagementWindow(tk.Tk):
             if not package:
                 return
         elif action == "backup":
+            try:
+                backup_folders = self._choose_backup_folders()
+            except (OSError, ValueError) as exc:
+                messagebox.showerror(self.copy["error"], str(exc), parent=self)
+                return
+            if backup_folders is None:
+                return
             backup_parent = filedialog.askdirectory(
                 parent=self,
                 title=self.copy["choose_backup"],
@@ -474,17 +691,27 @@ class ManagementWindow(tk.Tk):
             )
             if not backup_parent:
                 return
+        elif action == "restore":
+            restore_source = filedialog.askdirectory(
+                parent=self,
+                title=self.copy["choose_restore"],
+                initialdir=str(
+                    Path(netmon_documents_path()).parent / "NetMon-Sicherungen"
+                ),
+                mustexist=True,
+            )
+            if not restore_source:
+                return
         try:
-            if action == "backup":
-                command = action_command(
-                    action, backup_parent=backup_parent, lang=self.lang
-                )
-            else:
-                command = action_command(
-                    action,
-                    package,
-                    remove_manager=action == "delete" and self.remove_manager.get(),
-                )
+            command = action_command(
+                action,
+                package,
+                backup_parent=backup_parent,
+                backup_folders=backup_folders,
+                restore_source=restore_source,
+                lang=self.lang,
+                remove_manager=action == "delete" and self.remove_manager.get(),
+            )
             self.runner(command)
             self.status.set(self.copy["launched"])
         except (OSError, ValueError) as exc:
@@ -498,25 +725,46 @@ class ManagementWindow(tk.Tk):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    operations = parser.add_mutually_exclusive_group()
+    operations.add_argument(
         "--backup",
         action="store_true",
         help="Create a verified backup without installing or removing NetMon",
+    )
+    operations.add_argument(
+        "--restore", action="store_true", help="Review and restore a backup"
     )
     parser.add_argument(
         "--parent", help="Destination folder outside the active NetMon folder"
     )
     parser.add_argument("--lang", choices=tuple(COPY), help="Backup output language")
+    parser.add_argument(
+        "--folder", action="append", help="Back up this top-level NetMon folder"
+    )
+    parser.add_argument("--source", help="NetMon backup folder to restore")
     args = parser.parse_args(argv)
     if args.backup:
-        if not args.parent:
+        if not args.parent or args.source:
             parser.error("--backup requires --parent")
-        return run_backup(args.parent, lang=args.lang or language())
-    if args.parent or args.lang:
-        parser.error("--parent and --lang require --backup")
+        return run_backup(
+            args.parent, lang=args.lang or language(), folders=args.folder
+        )
+    if args.restore:
+        if not args.source or args.parent or args.folder:
+            parser.error("--restore requires --source")
+        return run_restore(args.source, lang=args.lang or language())
+    if args.parent or args.source or args.lang or args.folder:
+        parser.error("Backup and restore options require --backup or --restore")
     try:
-        window = ManagementWindow()
-        window.mainloop()
+        lock_path = Path(get_netmon_state_dir()) / INSTANCE_LOCK_NAME
+        with private_state_lock(lock_path, blocking=False):
+            window = ManagementWindow()
+            window.mainloop()
+    except BlockingIOError:
+        print(COPY[language()]["already_open"], file=sys.stderr)
+    except OSError as exc:
+        print(COPY[language()]["lock_error"], exc, file=sys.stderr)
+        return 1
     except tk.TclError as exc:
         print(str(exc), file=sys.stderr)
         return 1

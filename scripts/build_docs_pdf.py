@@ -25,7 +25,8 @@ DEFAULT_DOCS = [
 
 
 def slugify(text: str) -> str:
-    cleaned = re.sub(r"[^a-zA-Z0-9]+", "-", text.strip().lower()).strip("-")
+    # Keep German letters so handbook cross-references also work in Markdown.
+    cleaned = re.sub(r"[\W_]+", "-", text.strip().lower()).strip("-")
     return cleaned or "section"
 
 
@@ -265,6 +266,7 @@ def html_document(title: str, toc_html: str, body_html: str) -> str:
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{html.escape(title)}</title>
   <style>
     @page {{ size: A4; margin: 18mm 16mm; }}
@@ -290,13 +292,23 @@ def html_document(title: str, toc_html: str, body_html: str) -> str:
     .toc-level-4 {{ margin-left: 42px; }}
     .doc-section {{ page-break-before: always; }}
     .doc-meta {{ color: #5f6368; font-size: 9.5pt; margin-bottom: 16px; }}
+    @media screen {{
+      body {{ max-width: 78ch; margin: auto; padding: 0 1.25rem 4rem; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }}
+      h2 {{ border-bottom: 1px solid #c8d3df; padding-bottom: .35rem; }}
+      h3 {{ margin-top: 2rem; }}
+      a:hover, a:focus {{ text-decoration: underline; }}
+      :target {{ scroll-margin-top: 4rem; background: #fff2bd; }}
+      nav {{ position: sticky; top: 0; background: #fff; padding: .7rem 0; border-bottom: 1px solid #c8d3df; }}
+      summary {{ cursor: pointer; color: #0b57d0; }}
+      li {{ margin-bottom: .35rem; }}
+    }}
+    @media print {{ nav {{ display: none; }} }}
   </style>
 </head>
 <body>
   <section class="title-page">
     <h1>NetMon Dokumentation</h1>
-    <p>Version: {html.escape(title)}</p>
-    <p>Kompakte Zusammenstellung der zentralen Projekt- und Nutzerdokumentation.</p>
+    <p>{html.escape(title.removeprefix("NetMon Dokumentation "))}</p>
   </section>
   {toc_html}
   {body_html}
@@ -316,7 +328,11 @@ def build_bundle(
         path = DOCS_DIR / doc_name
         text = path.read_text(encoding="utf-8")
         blocks, headings = parse_markdown_blocks(text)
-        file_title = doc_name.replace(".md", "").replace("_", " ")
+        file_title = (
+            "Benutzeranleitung"
+            if doc_name == "USER_GUIDE.md"
+            else doc_name.replace(".md", "").replace("_", " ")
+        )
         section_anchor = f"doc-{slugify(doc_name)}"
         toc_sections.append((file_title, section_anchor, headings))
         sections.append(
@@ -330,8 +346,21 @@ def build_bundle(
         )
 
     toc_html = build_toc_html(toc_sections)
+    if doc_names == ["USER_GUIDE.md"]:
+        toc_html = (
+            '<nav><a href="#benutzeranleitung-netmon">Haupttabs</a> · '
+            '<a href="#kapitel">Inhalt</a> · '
+            '<a href="#schlagwortregister">Schlagwortregister</a></nav>'
+            '<details id="kapitel"><summary>Alle Kapitel anzeigen</summary>'
+            f"{toc_html}</details>"
+        )
     body_html_parts = []
     for section in sections:
+        if doc_names == ["USER_GUIDE.md"]:
+            body_html_parts.append(
+                f'<main id="{section["section_anchor"]}">{blocks_to_html(section["blocks"])}</main>'
+            )
+            continue
         body_html_parts.append(
             f'<section class="doc-section"><h1 id="{section["section_anchor"]}">{inline_format_html(section["file_title"])}</h1>'
             f'<p class="doc-meta">Quelle: docs/{html.escape(section["doc_name"])}</p>'
@@ -342,6 +371,7 @@ def build_bundle(
     html_path = output_dir / f"netmon_dokumentation_{version}.html"
     pdf_path = output_dir / f"netmon_dokumentation_{version}.pdf"
     html_path.write_text(html_text, encoding="utf-8")
+    html_path.chmod(0o644)
     return html_path, pdf_path, sections
 
 
@@ -603,13 +633,17 @@ def main() -> int:
     parser.add_argument("--version", default=DEFAULT_VERSION)
     parser.add_argument("--docs", nargs="*", default=DEFAULT_DOCS)
     parser.add_argument("--output-dir", default=str(ROOT / "dist" / "docs"))
+    parser.add_argument(
+        "--html-only", action="store_true", help="Build HTML without generating a PDF"
+    )
     args = parser.parse_args()
 
     output_dir = Path(args.output_dir).resolve()
     html_path, pdf_path, sections = build_bundle(args.version, args.docs, output_dir)
-    build_pdf(args.version, sections, pdf_path)
     print(f"HTML: {html_path}")
-    print(f"PDF: {pdf_path}")
+    if not args.html_only:
+        build_pdf(args.version, sections, pdf_path)
+        print(f"PDF: {pdf_path}")
     return 0
 
 

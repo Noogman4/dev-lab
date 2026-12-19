@@ -132,6 +132,20 @@ def build_chad_analysis_header_and_composer(app):
         composer_frame,
         text=app.tr("chad_input_hint", "Enter: senden · Shift+Enter: neue Zeile"),
     ).grid(row=3, column=0, sticky="w", pady=(2, 0))
+    app.chad_netmon_help_var = tk.BooleanVar(master=composer_frame, value=False)
+    help_toggle = ttk.Checkbutton(
+        composer_frame,
+        text=app.tr("chad_netmon_help_toggle", "NetMon-Hilfe einschalten"),
+        variable=app.chad_netmon_help_var,
+    )
+    help_toggle.grid(row=3, column=0, sticky="e", pady=(2, 0))
+    app.add_tooltip(
+        help_toggle,
+        app.tr(
+            "chad_netmon_help_tooltip",
+            "Beim Senden einer Frage erhält der ausgewählte KI-Dienst passende Abschnitte aus dem NetMon-Handbuch.",
+        ),
+    )
     app.attach_copy_paste_context_menu(app.chad_chat_input)
     chad_composer.bind_input(app)
     return chat_layout, composer_frame

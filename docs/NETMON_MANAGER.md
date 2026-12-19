@@ -5,6 +5,13 @@ Das Paket `netmon-manager` stellt „NetMon verwalten“, `netmon-manage`,
 NetMon-App. Seine eigenen Backup- und Prüfhilfen liegen geschützt unter
 `/usr/lib/netmon-manager`; gemeinsam benutzte Dateien gehören nie beiden Paketen.
 
+- **Sicherung erstellen** sichert den kompletten NetMon-Ordner oder ausgewählte
+  Unterordner an ein externes Ziel und prüft die Sicherung anhand der Prüfsummen.
+- **Sicherung prüfen und wiederherstellen …** zeigt nach der Prüfung eine
+  Vorschau. Die Übernahme ist erst nach Auswahl im Terminal möglich.
+  Abweichende Zieldateien können erhalten bleiben oder nach Sicherung der
+  Originale ersetzt werden. Vor beiden Vorgängen NetMon, Radio und Secure
+  Browser schließen.
 - **Entfernen – Daten behalten:** entfernt die App; Verwaltung und Daten bleiben.
 - **Entfernen – Daten löschen:** bisherige Vorschau und Bestätigungen bleiben.
   „NetMon verwalten ebenfalls entfernen“ ist zunächst ausgeschaltet. Erst die

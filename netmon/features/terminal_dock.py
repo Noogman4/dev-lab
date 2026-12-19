@@ -109,6 +109,7 @@ class TerminalDock:
             ("copy", "terminal_dock_copy", "Kopieren"),
             ("paste", "terminal_dock_paste", "Einfügen"),
             ("interrupt", "terminal_dock_interrupt", "Strg+C"),
+            ("clear", "terminal_dock_clear", "Leeren"),
             ("detach", "terminal_dock_detach", "Abdocken"),
         ):
             button = ttk.Button(

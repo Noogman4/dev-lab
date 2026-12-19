@@ -280,6 +280,21 @@ def _progress(callback, phase, count, total):
         callback(phase, count, total)
 
 
+def selectable_backup_folders(source_root):
+    """List real top-level data directories that can be exported individually."""
+    try:
+        with _directory(_absolute(source_root)) as fd, os.scandir(fd) as entries:
+            folders = [
+                entry.name
+                for entry in entries
+                if entry.is_dir(follow_symlinks=False)
+                and not _skip(PurePosixPath(entry.name))
+            ]
+    except FileNotFoundError:
+        return []
+    return sorted(folders, key=str.casefold)
+
+
 def export_backup(source_root, destination_parent, *, selected=None, progress=None):
     root, parent = _absolute(source_root), _absolute(destination_parent)
     if parent == root or root in parent.parents:

@@ -39,7 +39,8 @@ def _workspace_rows(widget, output, line_height):
     output_frame = output.master.master.master
     fixed = (
         _row_height(composer, 0)
-        + _row_height(composer, 2)
+        + _row_height(composer, 1)
+        + _row_height(composer, 3)
         + _row_height(layout, 2)
         + _row_height(output_frame, 0)
         + _grid_padding(input_box)

@@ -18,6 +18,8 @@ def chad_app():
     app.tk, app._w, app.children = root.tk, root._w, root.children
     app.lang = {}
     app._app_theme = {}
+    app.tooltips_enabled = tk.BooleanVar(master=root, value=False)
+    app._tooltips = []
     app.tab_chad_analysis = ttk.Frame(root, padding=10)
     app.tab_chad_analysis.pack(fill="both", expand=True)
     app.chad_enabled_var = tk.BooleanVar(master=root, value=True)

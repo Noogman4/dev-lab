@@ -31,6 +31,7 @@ try:
     from netmon.core.pdf_process import parse_pdf_snapshot
     from netmon.core.pdf_worker import MAX_INPUT_BYTES as MAX_PDF_INPUT_BYTES
     from netmon.core.utils import call_in_ui_thread
+    from netmon.services.netmon_help import handbook_context
 except ModuleNotFoundError:
     from core.image_snapshot import (
         MAX_IMAGE_ATTACHMENTS,
@@ -51,6 +52,7 @@ except ModuleNotFoundError:
     from core.pdf_process import parse_pdf_snapshot
     from core.pdf_worker import MAX_INPUT_BYTES as MAX_PDF_INPUT_BYTES
     from core.utils import call_in_ui_thread
+    from services.netmon_help import handbook_context
 
 # Saved analyses (JSON/TXT) chosen by the user; bounded before parsing.
 MAX_CHAD_ANALYSIS_BYTES = 8 * 1024 * 1024
@@ -523,8 +525,10 @@ def _chad_entry_matches_filter(app, entry: dict) -> bool:
         "alles": "all",
         "all": "all",
         "nur antworten": "answers",
+        "answers only": "answers",
         "answers": "answers",
         "nur ergebnisse": "results",
+        "results only": "results",
         "results": "results",
     }
     mode = mode_aliases.get(mode, mode)
@@ -668,24 +672,30 @@ def ensure_chad_enabled(app, message: str = "Chad integration is disabled."):
     return False
 
 
+def _show_analysis_notice(app, message: str):
+    if _app_value(app, "tk") is not None:
+        messagebox.showinfo(_tr(app, "chad_title", "Chad Analyse"), message, parent=app)
+
+
+def reject_chad_analysis(app, message: str, *, notify: bool = True) -> bool:
+    # A previous prompt must no longer be eligible for sending. Keep the history,
+    # draft and pending attachments intact.
+    app.chad_analysis_current_prompt = ""
+    _set_var(
+        app,
+        "chad_analysis_source_var",
+        _tr(app, "chad_analysis_source_default", "Quelle: –"),
+    )
+    _set_var(app, "chad_analysis_status_var", message)
+    if notify:
+        _show_analysis_notice(app, message)
+    return False
+
+
 def show_chad_activation_required_popup(app):
-    try:
-        app.chad_analysis_status_var.set(
-            app.tr(
-                "chad_status_activate_first",
-                "Please enable Chad first.",
-            )
-        )
-    except Exception:
-        pass
-    try:
-        messagebox.showinfo(
-            app.tr("chad_popup_disabled_title", "Chad disabled"),
-            app.tr("chad_status_activate_first", "Please enable Chad first."),
-            parent=app,
-        )
-    except Exception:
-        pass
+    return reject_chad_analysis(
+        app, _tr(app, "chad_status_disabled", "Chad-Anbindung ist deaktiviert.")
+    )
 
 
 def _update_chad_dev_filter_status(app):
@@ -1153,10 +1163,22 @@ def _apply_prepared_chad_analysis(app, title: str, prompt: str):
         _tr(app, "chad_status_analysis_prepared", "Analyse vorbereitet.")
     )
     mark_chad_status_event(app, analysis_title=f"Vorbereitet: {title}")
+    if not _chad_entry_matches_filter(app, {"kind": _get_chad_entry_kind(title)}):
+        _set_var(app, "chad_output_filter_var", _tr(app, "chad_filter_all", "Alles"))
     append_to_chad_output(app, title, cleaned_prompt)
 
     if _settings_dict(app).get("auto_switch_to_chad", True):
         _select_chad_tab_safe(app)
+    notebook = _app_value(app, "nb")
+    if (
+        ttk is not None
+        and isinstance(notebook, ttk.Notebook)
+        and notebook.select() != str(_app_value(app, "tab_chad_analysis"))
+    ):
+        _show_analysis_notice(
+            app,
+            _tr(app, "chad_prepared_in_tab", "Der Auftrag liegt im Tab „Chad“ bereit."),
+        )
 
 
 def set_chad_direct_prompt(app, title: str, prompt: str):
@@ -1454,9 +1476,14 @@ def clear_chad_analysis(app):
 
 def prepare_chad_analysis(
     app, title: str, raw_text: str, show_preview: bool | None = None
-):
-    if not ensure_chad_enabled(app):
-        return
+) -> bool:
+    if not is_chad_enabled(app):
+        return show_chad_activation_required_popup(app)
+    if not str(raw_text or "").strip():
+        return reject_chad_analysis(
+            app,
+            _tr(app, "chad_no_input", "Für die Analyse liegen noch keine Daten vor."),
+        )
     settings = _settings_dict(app)
     set_analysis = app.__dict__.get("set_chad_analysis")
     if set_analysis is not None:
@@ -1471,6 +1498,7 @@ def prepare_chad_analysis(
             open_preview(title, raw_text)
         else:
             open_ai_analysis_preview(app, title, raw_text)
+    return True
 
 
 def open_ai_analysis_preview(app, title: str, raw_text: str):
@@ -1533,10 +1561,18 @@ def send_chad_chat_message(app):
     append_to_chad_output(app, app.tr("chad_output_you", "You"), text)
     app.chad_chat_status_var.set(app.tr("chad_status_thinking", "Chad is thinking..."))
     pending_files = list(app.chad_pending_files)
+    messages = list(app.chad_chat_history)
+    help_toggle = app.__dict__.get("chad_netmon_help_var")
+    use_handbook = help_toggle is not None and help_toggle.get()
 
     def worker():
         started_at = time.monotonic()
-        success, result = service.chat(app.chad_chat_history, files=pending_files)
+        if use_handbook:
+            success, result = service.chat(
+                messages, files=pending_files, handbook=handbook_context(text)
+            )
+        else:
+            success, result = service.chat(messages, files=pending_files)
         latency_ms = int((time.monotonic() - started_at) * 1000)
 
         def update_ui():

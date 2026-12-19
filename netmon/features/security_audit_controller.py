@@ -17,6 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from time import monotonic
 from tkinter import messagebox
+from .chad_controller import reject_chad_analysis
 from .firewall_controller import unrelated_ufw_operation
 from . import path_guard_controller
 
@@ -284,8 +285,9 @@ def show_lynis_full_output(app):
 def analyze_lynis_issues_with_chad(app, *, normalize_output_fn):
     text = _app_value(app, "lynis_last_output", "") or ""
     if not text.strip():
-        app.log(app.tr("lynis_log_no_output", "Lynis: Keine Ausgabe vorhanden."))
-        return
+        return reject_chad_analysis(
+            app, app.tr("lynis_log_no_output", "Lynis: Keine Ausgabe vorhanden.")
+        )
 
     filtered = extract_lynis_issues_and_recommendations(
         app,
@@ -8564,13 +8566,13 @@ def on_startup_guard_select(app, _event=None):
 def analyze_selected_startup_entry_with_chad(app):
     entry = _app_value(app, "startup_guard_selected_entry")
     if not entry:
-        app.log(
+        return reject_chad_analysis(
+            app,
             app.tr(
                 "startup_guard_log_no_entry_selected",
                 "Startup Guard: Kein Eintrag ausgewählt.",
-            )
+            ),
         )
-        return
 
     details = format_startup_guard_entry_details(entry)
     app.prepare_chad_analysis("Startup Guard Eintrag Analyse", details)
@@ -8579,13 +8581,13 @@ def analyze_selected_startup_entry_with_chad(app):
 def analyze_startup_guard_changes_with_chad(app):
     result = _app_value(app, "startup_guard_last_result")
     if not result:
-        app.log(
+        return reject_chad_analysis(
+            app,
             app.tr(
                 "startup_guard_log_no_check_available",
                 "Startup Guard: Keine Prüfung vorhanden.",
-            )
+            ),
         )
-        return
 
     parts = ["=== Startup Guard Änderungen ===", ""]
     for label, key in [
@@ -9553,8 +9555,14 @@ def run_path_guard_check(app):
 def analyze_path_guard_with_chad(app):
     result = _app_value(app, "path_guard_last_result")
     if not result:
-        app.log("PATH Guard: Keine Prüfung vorhanden.")
-        return
+        return reject_chad_analysis(
+            app,
+            _tr(
+                app,
+                "chad_path_check_first",
+                "Bitte zuerst eine PATH-Guard-Prüfung starten.",
+            ),
+        )
 
     text = _format_path_guard_result(app, result)
     app.prepare_chad_analysis("PATH Guard Analyse", text)

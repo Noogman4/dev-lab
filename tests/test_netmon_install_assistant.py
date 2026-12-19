@@ -354,6 +354,16 @@ def test_saved_profile_inspection_never_creates_canonical_data(account):
         ([b"python3", b"-u", b"-m", b"netmon.main"], True),
         ([b"python3", b"/workspace/netmon/app.py"], True),
         ([b"/usr/bin/netmon"], True),
+        (
+            [
+                b"/opt/netmon-secure-browser/bin/python",
+                b"-IB",
+                b"-m",
+                b"secure_browser",
+            ],
+            True,
+        ),
+        ([b"/usr/bin/secure-browser"], True),
         ([b"grep", b"netmon"], False),
         ([b"python3", b"-c", b"print('netmon')"], False),
     ],

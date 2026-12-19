@@ -5,9 +5,11 @@ from tkinter import ttk
 
 try:
     from netmon.core import system_logs
+    from netmon.features.chad_controller import reject_chad_analysis
     from netmon.ui.button_sound import bind_menu_click_sound
 except ModuleNotFoundError:  # pragma: no cover - legacy flat layout
     from core import system_logs
+    from features.chad_controller import reject_chad_analysis
     from ui.button_sound import bind_menu_click_sound
 
 
@@ -83,7 +85,9 @@ class TextAnalysisActions:
         return ""
 
     def current_text(self):
-        return self.selected_text().strip() or self.widget.get("1.0", self.visible_end)
+        if self.widget.tag_ranges("sel"):
+            return self.selected_text().strip()
+        return self.widget.get("1.0", self.visible_end)
 
     def _copy(self, text):
         if text:
@@ -115,11 +119,14 @@ class TextAnalysisActions:
     def open_preview(self, *, external=False):
         text = self.current_text()
         if not text.strip():
-            self.status.set(
+            message = (
                 self.tr("system_files_prompt_empty", "Kein Dateiinhalt vorhanden.")
                 if self.system_file
                 else self.tr("syslogs_empty", "Kein Log-Text vorhanden.")
             )
+            self.status.set(message)
+            if not external:
+                reject_chad_analysis(self.app, message, notify=False)
             return None
 
         anonymized, counts = system_logs.anonymize_for_ai(text)
@@ -210,7 +217,14 @@ class TextAnalysisActions:
                     "Prompt kopiert. Mit Strg+V im gewünschten Chat einfügen.",
                 )
             else:
-                self.app.prepare_chad_analysis(title, shown_text)
+                if not self.app.prepare_chad_analysis(title, shown_text):
+                    self.status.set(
+                        self.tr(
+                            "chad_handover_failed",
+                            "Die Übergabe an Chad ist fehlgeschlagen.",
+                        )
+                    )
+                    return
                 status = self.tr(
                     "syslogs_handed_over", "Anonymisiert an den Chad-Tab übergeben."
                 )

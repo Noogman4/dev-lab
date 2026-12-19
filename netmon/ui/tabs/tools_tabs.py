@@ -17,10 +17,12 @@ def _app_value(app, name: str, default=None):
     return app.__dict__.get(name, default)
 
 
-def _text_widget_value(widget) -> str:
+def tool_analysis_text(widget) -> str:
     if widget is None:
         return ""
     try:
+        if isinstance(widget, tk.Text) and widget.tag_ranges("no_analysis_data"):
+            return ""
         return str(widget.get("1.0", "end").strip())
     except Exception:
         return ""
@@ -58,7 +60,7 @@ def build_basic_tools_tabs(app):
         text=app.tr("btn_analyze_with_chad", "Analyze with Chad"),
         command=lambda: app.prepare_chad_analysis(
             "MTR analysis",
-            _text_widget_value(_app_value(app, "mtr_text")),
+            tool_analysis_text(_app_value(app, "mtr_text")),
         ),
     )
     app.btn_mtr_chad.grid(row=0, column=2, sticky="e")
@@ -216,7 +218,11 @@ def build_basic_tools_tabs(app):
         text=app.tr("btn_analyze_with_chad", "Analyze with Chad"),
         command=lambda: app.prepare_chad_analysis(
             "Nmap analysis",
-            _text_widget_value(_app_value(app, "nmap_text")),
+            (
+                ""
+                if _app_value(app, "nmap_running")
+                else tool_analysis_text(_app_value(app, "nmap_text"))
+            ),
         ),
     )
     app.btn_nmap_chad.grid(row=1, column=4, sticky="e", pady=(0, 6))

@@ -1142,63 +1142,125 @@ def build_settings_backup(app, tab) -> None:
         content, text=app.tr("backup_group_netmon", "NetMon-Sicherung"), padding=8
     )
     netmon_group.grid(row=2, column=0, sticky="ew", pady=(0, 10))
-    ttk.Label(
-        netmon_group,
-        text=app.tr(
-            "backup_netmon_hint",
-            "Eigene NetMon-Ordner aus Dokumente/NetMon extern sichern. Bei 'NetMon-Ordner komplett' werden die Einzelordner abgewählt. Sicherung, Prüfung und Wiederherstellung können je nach Datenmenge mehrere Minuten dauern.",
-        ),
-        justify="left",
-        wraplength=840,
-    ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
-    app.backup_netmon_select_frame = ttk.Frame(netmon_group)
-    app.backup_netmon_select_frame.grid(
-        row=1, column=0, columnspan=2, sticky="ew", pady=(0, 10)
-    )
-    for column in range(2):
-        netmon_group.columnconfigure(column, weight=1, uniform="backup_netmon")
-    app.btn_backup_netmon_export = ttk.Button(
-        netmon_group,
-        text=app.tr("backup_btn_export_netmon_docs", "NetMon-Sicherung exportieren"),
-        command=app.export_netmon_documents_backup,
-    )
-    app.btn_backup_netmon_export.grid(
-        row=2, column=0, sticky="ew", padx=(0, 6), pady=(0, 6)
-    )
-    app.btn_backup_netmon_open_folder = ttk.Button(
-        netmon_group,
-        text=app.tr("backup_btn_open_netmon_folder", "NetMon-Ordner öffnen"),
-        command=app.open_netmon_documents_folder,
-    )
-    app.btn_backup_netmon_open_folder.grid(
-        row=2, column=1, sticky="ew", padx=(6, 6), pady=(0, 6)
-    )
-    app.btn_backup_netmon_restore = ttk.Button(
-        netmon_group,
-        text=app.tr(
-            "backup_btn_restore_netmon", "NetMon-Sicherung prüfen / wiederherstellen"
-        ),
-        command=app.restore_netmon_documents_backup,
-    )
-    app.btn_backup_netmon_restore.grid(
-        row=3, column=0, columnspan=2, sticky="ew", pady=(2, 6)
-    )
-    app.btn_backup_netmon_manager = ttk.Button(
-        netmon_group,
-        text=app.tr("backup_btn_open_netmon_manager", "NetMon verwalten öffnen"),
-        command=lambda: open_manager(app),
-    )
-    app.btn_backup_netmon_manager.grid(
-        row=4, column=0, columnspan=2, sticky="ew", pady=(2, 6)
-    )
-    app.add_tooltip(
-        app.btn_backup_netmon_manager,
-        app.tr(
-            "backup_netmon_manager_hint",
-            "NetMon, Radio und Secure Browser vor der Vollsicherung oder einem Paketwechsel schließen.",
-        ),
-    )
-    app.refresh_netmon_backup_folder_options()
+    try:
+        version = subprocess.run(
+            [
+                "/usr/bin/dpkg-query",
+                "-W",
+                "-f=${db:Status-Status} ${Version}",
+                "netmon-manager",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+        status, _, package_version = version.stdout.strip().partition(" ")
+        manager_ready = (
+            version.returncode == 0
+            and status == "installed"
+            and bool(package_version)
+            and subprocess.run(
+                [
+                    "/usr/bin/dpkg",
+                    "--compare-versions",
+                    package_version,
+                    "ge",
+                    "1.0.0~beta3",
+                ],
+                timeout=2,
+            ).returncode
+            == 0
+        )
+    except (OSError, subprocess.SubprocessError, ValueError):
+        manager_ready = False
+
+    if manager_ready:
+        ttk.Label(
+            netmon_group,
+            text=app.tr(
+                "backup_manager_handoff",
+                "NetMon-Sicherungen erstellst, prüfst und spielst du in NetMon verwalten ein. Schließe vor der Ausführung NetMon, Radio und Secure Browser.",
+            ),
+            justify="left",
+            wraplength=840,
+        ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
+        app.btn_backup_netmon_manager = ttk.Button(
+            netmon_group,
+            text=app.tr("backup_btn_open_netmon_manager", "NetMon verwalten öffnen"),
+            command=lambda: open_manager(app),
+        )
+        app.btn_backup_netmon_manager.grid(row=1, column=0, sticky="ew", padx=(0, 6))
+        app.btn_backup_netmon_open_folder = ttk.Button(
+            netmon_group,
+            text=app.tr("backup_btn_open_netmon_folder", "NetMon-Ordner öffnen"),
+            command=app.open_netmon_documents_folder,
+        )
+        app.btn_backup_netmon_open_folder.grid(
+            row=1, column=1, sticky="ew", padx=(6, 0)
+        )
+        for column in range(2):
+            netmon_group.columnconfigure(column, weight=1, uniform="backup_netmon")
+    else:
+        ttk.Label(
+            netmon_group,
+            text=app.tr(
+                "backup_netmon_hint",
+                "Eigene NetMon-Ordner aus Dokumente/NetMon extern sichern. Bei 'NetMon-Ordner komplett' werden die Einzelordner abgewählt. Sicherung, Prüfung und Wiederherstellung können je nach Datenmenge mehrere Minuten dauern.",
+            ),
+            justify="left",
+            wraplength=840,
+        ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
+        app.backup_netmon_select_frame = ttk.Frame(netmon_group)
+        app.backup_netmon_select_frame.grid(
+            row=1, column=0, columnspan=2, sticky="ew", pady=(0, 10)
+        )
+        for column in range(2):
+            netmon_group.columnconfigure(column, weight=1, uniform="backup_netmon")
+        app.btn_backup_netmon_export = ttk.Button(
+            netmon_group,
+            text=app.tr(
+                "backup_btn_export_netmon_docs", "NetMon-Sicherung exportieren"
+            ),
+            command=app.export_netmon_documents_backup,
+        )
+        app.btn_backup_netmon_export.grid(
+            row=2, column=0, sticky="ew", padx=(0, 6), pady=(0, 6)
+        )
+        app.btn_backup_netmon_open_folder = ttk.Button(
+            netmon_group,
+            text=app.tr("backup_btn_open_netmon_folder", "NetMon-Ordner öffnen"),
+            command=app.open_netmon_documents_folder,
+        )
+        app.btn_backup_netmon_open_folder.grid(
+            row=2, column=1, sticky="ew", padx=(6, 6), pady=(0, 6)
+        )
+        app.btn_backup_netmon_restore = ttk.Button(
+            netmon_group,
+            text=app.tr(
+                "backup_btn_restore_netmon",
+                "NetMon-Sicherung prüfen / wiederherstellen",
+            ),
+            command=app.restore_netmon_documents_backup,
+        )
+        app.btn_backup_netmon_restore.grid(
+            row=3, column=0, columnspan=2, sticky="ew", pady=(2, 6)
+        )
+        app.btn_backup_netmon_manager = ttk.Button(
+            netmon_group,
+            text=app.tr("backup_btn_open_netmon_manager", "NetMon verwalten öffnen"),
+            command=lambda: open_manager(app),
+        )
+        app.btn_backup_netmon_manager.grid(
+            row=4, column=0, columnspan=2, sticky="ew", pady=(2, 6)
+        )
+        app.add_tooltip(
+            app.btn_backup_netmon_manager,
+            app.tr(
+                "backup_netmon_manager_hint",
+                "NetMon, Radio und Secure Browser vor der Vollsicherung oder einem Paketwechsel schließen.",
+            ),
+        )
+        app.refresh_netmon_backup_folder_options()
 
     status_group = ttk.LabelFrame(
         content, text=app.tr("backup_group_status", "Status"), padding=8

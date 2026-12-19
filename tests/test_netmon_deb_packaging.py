@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 import json
@@ -42,6 +43,35 @@ def test_main_deb_builder_generates_required_policy_artifacts():
     assert "xargs -0 md5sum > DEBIAN/md5sums" in source
     assert 'find "$PKG_DIR" -type d -exec chmod 0755' in source
     assert 'find "$PKG_DIR" -type f -exec chmod 0644' in source
+
+
+def test_offline_handbook_is_readable_under_a_restrictive_umask(tmp_path):
+    subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            str(PROJECT_ROOT / "scripts/build_docs_pdf.py"),
+            "--version",
+            "1.1.22",
+            "--html-only",
+            "--docs",
+            "USER_GUIDE.md",
+            "--output-dir",
+            str(tmp_path),
+        ],
+        umask=0o077,
+        check=True,
+    )
+    handbook = tmp_path / "netmon_dokumentation_1.1.22.html"
+    assert handbook.stat().st_mode & 0o777 == 0o644
+    page = handbook.read_text(encoding="utf-8")
+    assert "Benutzeranleitung NetMon" in page
+    ids = re.findall(r' id="([^"]+)"', page)
+    assert len(set(ids)) == len(ids)
+    targets = set(re.findall(r'href="#([^"]+)"', page))
+    assert {"schlagwortregister", "festplatte-öffnen-und-aushängen"} <= targets
+    assert not targets.difference(ids)
+    assert "](#" not in page
 
 
 def test_suite_control_keeps_description_and_installed_size_separate(tmp_path):

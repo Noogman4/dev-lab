@@ -346,18 +346,23 @@ def main():
         )
 
     def key(_widget, event):
-        modifiers = event.state & (
-            Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK
-        )
-        both = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK
-        name = Gdk.keyval_name(event.keyval).lower()
-        if modifiers == both and name in {"a", "c", "v"}:
-            if name == "a":
-                terminal.select_all()
-            else:
-                copy() if name == "c" else paste()
-            return True
-        return False
+        modifiers = event.state & Gtk.accelerator_get_default_mod_mask()
+        control = Gdk.ModifierType.CONTROL_MASK
+        shifted = control | Gdk.ModifierType.SHIFT_MASK
+        if modifiers not in (control, shifted):
+            return False
+        letter = Gdk.keyval_to_lower(event.keyval)
+        if letter == Gdk.KEY_v:
+            paste()
+        elif letter == Gdk.KEY_c and (
+            modifiers == shifted or terminal.get_has_selection()
+        ):
+            copy()
+        elif letter == Gdk.KEY_a and modifiers == shifted:
+            terminal.select_all()
+        else:
+            return False
+        return True
 
     control_reader = ControlReader(sys.stdin.fileno())
 
@@ -392,6 +397,11 @@ def main():
                     paste()
                 elif action == "interrupt":
                     terminal.feed_child(b"\x03")
+                    focus()
+                elif action == "clear":
+                    # Clear the emulator's display and history without typing into its PTY.
+                    terminal.unselect_all()
+                    terminal.feed(b"\x1b[H\x1b[2J\x1b[3J")
                     focus()
                 elif action == "close":
                     quit_loop()
@@ -430,7 +440,11 @@ def main():
         Vte.PtyFlags.DEFAULT,
         os.path.expanduser("~"),
         ["/bin/bash", "--noprofile", "--norc", "-i"],
-        ["TERM=xterm-256color", "COLORTERM=truecolor"],
+        [
+            "TERM=xterm-256color",
+            "COLORTERM=truecolor",
+            r"PS1=\[\e[1;32m\]\u@\h\[\e[0m\]:\[\e[1;36m\]\w\[\e[0m\]\$ ",
+        ],
         GLib.SpawnFlags(Vte.SPAWN_NO_SYSTEMD_SCOPE),
         None,
         None,

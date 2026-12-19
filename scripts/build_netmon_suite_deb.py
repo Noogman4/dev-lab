@@ -8,10 +8,11 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.1.22~beta4+projectm1+suite10"
+VERSION = "1.1.22~beta4+projectm1+suite15"
 CHAD_ACCOUNT_DEPENDS = (
     "python3-gi, gir1.2-secret-1, python3-jwt, python3-cryptography, xdg-utils"
 )
@@ -20,8 +21,8 @@ BASE = (
     "3e5745164ec7283c6c28dd39624828bfc4d979d9f41ed1cba80f53225363dc15",
 )
 READER = (
-    "netmon-linux-reader_0.1.0~dev0+git.50dd072+icon1+chad1_amd64.deb",
-    "2c3e2eb01853bb827b93913f1033935ed50b528291934eff58ad9310a08a5fb2",
+    "netmon-linux-reader_0.1.0~dev0+git.20261213.cd61ac2_amd64.deb",
+    "f3f53ddb53728fc03428e6a525f559e40f1aaa3d01dae5a4c42a2fe58e4c5975",
 )
 FIREFOX = (
     "netmon-mint-test-20261122/netmon-web-browser-runtime_153.7.0esr+netmon1_amd64.deb",
@@ -161,7 +162,11 @@ def _update_netmon_sources(stage):
     _replace_functions(
         package / settings,
         ROOT / "netmon" / settings,
-        ("build_settings_general_system", "build_settings_standalone_menu"),
+        (
+            "build_settings_general_system",
+            "build_settings_standalone_menu",
+            "build_settings_backup",
+        ),
     )
     security_tabs = Path("ui/tabs/security_tabs.py")
     _replace_functions(
@@ -193,12 +198,14 @@ def _update_netmon_sources(stage):
         "main.py",
         "core/standalone_menu.py",
         "ui/tabs/standalone_module_tab.py",
+        "features/chad_composer.py",
         "features/chad_controller.py",
         "features/chad_markdown.py",
         "features/clamav_controller.py",
         "features/firewall_controller.py",
         "features/repository_guard_controller.py",
         "features/security_audit_controller.py",
+        "features/terminal_dock.py",
         "features/web_browser_launcher.py",
         "core/chad_models.py",
         "core/log_redaction.py",
@@ -208,11 +215,13 @@ def _update_netmon_sources(stage):
         "services/chad_account.py",
         "services/chad_account_helper.py",
         "services/chad_tab_profiles.py",
+        "services/netmon_help.py",
         "services/repository_guard_service.py",
         "services/rkhunter_analysis_service.py",
         "ui/chad_connection.py",
         "ui/assets/netmon-roots-browser.png",
         "ui/chad_model_selectors.py",
+        "ui/terminal_helper.py",
         "ui/tabs/chad_settings_tab.py",
         "ui/tabs/chad_tab.py",
         "ui/tabs/package_residue_tab.py",
@@ -246,6 +255,7 @@ def _update_netmon_sources(stage):
                     '    "chad_account_',
                     '    "chad_reasoning_',
                     '    "chad_status_online_unexpected_error"',
+                    '    "chad_netmon_help_',
                     '    "baseline_quick_',
                     '    "baseline_fail2ban_',
                     '    "residue_',
@@ -258,6 +268,8 @@ def _update_netmon_sources(stage):
                     '    "security_systemcheck_status_summary_',
                     '    "radio_settings_recordings_by_station"',
                     '    "settings_netmon_browser_menu"',
+                    '    "backup_manager_handoff"',
+                    '    "terminal_dock_clear"',
                 )
             )
         ]
@@ -362,6 +374,23 @@ def build(output):
             ["/usr/bin/dpkg-deb", "--raw-extract", str(main), str(stage)], check=True
         )
         _update_netmon_sources(stage)
+        guide = stage / "usr/lib/netmon/docs/USER_GUIDE.md"
+        guide.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / "docs/USER_GUIDE.md", guide)
+        guide.chmod(0o644)
+        subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                str(ROOT / "scripts/build_docs_pdf.py"),
+                "--html-only",
+                "--docs",
+                "USER_GUIDE.md",
+                "--output-dir",
+                str(stage / "usr/share/doc/netmon"),
+            ],
+            check=True,
+        )
         packages = [
             _add_payload(package, work / name, stage, name)
             for package, name in (

@@ -1312,6 +1312,79 @@ def _inspect_hdd_request_device(request, runner):
     return identity
 
 
+def hdd_open_slot_async(app, idx):
+    """Open only the live mount of this slot. Never mount or unlock on a name click."""
+    if type(idx) is not int or not 0 <= idx < len(app.hdd_slots):
+        return
+    slot = dict(app.hdd_slots[idx])
+    label = slot_display_name(app, idx)
+    runner = hdd_mount_service.run_hdd_command
+
+    def notice(
+        key="hdd_open_unavailable",
+        fallback="No mounted drive verified for {label}. Check Info or use Mount.",
+    ):
+        messagebox.showinfo(
+            app.tr("group_hdd_slots", "HDD Slots"),
+            app.tr(key, fallback).format(label=label),
+            parent=app,
+        )
+
+    if not hdd_slot_configured(slot):
+        notice("hdd_slot_not_configured", "HDD slot not configured: {label}.")
+        return
+    device, _disk = hdd_resolve_slot_device(app, slot)
+    try:
+        request = _capture_hdd_request_device(device, slot.get("device_uuid"))
+    except hdd_mount_service.MountPolicyError:
+        notice()
+        return
+
+    def open_folder(target, number):
+        if idx >= len(app.hdd_slots) or app.hdd_slots[idx] != slot:
+            notice()
+            return
+        try:
+            _assert_hdd_request_device(request)
+            # An unmount may have exposed the empty directory while Tk was busy.
+            info = os.stat(target, follow_symlinks=False)
+            if (
+                not stat.S_ISDIR(info.st_mode)
+                or info.st_dev != number
+                or target != target.strip()
+            ):
+                notice()
+                return
+        except (OSError, hdd_mount_service.MountPolicyError):
+            notice()
+            return
+        if not app._open_path_with_xdg_open(target, label=label):
+            notice("hdd_open_failed", "Could not start the file manager for {label}.")
+
+    def job():
+        try:
+            identity = _inspect_hdd_request_device(request, runner)
+            if identity.is_luks and identity.source is None:
+                call_in_ui_thread(
+                    app,
+                    lambda: notice(
+                        "hdd_open_locked",
+                        "{label} is locked. Use Mount to unlock it first.",
+                    ),
+                )
+                return
+            target = hdd_mount_service.verified_mount_target(identity, runner)
+        except (OSError, ValueError):
+            call_in_ui_thread(app, notice)
+            return
+        call_in_ui_thread(app, lambda: open_folder(target, identity.source.number))
+
+    try:
+        threading.Thread(target=job, daemon=True).start()
+    except RuntimeError:
+        notice()
+
+
 def _hdd_action_feedback(app, message, *, select_tab=True):
     """Keep request results visible without changing device authority."""
 

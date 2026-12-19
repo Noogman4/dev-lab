@@ -753,7 +753,7 @@ try:
         build_secure_browser_launcher_tab,
     )
     from netmon.ui.tabs.system_tab import build_system_monitor, build_system_tab
-    from netmon.ui.tabs.tools_tabs import build_basic_tools_tabs
+    from netmon.ui.tabs.tools_tabs import build_basic_tools_tabs, tool_analysis_text
     from netmon.ui.tabs.theme_studio_tab import (
         build_theme_studio_content,
     )
@@ -828,7 +828,7 @@ except ModuleNotFoundError:
         build_secure_browser_launcher_tab,
     )
     from ui.tabs.system_tab import build_system_monitor, build_system_tab
-    from ui.tabs.tools_tabs import build_basic_tools_tabs
+    from ui.tabs.tools_tabs import build_basic_tools_tabs, tool_analysis_text
     from ui.tabs.theme_studio_tab import (
         build_theme_studio_content,
     )
@@ -5763,11 +5763,18 @@ class App(TkBase):
 
             label = slot.get("custom_name") or f"Slot {idx + 1} frei"
             name_btn = ttk.Button(
-                row, text=label, command=lambda i=idx: self.hdd_info_async(i)
+                row, text=label, command=lambda i=idx: self.hdd_open_slot_async(i)
             )
             name_btn.grid(row=0, column=0, sticky="ew")
             self.hdd_slot_name_buttons.append(name_btn)
             self.register_feature_button("hdd_manage", name_btn)
+            self.add_tooltip(
+                name_btn,
+                self.tr(
+                    "tooltip_hdd_slot_open",
+                    "Opens the mounted drive in the file manager.",
+                ),
+            )
 
             light = tk.Canvas(row, width=14, height=14, highlightthickness=0)
             light.grid(row=0, column=1, padx=(6, 0))
@@ -15164,22 +15171,16 @@ class App(TkBase):
         try:
             selected = self.text.get("sel.first", "sel.last").strip()
         except tk.TclError:
-            self.chad_analysis_status_var.set(
-                self.tr(
-                    "chad_status_select_log_text_first",
-                    "Bitte zuerst Text im Log markieren.",
-                )
-            )
-            return
+            selected = ""
         if not selected:
-            self.chad_analysis_status_var.set(
+            return chad_controller.reject_chad_analysis(
+                self,
                 self.tr(
                     "chad_status_select_log_text_first",
                     "Bitte zuerst Text im Log markieren.",
-                )
+                ),
             )
-            return
-        self.prepare_chad_analysis("Log Analyse", selected)
+        return self.prepare_chad_analysis("NetMon Log Analyse", selected)
 
     def _persist_log_overlay_preferences(self):
         if "privacy_config" not in self.__dict__:
@@ -25658,16 +25659,13 @@ class App(TkBase):
 
             selected = get_selected_text()
             if not selected:
-                try:
-                    self.chad_analysis_status_var.set(
-                        self.tr(
-                            "chad_status_no_selection_for_analysis",
-                            "Keine Auswahl für Chad Analyse markiert.",
-                        )
-                    )
-                except Exception:
-                    pass
-                return
+                return chad_controller.reject_chad_analysis(
+                    self,
+                    self.tr(
+                        "chad_status_no_selection_for_analysis",
+                        "Bitte zuerst Text markieren.",
+                    ),
+                )
 
             self.prepare_chad_analysis(title, selected)
 
@@ -25854,13 +25852,13 @@ class App(TkBase):
 
             selected = get_selected_text()
             if not selected:
-                try:
-                    self.chad_analysis_status_var.set(
-                        "No selection marked for Chad analysis."
-                    )
-                except Exception:
-                    pass
-                return
+                return chad_controller.reject_chad_analysis(
+                    self,
+                    self.tr(
+                        "chad_status_no_selection_for_analysis",
+                        "Bitte zuerst Text markieren.",
+                    ),
+                )
 
             self.prepare_chad_analysis(title, selected)
 
@@ -25971,8 +25969,8 @@ class App(TkBase):
 
     def prepare_chad_analysis(
         self, title: str, raw_text: str, show_preview: bool | None = None
-    ):
-        chad_controller.prepare_chad_analysis(
+    ) -> bool:
+        return chad_controller.prepare_chad_analysis(
             self,
             title,
             raw_text,
@@ -28276,14 +28274,6 @@ class App(TkBase):
 
     def analyze_startup_guard_tree_selection_with_chad(self):
         text = self.get_startup_guard_analysis_text()
-        if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    "Keine Startup Guard Einträge für Chad Analyse vorhanden."
-                )
-            except Exception:
-                pass
-            return
         self.prepare_chad_analysis("Startup Guard Analyse", text)
 
     def copy_startup_guard_as_chad_prompt(self):
@@ -28442,14 +28432,6 @@ class App(TkBase):
 
     def analyze_connected_devices_with_chad(self):
         text = self.get_connected_devices_analysis_text()
-        if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    "Keine verbundenen Geräte für Chad Analyse vorhanden."
-                )
-            except Exception:
-                pass
-            return
         self.prepare_chad_analysis("Verbundene Geräte Analyse", text)
 
     def attach_security_devices_tree_context_menu(self):
@@ -28737,14 +28719,6 @@ class App(TkBase):
 
     def analyze_security_events_with_chad(self):
         text = self.get_security_events_analysis_text()
-        if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    "Keine Security Events für Chad Analyse vorhanden."
-                )
-            except Exception:
-                pass
-            return
         self.prepare_chad_analysis("Security Event Analyse", text)
 
     def attach_security_table_context_menu(self):
@@ -29050,16 +29024,13 @@ class App(TkBase):
     def analyze_repository_guard_sources_with_chad(self):
         text = self.get_repository_guard_sources_analysis_text()
         if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    self.tr(
-                        "chad_status_no_repository_guard_sources_for_analysis",
-                        "Keine Repository Guard Quellen für Chad Analyse vorhanden.",
-                    )
-                )
-            except Exception:
-                pass
-            return
+            return chad_controller.reject_chad_analysis(
+                self,
+                self.tr(
+                    "chad_status_no_repository_guard_sources_for_analysis",
+                    "Keine Repository Guard Quellen für Chad Analyse vorhanden.",
+                ),
+            )
         self.prepare_chad_analysis("Repository Guard Quellen Analyse", text)
 
     def copy_repository_guard_sources_as_chad_prompt(self):
@@ -29239,16 +29210,13 @@ class App(TkBase):
     def analyze_repository_guard_findings_with_chad(self):
         text = self.get_repository_guard_findings_analysis_text()
         if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    self.tr(
-                        "chad_status_no_repository_guard_findings_for_analysis",
-                        "Keine Repository Guard Findings für Chad Analyse vorhanden.",
-                    )
-                )
-            except Exception:
-                pass
-            return
+            return chad_controller.reject_chad_analysis(
+                self,
+                self.tr(
+                    "chad_status_no_repository_guard_findings_for_analysis",
+                    "Keine Repository Guard Findings für Chad Analyse vorhanden.",
+                ),
+            )
         self.prepare_chad_analysis("Repository Guard Findings Analyse", text)
 
     def copy_repository_guard_findings_as_chad_prompt(self):
@@ -29361,14 +29329,6 @@ class App(TkBase):
 
     def analyze_repository_guard_detail_with_chad(self):
         text = self.get_repository_guard_detail_analysis_text()
-        if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    "Keine Repository Guard Details für Chad Analyse vorhanden."
-                )
-            except Exception:
-                pass
-            return
         self.prepare_chad_analysis("Repository Guard Detail Analyse", text)
 
     def copy_repository_guard_detail_as_chad_prompt(self):
@@ -30054,14 +30014,6 @@ class App(TkBase):
         text = self.get_roots_baseline_guard_analysis_text()
         if not text:
             text = self.get_roots_baseline_guard_selection_text()
-        if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    "Keine Roots Baseline Guard Einträge für Chad Analyse vorhanden."
-                )
-            except Exception:
-                pass
-            return
         self.prepare_chad_analysis("Roots Baseline Guard Analyse", text)
 
     def copy_roots_baseline_guard_as_chad_prompt(self):
@@ -32229,6 +32181,9 @@ class App(TkBase):
         hdd_controller.hdd_info_async(
             self, idx, select_tab=select_tab, log_event=log_event
         )
+
+    def hdd_open_slot_async(self, idx):
+        hdd_controller.hdd_open_slot_async(self, idx)
 
     def hdd_mount_async(self, idx, select_tab=True):
         hdd_controller.run_cmd = run_cmd
@@ -36823,14 +36778,6 @@ class App(TkBase):
             self._show_chad_activation_required_popup()
             return
         report = self.build_firewall_transparency_report()
-        if not report:
-            try:
-                self.chad_analysis_status_var.set(
-                    "No firewall transparency data available for Chad analysis."
-                )
-            except Exception:
-                pass
-            return
         self.prepare_chad_analysis("Firewall transparency analysis", report)
 
     def clear_firewall_transparency_view(self):
@@ -37483,9 +37430,11 @@ class App(TkBase):
                     )
             table_text = "\n".join(lines).strip()
 
-        if not summary_text and not table_text and not self.trace_last_output:
-            self.log("Trace: no data available for Chad analysis.")
-            return
+        # The summary also contains startup and cleared-state placeholders.
+        if not table_text and not (self.trace_last_output or "").strip():
+            return chad_controller.reject_chad_analysis(
+                self, self.tr("chad_trace_empty", "Bitte zuerst einen Trace ausführen.")
+            )
 
         analysis_text = "\n".join(
             [
@@ -37621,6 +37570,7 @@ class App(TkBase):
             return
 
         def clear_table():
+            self.trace_last_output = ""
             for item in self.trace_table.get_children():
                 self.trace_table.delete(item)
 
@@ -37933,6 +37883,7 @@ class App(TkBase):
             self.tr("mtr_output_starting", "MTR starting for {target}...\n").format(
                 target=target
             ),
+            "no_analysis_data",
         )
         self.mtr_text.see("1.0")
 
@@ -37956,6 +37907,7 @@ class App(TkBase):
                             "mtr_output_none",
                             "No MTR output received.",
                         ),
+                        "no_analysis_data",
                     )
                     if hasattr(self, "mtr_summary_var"):
                         self.mtr_summary_var.set(
@@ -38215,22 +38167,15 @@ class App(TkBase):
             self.iftop_interface_var.set(preferred)
 
     def prepare_iftop_chad_analysis(self):
-        text_widget = getattr(self, "iftop_text", None)
-        if text_widget is None:
-            return
-        try:
-            snapshot_text = str(text_widget.get("1.0", "end") or "").strip()
-        except Exception:
-            snapshot_text = ""
-
+        snapshot_text = tool_analysis_text(self.__dict__.get("iftop_text"))
         if not snapshot_text:
-            self.log(
+            return chad_controller.reject_chad_analysis(
+                self,
                 self.tr(
                     "iftop_log_no_snapshot_for_chad",
                     "iftop: no snapshot output available for Chad analysis.",
-                )
+                ),
             )
-            return
 
         iface = (
             self.iftop_interface_var.get() or ""
@@ -38503,21 +38448,15 @@ class App(TkBase):
         self._set_htop_detail_fields(process)
 
     def prepare_htop_chad_analysis(self):
-        text_widget = getattr(self, "htop_text", None)
-        if text_widget is None:
-            return
-        try:
-            snapshot_text = str(text_widget.get("1.0", "end") or "").strip()
-        except Exception:
-            snapshot_text = ""
+        snapshot_text = tool_analysis_text(self.__dict__.get("htop_text"))
         if not snapshot_text:
-            self.log(
+            return chad_controller.reject_chad_analysis(
+                self,
                 self.tr(
                     "htop_log_no_snapshot_for_chad",
                     "htop: no snapshot output available for Chad analysis.",
-                )
+                ),
             )
-            return
         selected_source = (
             getattr(self, "htop_source_var", None).get() or "auto"
         ).strip()
@@ -38540,23 +38479,23 @@ class App(TkBase):
         except Exception:
             selection = []
         if not selection:
-            self.log(
+            return chad_controller.reject_chad_analysis(
+                self,
                 self.tr(
                     "htop_log_no_process_selected_for_chad",
                     "htop: no process selected for Chad analysis.",
-                )
+                ),
             )
-            return
         item_id = selection[0]
         values = table_widget.item(item_id, "values") or ()
         if len(values) < 6:
-            self.log(
+            return chad_controller.reject_chad_analysis(
+                self,
                 self.tr(
                     "htop_log_selection_not_preparable_for_chad",
                     "htop: selection could not be prepared for Chad.",
-                )
+                ),
             )
-            return
         pid, name, user, cpu, mem, status = values[:6]
         summary_text = ""
         try:
@@ -39158,6 +39097,8 @@ class App(TkBase):
                         "Keine nmap-Ausgabe erhalten.",
                     )
                 self.update_nmap_output(display_text)
+                if not out.strip() and state not in {"timeout", "cancelled"}:
+                    self.nmap_text.tag_add("no_analysis_data", "1.0", "end-1c")
                 if hasattr(self, "nmap_summary_var"):
                     self.nmap_summary_var.set(
                         self.summarize_nmap_output(target, display_text, preset_label)
@@ -39236,6 +39177,7 @@ class App(TkBase):
                         "iftop_output_no_interface_selected",
                         "iftop konnte nicht gestartet werden: Kein Interface ausgewählt.\n",
                     ),
+                    "no_analysis_data",
                 )
             return
         if not self.ensure_sudo_session(f"iftop Snapshot auf {iface}"):
@@ -39249,6 +39191,7 @@ class App(TkBase):
                         "iftop benötigt Root-Rechte für Paketmitschnitt auf diesem Interface.\n"
                         "Der Snapshot wurde nicht gestartet, weil keine gültige sudo-Session vorhanden ist.\n",
                     ),
+                    "no_analysis_data",
                 )
                 self.iftop_text.see("1.0")
             return
@@ -39290,6 +39233,7 @@ class App(TkBase):
                             "iftop_output_none",
                             "Keine iftop-Ausgabe erhalten (Root/NOPASSWD ggf. erforderlich).",
                         ),
+                        "no_analysis_data",
                     )
                     if rc == 124:
                         self.iftop_text.insert(
@@ -39404,6 +39348,7 @@ class App(TkBase):
                             "htop_output_none",
                             "Keine Prozessausgabe erhalten (htop/top/ps).",
                         ),
+                        "no_analysis_data",
                     )
                 self.update_htop_table(self._parse_htop_snapshot_processes(out, source))
                 self.htop_text.see("1.0")
@@ -40218,16 +40163,13 @@ class App(TkBase):
     def analyze_connections_with_chad(self):
         text = self.get_connections_analysis_text()
         if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    self.tr(
-                        "connections_status_no_chad_data",
-                        "No connections available for Chad analysis.",
-                    )
-                )
-            except Exception:
-                pass
-            return
+            return chad_controller.reject_chad_analysis(
+                self,
+                self.tr(
+                    "connections_status_no_chad_data",
+                    "No connections available for Chad analysis.",
+                ),
+            )
         self.prepare_chad_analysis("Verbindungen Analyse", text)
 
     def copy_connections_as_chad_prompt(self):
@@ -40384,14 +40326,6 @@ class App(TkBase):
 
     def analyze_process_guard_tree_selection_with_chad(self):
         text = self.get_process_guard_analysis_text()
-        if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    "No Process Guard findings available for Chad analysis."
-                )
-            except Exception:
-                pass
-            return
         self.prepare_chad_analysis("Process Guard analysis", text)
 
     def copy_process_guard_as_chad_prompt(self):
@@ -40502,14 +40436,6 @@ class App(TkBase):
 
     def analyze_htop_tree_selection_with_chad(self):
         text = self.get_htop_analysis_text()
-        if not text:
-            try:
-                self.chad_analysis_status_var.set(
-                    "No htop process selection available for Chad analysis."
-                )
-            except Exception:
-                pass
-            return
         self.prepare_chad_analysis("htop process analysis", text)
 
     def copy_htop_as_chad_prompt(self):

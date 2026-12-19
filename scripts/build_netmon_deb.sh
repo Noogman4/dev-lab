@@ -310,6 +310,7 @@ if (( RELEASE_BUILD )); then
 fi
 
 # Bundled documentation for About dialog and offline reference.
+copy_file "$ROOT_DIR/docs/USER_GUIDE.md" "$APP_ROOT/docs/USER_GUIDE.md"
 copy_file_if_exists \
   "$ROOT_DIR/dist/docs/netmon_dokumentation_${DOCS_VERSION}.pdf" \
   "$DOCS_ROOT/netmon_dokumentation_${DOCS_VERSION}.pdf"
@@ -322,6 +323,10 @@ copy_file_if_exists \
 copy_file_if_exists \
   "$ROOT_DIR/dist/docs/netmon_dokumentation_${DOCS_VERSION}.html" \
   "$DOCS_ROOT/netmon_dokumentation.html"
+if [[ ! -f "$DOCS_ROOT/netmon_dokumentation.html" ]]; then
+  python3 -B "$ROOT_DIR/scripts/build_docs_pdf.py" --html-only \
+    --version "$DOCS_VERSION" --docs USER_GUIDE.md --output-dir "$DOCS_ROOT"
+fi
 copy_file_if_exists "$ROOT_DIR/THIRD_PARTY_NOTICES.md" "$DOCS_ROOT/THIRD_PARTY_NOTICES.md"
 copy_file "$ROOT_DIR/packaging/copyright" "$DOCS_ROOT/copyright"
 if [[ -f "$DOCS_ROOT/netmon_dokumentation.html" && -f "$DOCS_ROOT/netmon_dokumentation.pdf" ]]; then

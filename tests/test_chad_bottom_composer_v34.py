@@ -3,6 +3,7 @@
 from pathlib import Path
 import shutil
 import subprocess
+from tkinter import ttk
 from unittest.mock import Mock
 
 import pytest
@@ -43,6 +44,11 @@ def test_input_and_actions_stay_below_scrollable_history(chad_app, geometry):
     online = app.btn_chad_online
     copy_prompt = app.btn_chad_browser
     import_file = app.btn_chad_import_file
+    help_toggle = next(
+        widget
+        for widget in app.btn_chad_send.master.grid_slaves(row=3, column=0)
+        if isinstance(widget, ttk.Checkbutton)
+    )
 
     def right_edge(widget):
         return widget.winfo_rootx() + widget.winfo_width()
@@ -71,6 +77,9 @@ def test_input_and_actions_stay_below_scrollable_history(chad_app, geometry):
     prompt_center = copy_prompt.winfo_rootx() + copy_prompt.winfo_width() / 2
     row_center = online.master.winfo_rootx() + online.master.winfo_width() / 2
     assert abs(prompt_center - row_center) <= 1
+    assert not app.chad_netmon_help_var.get()
+    assert right_edge(help_toggle) == right_edge(composer.master)
+    assert help_toggle.winfo_rooty() >= composer.winfo_rooty() + composer.winfo_height()
     assert history.winfo_height() > composer.winfo_height()
     position = (composer.winfo_rootx(), composer.winfo_rooty(), composer.winfo_height())
     for index in ("1.0", "70.0", "end"):
@@ -165,6 +174,37 @@ def test_return_binding_still_uses_existing_send_action(chad_app):
     app.chad_chat_input.event_generate("<Return>")
     root.update()
     app.send_chad_chat_message.assert_called_once_with()
+
+
+def test_help_checkbox_selects_handbook_only_for_the_current_send(
+    chad_app, monkeypatch
+):
+    root, app = chad_app
+    app.chad_chat_history = []
+    app.chad_pending_files = []
+    app.ai_online_service = Mock()
+    app.ai_online_service.chat.return_value = True, "Antwort"
+    monkeypatch.setattr(controller, "call_in_ui_thread", Mock())
+    worker = Mock()
+    worker.Thread.side_effect = lambda target, daemon: Mock(start=target)
+    monkeypatch.setattr(controller, "threading", worker)
+    root.update()
+    toggle = next(
+        widget
+        for widget in app.btn_chad_send.master.winfo_children()
+        if isinstance(widget, ttk.Checkbutton)
+    )
+    for enabled in (False, True, False):
+        if enabled != app.chad_netmon_help_var.get():
+            toggle.invoke()
+        app.chad_chat_input.insert("1.0", "Wie öffne ich die Festplatte Media?")
+        app.btn_chad_send.invoke()
+        kwargs = app.ai_online_service.chat.call_args.kwargs
+        if enabled:
+            assert "HDD Slots → Name der Festplatte" in kwargs["handbook"]
+        else:
+            assert "handbook" not in kwargs
+    assert app.ai_online_service.chat.call_count == 3
 
 
 def test_bottom_composer_visual_fixture(chad_app):

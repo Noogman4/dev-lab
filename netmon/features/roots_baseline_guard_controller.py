@@ -9,6 +9,8 @@ import fnmatch
 from glob import glob
 from datetime import datetime
 
+from .chad_controller import reject_chad_analysis
+
 try:
     from netmon.core.utils import safe_write_json
     from netmon.core.command import run_cmd
@@ -3960,28 +3962,24 @@ def analyze_roots_baseline_guard_with_chad(app):
             )
         except Exception:
             pass
-        return False
-    app.prepare_chad_analysis("Roots Baseline Guard Analyse", text)
-    return True
+        return reject_chad_analysis(
+            app,
+            _tr(app, "chad_no_input", "Für die Analyse liegen noch keine Daten vor."),
+        )
+    return app.prepare_chad_analysis("Roots Baseline Guard Analyse", text)
 
 
 def explain_selected_roots_baseline_guard_change(app):
     text = _build_roots_chad_text(app, selected_only=True)
     if not text:
-        _set_stringvar(
+        message = _tr(
             app,
-            "roots_baseline_status_var",
+            "chad_roots_select_first",
             "Bitte zuerst einen Vergleichseintrag auswählen.",
         )
-        try:
-            app.log(
-                "Roots Baseline Guard: Keine Auswahl für 'Änderung erklären' vorhanden."
-            )
-        except Exception:
-            pass
-        return False
-    app.prepare_chad_analysis("Roots Baseline Guard Änderung erklären", text)
-    return True
+        _set_stringvar(app, "roots_baseline_status_var", message)
+        return reject_chad_analysis(app, message)
+    return app.prepare_chad_analysis("Roots Baseline Guard Änderung erklären", text)
 
 
 def add_selected_roots_baseline_guard_change_to_whitelist(app):

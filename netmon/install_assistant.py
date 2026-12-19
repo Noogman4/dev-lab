@@ -78,13 +78,13 @@ def check_closed():
         except (FileNotFoundError, PermissionError, ProcessLookupError):
             continue
         name = Path(os.fsdecode(args[0])).name
-        modules = {b'netmon', b'netmon.main', b'netmon.netmon_radio_app'}
+        modules = {b'netmon', b'netmon.main', b'netmon.netmon_radio_app', b'secure_browser'}
         scripts = (b'/netmon/app.py', b'/netmon/main.py', b'/netmon_radio_app.py')
         python_app = name.startswith('python') and (
             any(a.endswith(scripts) for a in args[1:]) or
             any(a == b'-m' and i + 1 < len(args) and args[i + 1] in modules for i, a in enumerate(args)))
-        if name in {'netmon', 'netmon-radio'} or python_app:
-            raise ValueError('Close NetMon and Radio first (PID ' + process.name + ')')
+        if name in {'netmon', 'netmon-radio', 'secure-browser', 'netmon-secure-browser'} or python_app:
+            raise ValueError('Close NetMon, Radio and Secure Browser first (PID ' + process.name + ')')
 
 def install(source, expected_hash, expected_version):
     if os.geteuid() != 0:
@@ -163,7 +163,12 @@ def ensure_closed():
         except (FileNotFoundError, PermissionError, ProcessLookupError):
             continue
         name = Path(os.fsdecode(args[0])).name
-        modules = {b"netmon", b"netmon.main", b"netmon.netmon_radio_app"}
+        modules = {
+            b"netmon",
+            b"netmon.main",
+            b"netmon.netmon_radio_app",
+            b"secure_browser",
+        }
         scripts = (b"/netmon/app.py", b"/netmon/main.py", b"/netmon_radio_app.py")
         python_app = name.startswith("python") and (
             any(a.endswith(scripts) for a in args[1:])
@@ -172,9 +177,15 @@ def ensure_closed():
                 for i, a in enumerate(args)
             )
         )
-        if name in {"netmon", "netmon-radio"} or python_app:
+        if (
+            name
+            in {"netmon", "netmon-radio", "secure-browser", "netmon-secure-browser"}
+            or python_app
+        ):
             raise ValueError(
-                "NetMon und Radio zuerst schliessen (PID " + process.name + ")."
+                "NetMon, Radio und Secure Browser zuerst schliessen (PID "
+                + process.name
+                + ")."
             )
 
 

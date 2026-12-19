@@ -121,7 +121,14 @@ def build_log_tab(app):
     app.text.bind("<Key>", lambda _e: "break")
     app.text.bind("<<Paste>>", lambda _e: "break")
     app.text.bind("<<Cut>>", lambda _e: "break")
-    app.attach_chad_context_menu(app.text, "Log analysis")
+
+    def select_all_log(_event):
+        app.text.tag_add("sel", "1.0", "end-1c")
+        return "break"
+
+    app.text.bind("<Control-a>", select_all_log)
+    app.text.bind("<Control-A>", select_all_log)
+    app.attach_chad_context_menu(app.text, "NetMon Log Analyse")
 
     app.log_overlay_frame = tk.Frame(
         app.log_view_frame, bg="#111111", highlightthickness=0

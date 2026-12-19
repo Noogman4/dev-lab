@@ -765,7 +765,11 @@ class AiOnlineService:
             )
 
     def chat(
-        self, messages: list[dict], files: list[dict] | None = None
+        self,
+        messages: list[dict],
+        files: list[dict] | None = None,
+        *,
+        handbook: str | None = None,
     ) -> tuple[bool, str]:
         self.last_response_incomplete = False
         credentials = self._credentials()
@@ -792,6 +796,29 @@ class AiOnlineService:
                     ],
                 }
             ]
+
+            if handbook is not None:
+                guidance = (
+                    "Die NetMon-Hilfe ist für diese Frage aktiv. Beantworte Fragen zur Bedienung "
+                    "von NetMon anhand der mitgelieferten Handbuchabschnitte. Nenne den Menüpfad "
+                    "und das Kapitel, wenn sie im Handbuch stehen. Wenn ein passender Abschnitt "
+                    "oder eine Angabe fehlt, sage das ausdrücklich. Erfinde keine Menüpfade."
+                )
+                reference = self._redact_outbound(handbook, credentials[0]).strip()
+                if reference:
+                    guidance += (
+                        "\n\nAuszüge aus der NetMon-Benutzeranleitung:\n" + reference
+                    )
+                else:
+                    guidance += (
+                        "\nFür diese Frage wurde kein passender Abschnitt gefunden."
+                    )
+                input_items.append(
+                    {
+                        "role": "developer",
+                        "content": [{"type": "input_text", "text": guidance}],
+                    }
+                )
 
             recent_messages = (messages or [])[-12:]
             files = files or []

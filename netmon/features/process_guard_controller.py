@@ -5,6 +5,8 @@ from __future__ import annotations
 import threading
 import time
 
+from .chad_controller import reject_chad_analysis
+
 
 def _tr(app, key: str, fallback: str) -> str:
     if app is None:
@@ -826,8 +828,14 @@ def run_process_guard_check(app):
 def analyze_process_guard_with_chad(app):
     result = _process_guard_last_result(app)
     if not result:
-        app.log("Process Guard: no check available.")
-        return
+        return reject_chad_analysis(
+            app,
+            _tr(
+                app,
+                "chad_process_check_first",
+                "Bitte zuerst eine Process-Guard-Prüfung starten.",
+            ),
+        )
     app.prepare_chad_analysis(
         "Process Guard Analyse", format_process_guard_result(result, app)
     )
@@ -836,7 +844,14 @@ def analyze_process_guard_with_chad(app):
 def analyze_selected_process_guard_with_chad(app):
     finding = _selected_process_guard_finding_or_log(app)
     if not finding:
-        return
+        return reject_chad_analysis(
+            app,
+            _tr(
+                app,
+                "process_guard_no_finding_selected",
+                "Process Guard: Kein Fund ausgewählt.",
+            ),
+        )
     app.prepare_chad_analysis(
         "Process Guard Fund Analyse",
         format_process_guard_details(finding, app),

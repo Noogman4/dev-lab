@@ -44,25 +44,26 @@ def _read_bytes(directory, name, limit):
 
 
 @contextmanager
-def _lock(directory, name):
+def _lock(directory, name, *, blocking=True):
     try:
         fd = _open_file(directory, name, "a")
     except FileExistsError:
         # Another cooperating process created the missing lock first.
         fd = _open_file(directory, name, "a")
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        operation = fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB
+        fcntl.flock(fd, operation)
         yield
     finally:
         os.close(fd)
 
 
 @contextmanager
-def private_state_lock(path):
-    """Lock a checked owner-only file without following its name as a link."""
+def private_state_lock(path, *, blocking=True):
+    """Lock a checked owner-only file. Nonblocking calls raise on contention."""
     path = Path(path)
     with _private_directory(path.parent) as directory:
-        with _lock(directory, path.name):
+        with _lock(directory, path.name, blocking=blocking):
             yield
 
 

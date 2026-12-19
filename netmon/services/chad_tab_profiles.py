@@ -281,6 +281,9 @@ GENERAL = _profile(
 
 def profile_for_title(title):
     normalized = re.sub(r"[^\w]+", " ", str(title or "").casefold()).strip()
+    # A journal source such as "System-Log: Netzwerk, VPN & DNS" is still a log.
+    if normalized.startswith("system log "):
+        normalized = "system log"
     for profile in PROFILES:
         if any(
             re.sub(r"[^\w]+", " ", alias).strip() in normalized
