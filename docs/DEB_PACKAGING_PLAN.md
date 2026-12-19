@@ -2,13 +2,17 @@
 
 Diese Datei beschreibt die Soll-Struktur fuer `netmon` als `.deb` auf Basis des aktuellen Repository-Stands.
 
-Aktueller dokumentierter Paketstand: `1.1.22~beta4` (NetMon 1.1.22 Beta 4).
+Aktueller dokumentierter Paketstand: `1.1.22` (NetMonRoots Stable).
 
-Der Git-Testbuild verwendet einen sauberen Checkout und `scripts/build_netmon_deb.sh --release`.
-Das lokale Archiv `netmon/features/Code-the-Classics.zip` ist eine separate Build-Eingabe.
-Der Build prüft die Kopie im Paket gegen `packaging/fun-assets.sha256`.
-Für den geschützten Browser unter X11 werden `weston` und das separate Paket
-`netmon-web-browser-runtime` benötigt. `netmon-manager` liefert „NetMon verwalten“.
+Der signierte Website-Build übernimmt die geprüfte Suite 17 als Basis für
+`netmon_1.1.22_amd64.deb`. Er aktualisiert App-Version, Debian-Metadaten
+und Handbuch. Die App-Funktionen und eingebundenen Komponenten stammen aus
+dem getesteten Suite-Paket. Die Finalversion liegt in der Debian-Reihenfolge
+nach allen `1.1.22~beta`-Paketen.
+
+`scripts/build_netmon_deb.sh` bleibt für lokale Einzelpakete verfügbar.
+Das Installationspaket der Website enthält auch den Secure Browser,
+den Linux Command Reader und die zur Suite gehörende Browser-Laufzeit.
 
 ## Ziel
 

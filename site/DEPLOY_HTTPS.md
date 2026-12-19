@@ -84,7 +84,7 @@ public_html/screenshots/netmon-status-header-tour.png
 public_html/netmon_security_audit_2026.pdf
 public_html/LICENSE.txt
 public_html/THIRD_PARTY_NOTICES.md
-public_html/dist/netmon_1.1.21_all.deb
+public_html/dist/netmon_1.1.22_amd64.deb
 public_html/dist/SHA256SUMS
 public_html/tools/netmon.png
 public_html/docs/CHANGELOG.md
@@ -184,7 +184,7 @@ Die statische Ausgabe hat beispielsweise diese Struktur:
 /srv/netmonroots/public/en/index.html
 /srv/netmonroots/public/styles.css
 /srv/netmonroots/public/screenshots/...
-/srv/netmonroots/public/dist/netmon_<version>_all.deb
+/srv/netmonroots/public/dist/netmon_<version>_amd64.deb
 /srv/netmonroots/public/dist/SHA256SUMS
 /srv/netmonroots/public/dist/SHA256SUMS.minisig
 /srv/netmonroots/public/dist/docs/...
@@ -295,3 +295,14 @@ make site-serve
 ```
 
 Lokal per `http.server` laufen die Root-Pfade nur dann sauber, wenn du den Repo-Wurzelordner servierst. Das ist bei `make site-serve` bereits der Fall.
+
+
+### Wechsel auf NetMonRoots 1.1.22
+
+Das vollständige Website-Bundle verwenden und die bestehende
+`data/download-stats.json` beibehalten. Die Apache-Regeln aus der neuen
+`.htaccess` geben für `/dist/netmon_1.1.21_all.deb` und
+`/packages/netmonroots-suite17-amd64.deb` den Status 410 zurück.
+Wenn Caddy verwendet wird, gilt dafür die aktualisierte Caddy-Konfiguration.
+Nach dem Upload prüfen, dass der neue Download und die signierten
+Prüfsummen erreichbar sind und beide alten Downloads Status 410 liefern.

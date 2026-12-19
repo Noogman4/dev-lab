@@ -659,11 +659,22 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
     assert http_request(port, "/")[0] == 200
     assert http_request(port, "/site/")[0] == 200
     assert http_request(port, "/en/") == (200, b"ENGLISH-PREVIEW")
-    for product in ("netmonroots-suite17", "secure-browser", "linux-command-reader"):
-        path = f"packages/{product}-amd64.deb"
-        (root / "site" / path).write_text(product)
+    for product, path in {
+        "netmon-deb": "dist/netmon_1.1.22_amd64.deb",
+        "secure-browser": "packages/secure-browser-amd64.deb",
+        "linux-command-reader": "packages/linux-command-reader-amd64.deb",
+    }.items():
+        target = root / "site" / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(product)
         assert http_request(port, "/download.php?id=" + product)[0] == 302
         assert http_request(port, "/" + path) == (200, product.encode())
+    for name in (
+        "dist/netmon_1.1.21_all.deb",
+        "packages/netmonroots-suite17-amd64.deb",
+    ):
+        (root / "site" / name).write_text("withdrawn")
+        assert http_request(port, "/" + name)[0] == 404
     assert http_request(port, "/download.php?id=unknown")[0] == 404
     assert http_request(port, "/site/index.html", "HEAD") == (200, b"")
     listeners = [

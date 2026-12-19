@@ -23,7 +23,7 @@ PUBLIC_PATH = (
     r"en/(?:index|downloads|download1|docs|tour|legal|impressum|updates|changelog|security-audit)\.html|"
     r"(?:styles|theme-bright|theme-dark)\.css|app\.js|"
     r"products\.css|"
-    r"packages/(?:(?:netmonroots-suite17|secure-browser|linux-command-reader)-amd64\.deb|SHA256SUMS)|"
+    r"packages/(?:(?:secure-browser|linux-command-reader)-amd64\.deb|SHA256SUMS)|"
     r"videos/(?:netmonroots|secure-browser|linux-command-reader)\.(?:mp4|jpg)|videos/netmonroots-de\.vtt|"
     r"christmas\.(?:css|js|svg)|atlasaudio-merry-christmas-617590\.mp3|"
     r"(?:favicon|bannericon)\.png|"
@@ -31,7 +31,7 @@ PUBLIC_PATH = (
     r"netmon_security_audit_[0-9]{4}(?:_r[0-9]+)?\.pdf|"
     r"screenshots/[A-Za-z0-9_-]+\.(?:png|jpe?g|gif|svg|webp)|"
     r"tools/(?:netmon|netmon-radio)\.png|docs/CHANGELOG\.md|"
-    r"dist/(?:netmon_[0-9][0-9A-Za-z.+~_-]*_all\.deb|SHA256SUMS(?:\.minisig)?)|"
+    r"dist/(?:netmon_[0-9][0-9A-Za-z.+~_-]*_(?:all|amd64)\.deb|SHA256SUMS(?:\.minisig)?)|"
     r"dist/docs/netmon_dokumentation_[0-9][0-9A-Za-z.+~_-]*\.(?:html|pdf)|"
     r"verify/(?:verify_netmon_download\.sh|verify_netmon_signature\.sh|netmonroots\.minisign\.pub)"
     r")$"
@@ -44,8 +44,18 @@ DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
 
 
+WITHDRAWN_PACKAGES = {
+    "dist/netmon_1.1.21_all.deb",
+    "packages/netmonroots-suite17-amd64.deb",
+}
+
+
 def is_public(path):
-    return PUBLIC.fullmatch("/" + path) is not None and not PRIVATE.search(path)
+    return (
+        path not in WITHDRAWN_PACKAGES
+        and PUBLIC.fullmatch("/" + path) is not None
+        and not PRIVATE.search(path)
+    )
 
 
 def read_regular(directory, name):

@@ -1,5 +1,8 @@
 RewriteEngine On
 
+# Withdraw superseded NetMon DEBs even if old files remain on the host.
+RewriteRule ^(?:site/)?(?:dist/netmon_1\.1\.21_all\.deb|packages/netmonroots-suite17-amd64\.deb)$ - [G,L,NC]
+
 # Redirect secondary domains to the canonical HTTPS domain.
 RewriteCond %{HTTP_HOST} ^www\.netmonroots\.com$ [NC,OR]
 RewriteCond %{HTTP_HOST} ^netmon-roots\.com$ [NC,OR]

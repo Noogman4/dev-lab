@@ -174,12 +174,11 @@ def test_export_keeps_source_and_public_binary_bytes_and_download_targets(bundle
         text = (public / page).read_text()
         assert 'href="/download.php?' not in text
         for product in (
-            "netmonroots-suite17",
+            "netmon-deb",
             "secure-browser",
             "linux-command-reader",
         ):
             assert targets[product] + "?dl=1" in text
-        assert targets["netmon-deb"] + "?dl=1" in text
         assert targets["sha256sums"] + "?dl=1" in text
     assert "download.php?id=" in (source / "downloads.html").read_text()
 
@@ -621,3 +620,17 @@ def test_real_caddy_denies_private_paths_and_serves_public_content(
         finally:
             process.terminate()
             process.wait(timeout=5)
+
+
+def test_withdrawn_packages_are_left_out_of_static_export(bundle):
+    source, public, targets = bundle
+    config = (ROOT / "site/Caddyfile").read_text()
+    for path in exporter.WITHDRAWN_PACKAGES:
+        target = source / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"withdrawn")
+        assert not exporter.is_public(path)
+        assert f"/{path}" in config.split("@withdrawn path ", 1)[1].splitlines()[0]
+    exporter.export_site(source, public)
+    assert (public / targets["netmon-deb"].lstrip("/")).exists()
+    assert all(not (public / path).exists() for path in exporter.WITHDRAWN_PACKAGES)

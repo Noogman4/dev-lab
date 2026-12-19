@@ -678,3 +678,21 @@ def test_suite_version_comes_from_running_package(tmp_path, monkeypatch):
     assert core_version.installed_suite_version() == ""
     (tmp_path / "suite-version").write_text("1.1.22~beta4+projectm1+suite16\n")
     assert core_version.installed_suite_version() == "1.1.22~beta4+projectm1+suite16"
+
+
+def test_stable_suite_has_native_package_and_supersedes_every_beta(about):
+    metadata = {
+        "version": "1.1.22",
+        "package_architecture": "amd64",
+        "download_url": "https://netmonroots.com/downloads.html#package",
+    }
+    filename = script_version.website_package(metadata, "1.1.22")
+    assert filename == "netmon_1.1.22_amd64.deb"
+    files, _ = expected_files("1.1.22", "site", filename)
+    assert f"dist/{filename}" in files
+    assert "dist/netmon_1.1.21_all.deb" not in files
+    assert "packages/netmonroots-suite17-amd64.deb" not in files
+    for installed in ("1.1.21", "1.1.22~beta4"):
+        status, links = about(installed, metadata)
+        assert status.startswith("Neue Version gefunden: 1.1.22")
+        assert links == [metadata["download_url"]]

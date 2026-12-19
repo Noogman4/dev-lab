@@ -101,15 +101,20 @@ build_release_deb() {
   # Build documentation and DEB inside the private snapshot of the pinned
   # commit and sign only that DEB. A DEB or receipt in the workspace dist/ is
   # never read: nothing a writer of dist/ places there can be authenticated.
-  local target="$1" built
+  local target="$1" built architecture=all
   python3 "$ROOT_DIR/scripts/build_docs_pdf.py" >&2
-  bash "$ROOT_DIR/scripts/build_netmon_deb.sh" >&2
-  built="$ROOT_DIR/dist/netmon_${PKG_VERSION}_all.deb"
+  built="$ROOT_DIR/dist/$RELEASE_DEB"
+  if [[ "$RELEASE_DEB" == *_amd64.deb ]]; then
+    architecture=amd64
+    python3 "$ROOT_DIR/scripts/promote_netmon_suite_deb.py" "$built" >&2
+  else
+    bash "$ROOT_DIR/scripts/build_netmon_deb.sh" >&2
+  fi
   RELEASE_DEB_SHA256="$(python3 "$ROOT_DIR/scripts/netmon_release_deb_receipt.py" identity \
-    "$built" --version "$PKG_VERSION")"
+    "$built" --version "$PKG_VERSION" --architecture "$architecture")"
   readonly RELEASE_DEB_SHA256
   copy_release_file "$built" "$target/"
-  RELEASE_STAGED_DEB="$target/netmon_${PKG_VERSION}_all.deb"
+  RELEASE_STAGED_DEB="$target/$RELEASE_DEB"
 }
 
 stage_release_docs() {
@@ -167,7 +172,7 @@ write_release_checksums() {
   # hashing them after the receipt check. Later gates reject any replacement.
   (
     cd "$PUBLIC_DIR/dist" || exit
-    printf '%s  %s\n' "$RELEASE_DEB_SHA256" "netmon_${PKG_VERSION}_all.deb"
+    printf '%s  %s\n' "$RELEASE_DEB_SHA256" "$RELEASE_DEB"
     sha256sum \
       "docs/netmon_dokumentation_${DOCS_VERSION}.pdf" \
       "docs/netmon_dokumentation_${DOCS_VERSION}.html"

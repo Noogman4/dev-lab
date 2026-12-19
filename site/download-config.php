@@ -13,10 +13,6 @@ return [
     "stats_path" => __DIR__ . "/data/download-stats.json",
     "max_recent_events" => 200,
     "downloads" => [
-        "netmonroots-suite17" => [
-            "label" => "NetMonRoots Suite 17 Beta (.deb)",
-            "target" => "/packages/netmonroots-suite17-amd64.deb",
-        ],
         "secure-browser" => [
             "label" => "Secure Browser Standalone (.deb)",
             "target" => "/packages/secure-browser-amd64.deb",
@@ -26,8 +22,8 @@ return [
             "target" => "/packages/linux-command-reader-amd64.deb",
         ],
         "netmon-deb" => [
-            "label" => "NetMon 1.1.21 package (.deb)",
-            "target" => "/dist/netmon_1.1.21_all.deb",
+            "label" => "NetMon 1.1.22 package (.deb)",
+            "target" => "/dist/netmon_1.1.22_amd64.deb",
         ],
         "sha256sums" => [
             "label" => "SHA256SUMS",
@@ -38,12 +34,12 @@ return [
             "target" => "/dist/SHA256SUMS.minisig",
         ],
         "docs-html" => [
-            "label" => "NetMon documentation HTML 1.1.21",
-            "target" => "/dist/docs/netmon_dokumentation_1.1.21.html",
+            "label" => "NetMon documentation HTML 1.1.22",
+            "target" => "/dist/docs/netmon_dokumentation_1.1.22.html",
         ],
         "docs-pdf" => [
-            "label" => "NetMon documentation PDF 1.1.21",
-            "target" => "/dist/docs/netmon_dokumentation_1.1.21.pdf",
+            "label" => "NetMon documentation PDF 1.1.22",
+            "target" => "/dist/docs/netmon_dokumentation_1.1.22.pdf",
         ],
         "audit-pdf" => [
             "label" => "NetMon security audit PDF 2026, round 13",

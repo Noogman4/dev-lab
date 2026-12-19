@@ -1,5 +1,8 @@
 # Benutzeranleitung NetMon
 
+Dieses Handbuch gehört zu **NetMonRoots 1.1.22 (Stable)** für amd64.
+
+
 NetMon zeigt dir, welche Verbindungen, Programme und Geräte auf deinem Linux-Rechner aktiv sind. Du kannst einen Befund im Protokoll nachlesen, ihn mit früheren Zuständen vergleichen und bei Bedarf gezielt Einstellungen ändern.
 
 Folge den **fett gedruckten Menüpfaden** von links nach rechts. Der erste Name bezeichnet meist den Haupttab. „Links“, „rechts“ und „oben“ bezeichnen die festen Bedienbereiche am Fenster. Die Namen folgen der deutschen Oberfläche, einschließlich der Kurzformen **Netz**, **Repos** und **D-Scan**.

@@ -239,7 +239,7 @@ def publish_state(directory, record):
 
 # Local equivalents of the three product links in download-config.php.
 PREVIEW_PACKAGES = {
-    "netmonroots-suite17": "packages/netmonroots-suite17-amd64.deb",
+    "netmon-deb": "dist/netmon_1.1.22_amd64.deb",
     "secure-browser": "packages/secure-browser-amd64.deb",
     "linux-command-reader": "packages/linux-command-reader-amd64.deb",
 }
@@ -289,6 +289,8 @@ class PublicSiteHandler(http.server.SimpleHTTPRequestHandler):
             } and public_name not in {
                 *PREVIEW_PACKAGES.values(),
                 "packages/SHA256SUMS",
+                "dist/SHA256SUMS",
+                "dist/SHA256SUMS.minisig",
                 "videos/netmonroots.mp4",
                 "videos/netmonroots-de.vtt",
                 "videos/secure-browser.mp4",

@@ -15,6 +15,7 @@ begin_release_build site-build
 APP_VERSION="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py")"
 PKG_VERSION="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py" --website-payload)"
 DOCS_VERSION="$PKG_VERSION"
+RELEASE_DEB="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py" --website-package)"
 CURRENT_AUDIT_HTML="security-audit.html"
 CURRENT_AUDIT_VERSIONED_HTML="security-audit-r13.html"
 PUBLIC_DIR="$BUILD_DIR/public_html"
@@ -141,7 +142,9 @@ mkdir -p "$DIST_DOCS_DIR" "$TOOLS_DIR" "$DOCS_DIR" "$VERIFY_DIR" "$EN_DIR" "$SCR
 mkdir -p "$PUBLIC_DIR/packages" "$PUBLIC_DIR/videos"
 copy_release_file "$ROOT_DIR/site/products.css" "$PUBLIC_DIR/products.css"
 copy_release_file "$ROOT_DIR/site/packages/SHA256SUMS" "$PUBLIC_DIR/packages/SHA256SUMS"
-copy_release_file "$ROOT_DIR/site/packages/netmonroots-suite17-amd64.deb" "$PUBLIC_DIR/packages/netmonroots-suite17-amd64.deb"
+if [[ "$RELEASE_DEB" == *_all.deb ]]; then
+  copy_release_file "$ROOT_DIR/site/packages/netmonroots-suite17-amd64.deb" "$PUBLIC_DIR/packages/netmonroots-suite17-amd64.deb"
+fi
 copy_release_file "$ROOT_DIR/site/packages/secure-browser-amd64.deb" "$PUBLIC_DIR/packages/secure-browser-amd64.deb"
 copy_release_file "$ROOT_DIR/site/packages/linux-command-reader-amd64.deb" "$PUBLIC_DIR/packages/linux-command-reader-amd64.deb"
 copy_release_file "$ROOT_DIR/site/videos/netmonroots.mp4" "$PUBLIC_DIR/videos/netmonroots.mp4"

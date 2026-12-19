@@ -2,6 +2,14 @@
 
 Release-Hinweise und Eintraege aus der Git-Historie des Repositories.
 
+## 2026-12-19 - Version 1.1.22 (Stable)
+
+- Der erprobte Stand der Suite 17 wird als NetMonRoots 1.1.22 für amd64 freigegeben.
+- Der Netzwerkfehler der Vorgängerversion ist im neuen Stand behoben. Der Download von 1.1.21 wurde zurückgezogen.
+- Chad übernimmt markierte Inhalte aus den Tabs und nutzt bei aktivierter NetMon-Hilfe passende Handbuchabschnitte.
+- Ein Klick auf den Namen eines HDD-Slots öffnet das eingehängte Laufwerk. Touren, Menüpfade und Schlagwortregister wurden aktualisiert.
+- Sicherung und Wiederherstellung sind über Setup → Backup erreichbar. Secure Browser und Linux Command Reader sind Teil der Suite.
+
 ## 2026-11-22 - Version 1.1.22~beta4 (Git-Teststand)
 
 - Geschützter Browser unter X11 mit privatem Weston und separater Firefox-Laufzeit.

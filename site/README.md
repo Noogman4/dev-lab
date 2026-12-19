@@ -99,47 +99,32 @@ make site-print-htaccess
 
 ## Downloads und Produktvideos
 
-Die Downloadseite zeigt NetMonRoots Suite 17 als Beta sowie Secure Browser und
-Linux Command Reader als eigenständige Debian-Pakete für amd64. Die drei
-Dateien und ihre Prüfsummen liegen unter `site/packages/`. Die DEBs sind
-Git-ignoriert. Für einen Build auf einem anderen Rechner die Originalpakete
-unter den in `packaging/release-assets.sha256` aufgeführten Namen bereitstellen.
-Die Build-Skripte übernehmen die drei Pakete, Prüfsummen, alle drei MP4-Videos mit
-Vorschaubildern und die deutschen WebVTT-Untertitel des NetMonRoots-Films in das Website-Paket und das Release-Update.
+Die Downloadseite bietet **NetMonRoots 1.1.22 Stable** für Linux auf amd64
+sowie Secure Browser und Linux Command Reader als eigenständige Debian-Pakete.
+Die Suite enthält beide Anwendungen und ihre Browser-Laufzeit. Der vollständige
+Auditbericht und die drei Produktvideos gehören zum Website-Paket. Die
+Prüfanleitung auf der Downloadseite gehört zum aktuellen stabilen Release.
 
-Lokal öffnet `http://127.0.0.1:8765/site/downloads.html` die Downloadseite.
-Die lokale Vorschau leitet die drei Produktknöpfe direkt an die DEBs weiter.
-Auf dem PHP-Webserver erfasst `download.php` die Downloads. Die Prüfanleitung
-weiter unten auf der Downloadseite gehört zum stabilen Release 1.1.21.
+Beide Website-Builds erstellen `dist/netmon_1.1.22_amd64.deb` aus dem
+gepinnten Suite-17-Paket. Die unveränderte Beta-Datei ist ausschließlich
+eine Build-Eingabe. Ihr SHA-256 steht in `packaging/release-assets.sha256`.
+Der Build setzt die finale Version in App und Debian-Metadaten und erzeugt
+HTML- und PDF-Handbuch aus den aktuellen Quellen. Beide Handbücher werden
+gegen die Kopien im DEB geprüft. Die Download-Prüfsummen und das vollständige
+Website-Manifest werden mit dem vorhandenen Minisign-Schlüssel signiert.
 
-## Stable und Suite-Beta
-
-In `latest-version.json` bezeichnet `version` den stabilen Stand 1.1.21.
-Der Eintrag `beta.version` bezeichnet die App-Version der Suite,
-`beta.package_version` die vollständige Debian-Version einschließlich Suite-Nummer.
-Die Download-URL im Beta-Eintrag führt zur Produktübersicht mit der Suite.
-Zur Prüfung von Version, Architektur, Downloadziel und Prüfsumme der angebotenen
-Suite dient `python3 scripts/check_release_consistency.py`.
-
-Beide Website-Builds übernehmen für diesen Stand das veröffentlichte Stable-DEB,
-die beiden Handbücher und die signierten Originalprüfsummen aus
-`packaging/stable/1.1.21/`. Auf einem weiteren Build-Rechner muss das
-Git-ignorierte `netmon_1.1.21_all.deb` aus dem veröffentlichten Stable-Bundle
-unter diesem Pfad bereitliegen. Sein SHA-256 steht in
-`packaging/release-assets.sha256`. Der Build prüft die ursprüngliche Signatur,
-die drei Dateien und die Übereinstimmung der Handbücher mit dem DEB. Das neue
-Vollmanifest erfasst zusätzlich die Suite und die weiteren Website-Dateien.
-
-Neu gebaute Suite-Pakete enthalten ihre Debian-Version in `netmon/core/suite-version`.
-Dadurch kann die App innerhalb derselben Beta neuere Suite-Ausgaben erkennen.
-Ältere Installationen berücksichtigen weiterhin die App-Version.
+`latest-version.json` nennt die stabile App-Version und die Paketarchitektur.
+NetMon 1.1.21 und die Betaversionen von 1.1.22 erkennen 1.1.22 als neuer.
+Für diesen Wechsel wird das vollständige Website-Bundle benötigt, damit auch
+Startseite, Aktuelles, Changelog und die Sperre alter Downloads aktualisiert
+werden. Die produktive Download-Statistik bleibt beim Upload erhalten.
 
 ## Upload-Paket bauen
 
 Fuer eine `public_html`-fertige Struktur:
 
 ```bash
-NETMON_MINISIGN_SECRET_KEY=/pfad/zum/bestehenden/release.key make site-build
+PATH="$PWD/.venv/bin:$PATH" NETMON_MINISIGN_SECRET_KEY=/pfad/zum/bestehenden/release.key make site-build
 ```
 
 Danach liegen bereit:
@@ -218,7 +203,7 @@ Dieses Bundle enthaelt nur:
 - `public_html/docs.html`
 - `public_html/en/downloads.html`
 - `public_html/en/docs.html`
-- `public_html/dist/netmon_<version>_all.deb`
+- `public_html/dist/netmon_<version>_amd64.deb`
 - `public_html/dist/SHA256SUMS`
 - `public_html/dist/docs/netmon_dokumentation_<version>.pdf`
 - `public_html/dist/docs/netmon_dokumentation_<version>.html`
@@ -269,7 +254,7 @@ make site-print-minisign
 - Startseite laedt ohne fehlende Styles oder Bilder.
 - Sprachumschalter `DE / EN` funktioniert auf Start-, Download-, Doku-, Rundgang-, Legal-, Impressum- und Audit-Seite.
 - Navigation und Sprachumschalter funktionieren auch auf `Aktuelles` bzw. `Updates`.
-- Der veroeffentlichte Download-Link zeigt auf `dist/netmon_1.1.21_all.deb`; Paket-, Repository- und Dokumentationsstand sind damit angeglichen.
+- Der veroeffentlichte Download-Link zeigt auf `dist/netmon_1.1.22_amd64.deb`; Paket-, Repository- und Dokumentationsstand sind damit angeglichen.
 - `latest-version.json` liegt im Build und passt zum aktuellen Website-/Paketstand.
 - Doku-Links fuer PDF und HTML funktionieren.
 - Rundgang-Bilder oeffnen per Klick in der Lightbox.
@@ -315,9 +300,9 @@ PHP vorhanden sein. HTTP-Integrationstests benoetigen lokale Sockets auf 127.0.0
 - `site/aktuelles.html`: zentrale Status- und Hinweis-Seite fuer bekannte Probleme
 - `site/docs.html`: Doku, FAQ, AI- und Betriebsinfos
 - `site/tour.html`: Rundgang mit Screenshots und Lightbox
-- `site/security-audit.html`: aktuelle Audit-Webfassung Runde 12 fuer `1.1.21`
+- `site/security-audit.html`: Audit-Webfassung mit dem vollständigen Bericht zu Runde 13
 - `site/security-audit-r6.html`: historischer Build-Zielalias fuer `1.1.16`
-- `site/netmon_security_audit_2026_r12.pdf`: aktuelle Audit-PDF-Fassung fuer `1.1.21`
+- `site/netmon_security_audit_2026_r12.pdf`: archivierter Auditbericht zu Runde 12
 - `site/netmon_security_audit_2026_r11.pdf`: archivierte Audit-PDF-Fassung der Vorrunde
 - `site/legal.html`: Drittlizenzen und Lizenzhinweise
 - `site/impressum.html`: Anbieterangaben

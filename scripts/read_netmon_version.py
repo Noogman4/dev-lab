@@ -145,6 +145,19 @@ def read_netmon_version(path: Path = CONSTANTS_FILE) -> str:
     raise ValueError(f"NETMON_APP_VERSION fehlt in {path}")
 
 
+def website_package(latest, app_version):
+    """The stable suite has native amd64 components. Legacy bundles keep all."""
+    version = website_payload_version(latest, app_version)
+    architecture = latest.get("package_architecture", "all")
+    if architecture not in ("all", "amd64"):
+        raise ValueError("Ungültige Architektur im Release")
+    if architecture == "amd64" and (
+        version != app_version or is_prerelease(app_version) or "beta" in latest
+    ):
+        raise ValueError("Das stabile Suite-Paket erfordert eine Finalversion")
+    return f"netmon_{version}_{architecture}.deb"
+
+
 def website_payload_version(latest, app_version):
     error = latest_metadata_error(latest, app_version)
     if error:
@@ -159,11 +172,15 @@ def website_payload_version(latest, app_version):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--website-payload", action="store_true")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--website-payload", action="store_true")
+    mode.add_argument("--website-package", action="store_true")
     options = cli.parse_args()
     version = read_netmon_version()
-    if options.website_payload:
-        version = website_payload_version(
-            json.loads((ROOT / "site/latest-version.json").read_bytes()), version
+    if options.website_payload or options.website_package:
+        latest = json.loads((ROOT / "site/latest-version.json").read_bytes())
+        selector = (
+            website_package if options.website_package else website_payload_version
         )
+        version = selector(latest, version)
     print(version)

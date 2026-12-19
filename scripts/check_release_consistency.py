@@ -15,6 +15,7 @@ from read_netmon_version import (
     read_netmon_version,
     suite_revision,
     website_payload_version,
+    website_package,
 )
 
 
@@ -81,11 +82,19 @@ def main() -> int:
         public_key = public_key_lines[1]
 
     stable = version
-    if not options.package_only:
-        latest_path = ROOT / "site" / "latest-version.json"
+    package_filename = f"netmon_{version}_all.deb"
+    latest_path = ROOT / "site" / "latest-version.json"
+    if options.package_only:
+        # The package-only check also works without a website checkout.
+        release_readme = (ROOT / "README.md").read_text()
+        suite = f"netmon_{version}_amd64.deb"
+        if "~beta" not in version and suite in release_readme:
+            package_filename = suite
+    else:
         latest = json.loads(latest_path.read_text(encoding="utf-8"))
         try:
             stable = website_payload_version(latest, version)
+            package_filename = website_package(latest, version)
             config = (ROOT / "site/download-config.php").read_text()
             if stable != version:
                 check_suite_package(latest["beta"], config)
@@ -97,7 +106,7 @@ def main() -> int:
             errors.append(f"site/{exc}")
 
     required_snippets = {
-        "README.md": [f"netmon_{version}_all.deb"],
+        "README.md": [package_filename],
         "SECURITY.md": [f"`{stable}` | Yes", public_key_id, public_key],
         "docs/README.md": [f"Paket- und App-Stand: `{version}`"],
         "docs/CONFIGURATION.md": [f"constants.py`: `{version}`"],
@@ -108,7 +117,7 @@ def main() -> int:
         "packaging/netmon-uninstall.1": [f'"NetMon {version}"'],
         "site/download-config.php": [
             f"NetMon {stable} package",
-            f"netmon_{stable}_all.deb",
+            package_filename,
             f"netmon_dokumentation_{stable}.html",
             f"netmon_dokumentation_{stable}.pdf",
             "netmon_security_audit_2026_r13.pdf",
@@ -116,12 +125,12 @@ def main() -> int:
         "site/index.html": [f"<strong>{stable}</strong>"],
         "site/en/index.html": [f"<strong>{stable}</strong>"],
         "site/downloads.html": [
-            f"netmon_{stable}_all.deb",
+            package_filename,
             public_key_id,
             public_key,
         ],
         "site/en/downloads.html": [
-            f"netmon_{stable}_all.deb",
+            package_filename,
             public_key_id,
             public_key,
         ],

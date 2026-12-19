@@ -102,9 +102,9 @@ def require_clean_inputs():
         )
 
 
-def _deb_identity(deb):
+def _deb_identity(deb, architecture=None):
     fields = subprocess.run(
-        ["dpkg-deb", "-f", str(deb), "Package", "Version"],
+        ["dpkg-deb", "-f", str(deb), "Package", "Version", "Architecture"],
         capture_output=True,
         text=True,
         check=False,
@@ -128,6 +128,8 @@ def _deb_identity(deb):
         for line in contents.stdout.splitlines()
         if line.split()
     )
+    if architecture is not None and values.get("Architecture") != architecture:
+        raise ReceiptError("Unerwartete DEB-Architektur")
     return values.get("Package"), values.get("Version"), test_doc
 
 
@@ -139,13 +141,13 @@ def _sha256(deb):
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
-def _require_release_identity(deb, version):
+def _require_release_identity(deb, version, architecture="all"):
     # Final releases and public betas (1.1.22~beta1); never test suffixes.
     if not is_release_version(version):
         raise ReceiptError(f"Keine offizielle Release-Version: {version!r}")
-    if deb.name != f"{PACKAGE}_{version}_all.deb":
+    if deb.name != f"{PACKAGE}_{version}_{architecture}.deb":
         raise ReceiptError("Unexpected release DEB filename")
-    package, deb_version, test_doc = _deb_identity(deb)
+    package, deb_version, test_doc = _deb_identity(deb, architecture)
     if package != PACKAGE or deb_version != version:
         raise ReceiptError(
             f"DEB-Identitaet {package!r} {deb_version!r} ist kein Release {version}"
@@ -295,6 +297,7 @@ def main(argv=None):
     identity = commands.add_parser("identity")
     identity.add_argument("deb")
     identity.add_argument("--version", required=True)
+    identity.add_argument("--architecture", choices=("all", "amd64"), default="all")
     docs = commands.add_parser("docs")
     docs.add_argument("staged_deb")
     docs.add_argument("documents", nargs="+")
@@ -310,7 +313,7 @@ def main(argv=None):
             )
         elif options.command == "identity":
             deb = Path(options.deb)
-            _require_release_identity(deb, options.version)
+            _require_release_identity(deb, options.version, options.architecture)
             print(_sha256(deb))
         elif options.command == "docs":
             verify_docs(options.staged_deb, options.sha256, options.documents)

@@ -6,7 +6,7 @@
   <title>NetMonRoots | Download, Doku und Verifikation</title>
   <meta
     name="description"
-    content="NetMonRoots Suite 17 Beta, Secure Browser und Linux Command Reader für Linux herunterladen. Mit Produktvideos und Prüfsummen für alle drei Pakete."
+    content="NetMonRoots 1.1.22 Stable, Secure Browser und Linux Command Reader für Linux herunterladen. Mit Produktvideos und Prüfsummen für die Pakete."
   >
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="apple-touch-icon" href="./favicon.png">
@@ -15,7 +15,7 @@
   <link rel="alternate" hreflang="en" href="https://netmonroots.com/en/downloads.html">
   <link rel="alternate" hreflang="x-default" href="https://netmonroots.com/downloads.html">
   <meta property="og:title" content="NetMonRoots | Download, Doku und Verifikation">
-  <meta property="og:description" content="NetMonRoots Suite 17 Beta, Secure Browser und Linux Command Reader für Linux herunterladen. Mit Produktvideos und Prüfsummen für alle drei Pakete.">
+  <meta property="og:description" content="NetMonRoots 1.1.22 Stable, Secure Browser und Linux Command Reader für Linux herunterladen. Mit Produktvideos und Prüfsummen für die Pakete.">
   <meta property="og:url" content="https://netmonroots.com/downloads.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NetMon Roots">
@@ -24,7 +24,7 @@
   <meta property="og:image" content="https://netmonroots.com/favicon.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="NetMonRoots | Download, Doku und Verifikation">
-  <meta name="twitter:description" content="NetMonRoots Suite 17 Beta, Secure Browser und Linux Command Reader für Linux herunterladen. Mit Produktvideos und Prüfsummen für alle drei Pakete.">
+  <meta name="twitter:description" content="NetMonRoots 1.1.22 Stable, Secure Browser und Linux Command Reader für Linux herunterladen. Mit Produktvideos und Prüfsummen für die Pakete.">
   <meta name="twitter:image" content="https://netmonroots.com/favicon.png">
   <link rel="stylesheet" href="./styles.css">
   <link id="theme-style" rel="stylesheet" href="./theme-bright.css">
@@ -73,10 +73,10 @@
         <div class="product-list">
           <article class="download-card product-row">
             <div class="product-info">
-              <p class="download-label">Suite 17 · Beta</p>
+              <p class="download-label">1.1.22 · Stable</p>
               <h2>NetMonRoots</h2>
-              <p>Netzwerk überwachen, Firewall verwalten und Linux-Probleme untersuchen. Suite 17 enthält auch den Secure Browser und den Linux Command Reader.</p>
-              <a class="button button-primary" href="/download.php?id=netmonroots-suite17&amp;src=downloads-de&amp;lang=de" aria-label="NetMonRoots – .deb herunterladen">.deb herunterladen</a>
+              <p>Netzwerk überwachen, Firewall verwalten und Linux-Probleme untersuchen. Die Suite enthält auch den Secure Browser und den Linux Command Reader.</p>
+              <a class="button button-primary" href="/download.php?id=netmon-deb&amp;src=downloads-de&amp;lang=de" aria-label="NetMonRoots – .deb herunterladen">.deb herunterladen</a>
               <small>Linux · amd64 · 487 MB</small>
             </div>
             <figure class="product-film">
@@ -121,7 +121,7 @@
               </figure>
           </article>
         </div>
-        <p class="product-checksums"><a href="./packages/SHA256SUMS">SHA256-Prüfsummen für diese drei Downloads</a></p>
+        <p class="product-checksums"><a href="./packages/SHA256SUMS">SHA256-Prüfsummen für Secure Browser und Linux Command Reader</a></p>
         <div class="download-layout">
           <article class="download-card">
             <h3>Vor dem Download pruefen</h3>
@@ -131,8 +131,8 @@
             </div>
           </article>
           <article class="download-card">
-            <h3>NetMon 1.1.21 · Final Release</h3>
-            <p><a href="/download.php?id=netmon-deb&amp;src=downloads-de&amp;lang=de">Stabile Version herunterladen</a></p>
+            <h3>Stabiles Paket prüfen</h3>
+
             <p><a href="/download.php?id=sha256sums&amp;src=downloads-de-hash&amp;lang=de"><code>/dist/SHA256SUMS</code></a></p>
             <pre><code>sha256sum -c SHA256SUMS</code></pre>
           </article>
@@ -159,13 +159,13 @@
           </article>
           <article class="download-card featured">
             <p class="download-label">HTML</p>
-            <h3>NetMon Dokumentation 1.1.21</h3>
+            <h3>NetMon Dokumentation 1.1.22</h3>
             <p>Browserfassung fuer schnellen Zugriff.</p>
             <a class="button button-primary" href="/download.php?id=docs-html&amp;src=downloads-de-docs-html&amp;lang=de">HTML oeffnen</a>
           </article>
           <article class="download-card">
             <p class="download-label">PDF</p>
-            <h3>PDF-Handbuch 1.1.21</h3>
+            <h3>PDF-Handbuch 1.1.22</h3>
             <p>Offline-Version zum Speichern oder Weitergeben.</p>
             <a class="button button-secondary" href="/download.php?id=docs-pdf&amp;src=downloads-de-docs-pdf&amp;lang=de">PDF herunterladen</a>
           </article>
@@ -189,7 +189,7 @@
 
       <section class="section" id="verify">
         <div class="section-heading">
-          <p class="eyebrow">Verifikation · NetMon 1.1.21</p>
+          <p class="eyebrow">Verifikation · NetMon 1.1.22</p>
         </div>
         <div class="faq-grid">
           <article class="faq-card">
@@ -201,9 +201,9 @@
             <p>Prueft nur die Datei-Integritaet, nicht die Herkunft. Vor der Installation die Signaturpruefung unten verwenden.</p>
             <pre><code>mkdir -p /tmp/netmon-check
 cd /tmp/netmon-check
-wget https://netmonroots.com/dist/netmon_1.1.21_all.deb
+wget https://netmonroots.com/dist/netmon_1.1.22_amd64.deb
 wget https://netmonroots.com/dist/SHA256SUMS
-grep 'netmon_1.1.21_all.deb' SHA256SUMS | sha256sum -c</code></pre>
+grep 'netmon_1.1.22_amd64.deb' SHA256SUMS | sha256sum -c</code></pre>
           </article>
           <article class="faq-card">
             <h3>Signierte Releases</h3>
@@ -215,11 +215,11 @@ grep 'netmon_1.1.21_all.deb' SHA256SUMS | sha256sum -c</code></pre>
             <pre><code>NETMON_REPO=/absoluter/pfad/zum/vertrauten/dev-lab
 mkdir -p /tmp/netmon-check/docs
 cd /tmp/netmon-check
-wget https://netmonroots.com/dist/netmon_1.1.21_all.deb
+wget https://netmonroots.com/dist/netmon_1.1.22_amd64.deb
 wget https://netmonroots.com/dist/SHA256SUMS
 wget https://netmonroots.com/dist/SHA256SUMS.minisig
-wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.21.pdf -O docs/netmon_dokumentation_1.1.21.pdf
-wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.21.html -O docs/netmon_dokumentation_1.1.21.html
+wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.22.pdf -O docs/netmon_dokumentation_1.1.22.pdf
+wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.22.html -O docs/netmon_dokumentation_1.1.22.html
 wget https://netmonroots.com/verify/netmonroots.minisign.pub
 bash "$NETMON_REPO/scripts/verify_netmon_signature.sh" \
   netmonroots.minisign.pub \
@@ -232,8 +232,8 @@ sha256sum -c SHA256SUMS</code></pre>
 
       <section class="section">
         <div class="version-note">
-          <p><strong>Paket:</strong> <code>1.1.21</code></p>
-          <p><strong>Doku:</strong> <code>1.1.21</code></p>
+          <p><strong>Paket:</strong> <code>1.1.22</code></p>
+          <p><strong>Doku:</strong> <code>1.1.22</code></p>
           <p><strong>Status:</strong> Final Release. Vor der Installation bitte <a href="./aktuelles.html">Aktuelles</a> pruefen.</p>
           <p><strong>Signatur:</strong> Signed releases werden per Minisign unterstuetzt.</p>
         </div>

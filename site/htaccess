@@ -1,5 +1,8 @@
 RewriteEngine On
 
+# Withdraw superseded NetMon DEBs even if old files remain on the host.
+RewriteRule ^(?:site/)?(?:dist/netmon_1\.1\.21_all\.deb|packages/netmonroots-suite17-amd64\.deb)$ - [G,L,NC]
+
 # Statistik-Zugriffstoken nur serverseitig im Hosting setzen.
 # Keine echten Tokens im Repo speichern.
 # PHP-SAPI und Authorization-Weitergabe separat pruefen: docs/security/L-02.md.

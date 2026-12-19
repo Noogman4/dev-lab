@@ -62,6 +62,7 @@ RELEASE_INPUTS = (
     "scripts/netmon_release_source.py",
     "scripts/netmon_release_deb_receipt.py",
     "scripts/copy_netmon_release_input.py",
+    "scripts/promote_netmon_suite_deb.py",
     "scripts/verify_netmon_release_bundle.py",
     "scripts/check_release_consistency.py",
     "scripts/read_netmon_version.py",
