@@ -3858,12 +3858,22 @@ class NetMonRadioApp(tk.Tk):
         frame.grid(row=0, column=0, sticky="nsew")
         frame.columnconfigure(0, weight=1)
 
-        ttk.Label(
-            frame,
-            text=self.tr(
+        from netmon.core.projectm_frontend import bundled_presets_available
+
+        if bundled_presets_available():
+            intro = (
+                "Die MilkDrop-Starterauswahl ist enthalten. Eigene Presets und weitere ZIP-Pakete kannst du hier hinzufügen."
+                if self._language_code == "de"
+                else "The MilkDrop starter selection is included. Add your own presets or more ZIP packs here."
+            )
+        else:
+            intro = self.tr(
                 "radio_projectm_manager_intro",
                 "NetMon no longer ships preset bundles. Load external ZIP packs here or import your own presets.",
-            ),
+            )
+        ttk.Label(
+            frame,
+            text=intro,
             justify="left",
             wraplength=460,
         ).grid(row=0, column=0, sticky="w")

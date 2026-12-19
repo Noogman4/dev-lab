@@ -625,6 +625,17 @@ def build_projectm_install_command(probe=None):
 
 
 def get_projectm_sidecar_status(app=None):
+    from netmon.core.projectm_frontend import BUNDLED_PAYLOAD
+
+    if BUNDLED_PAYLOAD.is_dir():
+        return ProjectMSidecarStatus(
+            True,
+            True,
+            False,
+            "projectm_private",
+            "projectM und MilkDrop-Starterpaket sind enthalten.",
+            backend_label="NetMon Radio",
+        )
     binary_command = []
     for command in PROJECTM_COMMAND_CANDIDATES:
         resolved = shutil.which(command)

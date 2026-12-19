@@ -118,6 +118,8 @@ def _runtime(dri):
 
 
 def _command(directory, plan, device, resolution):
+    from netmon.core.projectm_frontend import bundled_preset_mounts
+
     profile = profiles.resolve(resolution)
     if inspect_device(device.path) != device:
         raise sandbox.RadioSandboxError("GPU-Geräteidentität hat sich geändert.")
@@ -143,6 +145,7 @@ def _command(directory, plan, device, resolution):
         ("fonts.conf", "/etc/fonts/fonts.conf"),
     ):
         extra += ["--ro-bind", str(directory / name), target]
+    extra += bundled_preset_mounts(directory)
     drm = str(Path(device.sysfs) / "drm" / Path(device.path).name)
     extra += [
         "--dev-bind",

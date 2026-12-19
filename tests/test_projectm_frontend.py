@@ -487,3 +487,42 @@ def test_all_four_projectm_capsules_start_via_limited():
         assert selector in source and "sandbox._limited(" in source
         assert "env=sandbox._quota_env()" in source
         assert "env=sandbox._ENV" not in source
+
+
+def test_packaged_radio_presets_coexist_with_personal_presets(tmp_path, monkeypatch):
+    bundle = tmp_path / "package"
+    (bundle / "presets").mkdir(parents=True)
+    (bundle / "textures").mkdir()
+    (bundle / "presets" / "same.milk").write_bytes(b"bundled")
+    (bundle / "textures" / "a.png").write_bytes(b"texture")
+    monkeypatch.setattr(frontend, "BUNDLED_PRESETS", bundle)
+
+    personal = tmp_path / "personal"
+    (personal / "presets").mkdir(parents=True)
+    (personal / "presets" / "same.milk").write_bytes(b"personal")
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    choices = []
+    summary = frontend.snapshot_presets(
+        personal,
+        stage / "presets",
+        playlist=stage / "playlist",
+        choices=choices,
+    )
+    assert summary["presets"] == 2
+    assert {label for label, _ in choices} == {
+        "presets/same.milk",
+        "NetMonRoots MilkDrop / presets/same.milk",
+    }
+    assert {path.read_bytes() for path in (stage / "playlist").iterdir()} == {
+        b"personal",
+        b"bundled",
+    }
+    assert frontend.bundled_preset_mounts(stage)[-1] == "/app/share/projectM/textures"
+    (personal / "presets" / "same.milk").unlink()
+    first_launch = tmp_path / "new"
+    first_launch.mkdir()
+    summary = frontend.snapshot_presets(
+        first_launch / "absent", first_launch / "presets"
+    )
+    assert summary["presets"] == 1

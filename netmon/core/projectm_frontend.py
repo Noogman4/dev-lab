@@ -34,6 +34,28 @@ from netmon.core.projectm_import_plan import MAX_OUTPUT_DIRECTORIES, MAX_OUTPUT_
 PAYLOAD = Path("/var/lib/flatpak/app/net.sourceforge.projectM/current/active/files")
 UPSTREAM_COMMIT = "521eff97a5b9603ef9db58fcef4e8f1c87fae2b6"
 WORKER = Path(__file__).with_name("projectm_frontend_worker.py")
+RADIO_ASSETS = Path(__file__).resolve().parents[2] / "radio-assets"
+BUNDLED_PRESETS = RADIO_ASSETS / "milkdrop"
+BUNDLED_PAYLOAD = RADIO_ASSETS / "projectm"
+
+
+def bundled_presets_available():
+    return (BUNDLED_PRESETS / "presets").is_dir()
+
+
+def bundled_preset_mounts(directory):
+    """Expose the bundled presets and textures from the private snapshot."""
+    bundle = directory / "bundled-presets"
+    if not bundle.is_dir():
+        return []
+    return [
+        "--ro-bind",
+        str(bundle),
+        "/media/bundled-presets",
+        "--ro-bind",
+        str(bundle / "textures"),
+        "/app/share/projectM/textures",
+    ]
 
 
 def snapshot_presets(source, destination, *, playlist=None, choices=None):
@@ -42,7 +64,7 @@ def snapshot_presets(source, destination, *, playlist=None, choices=None):
     counts = {"objects": 0, "directories": 0, "files": 0, "presets": 0}
     allowed = projectm_zip.PRESET_EXTENSIONS | projectm_zip.ASSET_EXTENSIONS
 
-    def walk(descriptor, target, depth):
+    def walk(descriptor, target, depth, label_root, label_prefix=""):
         if depth > 32:
             raise ValueError("Preset staging depth exceeded.")
         with os.scandir(descriptor) as entries:
@@ -66,7 +88,7 @@ def snapshot_presets(source, destination, *, playlist=None, choices=None):
                     )
                     try:
                         path.mkdir(mode=0o700)
-                        walk(child, path, depth + 1)
+                        walk(child, path, depth + 1, label_root, label_prefix)
                     finally:
                         os.close(child)
                 elif stat.S_ISLNK(info.st_mode):
@@ -100,40 +122,72 @@ def snapshot_presets(source, destination, *, playlist=None, choices=None):
                         counts["objects"] += 1
                         if counts["objects"] > MAX_OUTPUT_OBJECTS:
                             raise ValueError("Preset staging object budget exceeded.")
+                        label = label_prefix + str(path.relative_to(label_root))
                         prefix = hashlib.sha256(
-                            os.fsencode(path.relative_to(destination))
+                            (b"\0" if label_prefix else b"") + os.fsencode(label)
                         ).hexdigest()
                         name = prefix + path.suffix.lower()
                         (playlist / name).symlink_to(os.path.relpath(path, playlist))
                         if choices is not None:
-                            choices.append((str(path.relative_to(destination)), name))
+                            choices.append((label, name))
 
-    descriptor = os.open(
-        source, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
-    )
+    def open_source(path):
+        return os.open(
+            path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+        )
+
+    bundled = bundled_presets_available()
+    try:
+        descriptor = open_source(source)
+    except FileNotFoundError:
+        if not bundled:
+            raise
+        descriptor = None
     try:
         destination.mkdir(mode=0o700)
         if playlist is not None:
             playlist.mkdir(mode=0o700)
             counts["objects"] += 1
             counts["directories"] += 1
-        walk(descriptor, destination, 0)
+        if descriptor is not None:
+            walk(descriptor, destination, 0, destination)
+        if bundled:
+            named = destination.parent / "bundled-presets"
+            counts["directories"] += 1
+            counts["objects"] += 1
+            if (
+                counts["directories"] > MAX_OUTPUT_DIRECTORIES
+                or counts["objects"] > MAX_OUTPUT_OBJECTS
+            ):
+                raise ValueError("Preset staging directory budget exceeded.")
+            named.mkdir(mode=0o700)
+            bundled_fd = open_source(BUNDLED_PRESETS)
+            try:
+                walk(bundled_fd, named, 0, named, "NetMonRoots MilkDrop / ")
+            finally:
+                os.close(bundled_fd)
         if not counts["presets"]:
             raise ValueError("No regular projectM presets selected.")
         return {**counts, "bytes": budget.used}
     finally:
-        os.close(descriptor)
+        if descriptor is not None:
+            os.close(descriptor)
 
 
 def _payload():
-    root = PAYLOAD.resolve(strict=True)
-    base = Path("/var/lib/flatpak/app/net.sourceforge.projectM/x86_64/stable")
-    if (
-        root.parent.parent != base
-        or root.name != "files"
-        or not re.fullmatch(r"[0-9a-f]{64}", root.parent.name)
-    ):
-        raise sandbox.RadioSandboxError("Nicht unterstützter projectM-Paketpfad.")
+    if BUNDLED_PAYLOAD.is_dir():
+        root = BUNDLED_PAYLOAD.resolve(strict=True)
+        if root != BUNDLED_PAYLOAD:
+            raise sandbox.RadioSandboxError("Ungültiger projectM-Paketpfad.")
+    else:
+        root = PAYLOAD.resolve(strict=True)
+        base = Path("/var/lib/flatpak/app/net.sourceforge.projectM/x86_64/stable")
+        if (
+            root.parent.parent != base
+            or root.name != "files"
+            or not re.fullmatch(r"[0-9a-f]{64}", root.parent.name)
+        ):
+            raise sandbox.RadioSandboxError("Nicht unterstützter projectM-Paketpfad.")
     manifest = root / "manifest.json"
     with manifest.open("rb") as handle:
         data = handle.read(65537)
@@ -326,6 +380,7 @@ def _command(
     ]
     for source, target in payload:
         extra += ["--ro-bind", str(source), target]
+    extra += bundled_preset_mounts(directory)
     extra += ["--ro-bind", str(directory / "config.inp"), "/media/config.inp"]
     extra += ["--ro-bind", str(directory / "fonts.conf"), "/etc/fonts/fonts.conf"]
     environment = {

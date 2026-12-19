@@ -1,0 +1,19 @@
+NetMon Radio for amd64
+
+Start from the application menu or with netmon-radio. The package uses the
+existing NetMon Radio documents folder and keeps the application files
+separate from the NetMonRoots suite. Start a stream or a local track before
+opening Visualisierung in the radio window.
+
+The MilkDrop selection is provided as package data. projectM reads a
+private copy when the visualiser starts. Custom presets can still be added
+through the preset manager.
+
+The projectM library and fonts are taken from the Flatpak build of projectM,
+upstream revision 521eff97a5b9603ef9db58fcef4e8f1c87fae2b6.
+The original manifest and projectM license are under
+/usr/lib/netmon-radio/radio-assets/projectm/. The manifest records the
+corresponding upstream source.
+
+The included presets and textures are a local test selection. Review their
+individual redistribution terms before publishing this package.
