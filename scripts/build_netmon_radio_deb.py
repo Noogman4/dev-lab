@@ -26,7 +26,7 @@ from netmon.core.projectm_import_plan import ImportPlan  # noqa: E402
 from netmon.core.projectm_zip import ASSET_EXTENSIONS, PRESET_EXTENSIONS  # noqa: E402
 from netmon.core.projectm_native import LIBRARY_SHA256  # noqa: E402
 
-VERSION = "1.1.22+radio1"
+VERSION = "1.1.22+radio2"
 NAME = "netmon-radio"
 SUITE = (
     "dist/netmon_1.1.22_amd64.deb",
@@ -63,8 +63,13 @@ PROJECTM_FILES = (
 UPDATES = (
     "netmon/core/projectm_frontend.py",
     "netmon/core/projectm_gpu.py",
+    "netmon/core/radio_recording_catalog.py",
+    "netmon/features/radio_controller.py",
+    "netmon/lang/de.json",
+    "netmon/lang/en.json",
     "netmon/netmon_projectm_sidecar.py",
     "netmon/netmon_radio_app.py",
+    "netmon/ui/radio_recording_search.py",
 )
 WORKERS = (
     "core.projectm_frontend_worker",
@@ -230,8 +235,6 @@ def stage_inputs(work, stage, projectm):
         "netmon/config/radio_stations.json",
         "netmon/config/radio_favorites.json",
         "netmon/config/radio_settings.json",
-        "netmon/lang/de.json",
-        "netmon/lang/en.json",
         "tools/netmon-radio.png",
     ):
         copy(source / relative, runtime / relative)
@@ -247,6 +250,8 @@ def stage_inputs(work, stage, projectm):
     stage_presets(asset_root / "milkdrop")
     write(stage / "usr/bin/netmon-radio", LAUNCHER, mode=0o755)
     write(stage / "usr/share/applications/netmon-radio-standalone.desktop", DESKTOP)
+    metainfo = "com.netmonroots.Radio.metainfo.xml"
+    copy(ROOT / "packaging/radio" / metainfo, stage / "usr/share/metainfo" / metainfo)
     copy(
         source / "tools/netmon-radio.png",
         stage / "usr/share/pixmaps/netmon-radio-standalone.png",

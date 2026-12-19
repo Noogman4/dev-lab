@@ -32,6 +32,7 @@ from netmon.core.privilege_launcher import (
 from netmon.ui import projectm_pixel_window, radio_random as radio_random_ui
 from netmon.ui.radio_manage import StationManagePopup
 from netmon.ui.radio_filters import StationFilterWindow, filter_summary
+from netmon.ui.radio_recording_search import RecordingSearch
 from netmon.ui.radio_favorites import (
     RadioFavoriteTiles,
     fit_name,
@@ -4455,7 +4456,7 @@ class NetMonRadioApp(tk.Tk):
         folder_pane = ttk.Frame(folder_frame)
         folder_pane.grid(row=0, column=0, sticky="nsew")
         folder_pane.columnconfigure(0, weight=1)
-        folder_pane.rowconfigure(2, weight=1)
+        folder_pane.rowconfigure(3, weight=1)
         self.radio_folder_page = folder_frame
         self.radio_main_views = {
             "radio": station_frame,
@@ -4563,8 +4564,16 @@ class NetMonRadioApp(tk.Tk):
             textvariable=self.radio_recordings_status_var,
             justify="right",
         ).grid(row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        self.radio_recording_search = RecordingSearch(
+            folder_pane,
+            self.tr,
+            radio_controller.RADIO_AUDIO_EXTENSIONS,
+            self._refresh_radio_recording_search,
+        )
+        self.radio_recording_search.grid(row=2, column=0, sticky="ew", pady=(6, 0))
+        self.radio_recording_search.grid_remove()
         recordings_browser = ttk.Frame(folder_pane)
-        recordings_browser.grid(row=2, column=0, sticky="nsew", pady=(6, 0))
+        recordings_browser.grid(row=3, column=0, sticky="nsew", pady=(6, 0))
         recordings_browser.columnconfigure(0, weight=1)
         recordings_browser.rowconfigure(0, weight=1)
         self.radio_recordings_listbox = tk.Listbox(
@@ -4594,6 +4603,10 @@ class NetMonRadioApp(tk.Tk):
         )
         self.radio_recordings_listbox.bind(
             "<Double-Button-1>",
+            self.open_selected_radio_folder_browser_entry,
+        )
+        self.radio_recordings_listbox.bind(
+            "<Return>",
             self.open_selected_radio_folder_browser_entry,
         )
         self.radio_recordings_listbox.bind(
@@ -6489,11 +6502,25 @@ class NetMonRadioApp(tk.Tk):
             self.radio_folder_source_buttons.grid_remove()
             self.radio_multi_recording_button.grid()
             self.radio_folder_browser_header.grid_configure(pady=0)
+            self.radio_recording_search.grid()
+            if (
+                self.radio_main_view != view
+                and self.radio_recording_search.worker is None
+            ):
+                self.radio_recording_search.refresh()
         else:
             self.radio_folder_source_buttons.grid()
             self.radio_multi_recording_button.grid_remove()
             self.radio_folder_browser_header.grid_configure(pady=(10, 0))
+            self.radio_recording_search.grid_remove()
         self._set_radio_main_view(view)
+
+    def _refresh_radio_recording_search(self, reload_folder):
+        if self.radio_folder_browser_mode == "recordings":
+            if reload_folder:
+                radio_controller._reload_radio_folder_browser(self)
+            else:
+                radio_controller.refresh_radio_recordings_browser_ui(self)
 
     def _select_radio_favorite_tile(self, station_id):
         self.radio_context_station_id = ""

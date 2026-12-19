@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.netmonroots.Radio</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>NetMon Radio</name>
+  <pkgname>netmon-radio</pkgname>
+  <summary>Listen to internet radio and manage recordings</summary>
+  <summary xml:lang="de">Internetradio hören und Aufnahmen verwalten</summary>
+  <description>
+    <p>Listen to internet radio, save favourite stations and record broadcasts. Search your recordings and play local audio files.</p>
+    <p xml:lang="de">Höre Internetradio, speichere Lieblingssender und nimm Sendungen auf. Durchsuche deine Aufnahmen und spiele lokale Audiodateien ab.</p>
+    <p>MilkDrop visualisations are included and can accompany radio and local audio playback.</p>
+    <p xml:lang="de">Die mitgelieferten MilkDrop-Visualisierungen begleiten Radio und lokale Musik.</p>
+  </description>
+  <developer id="com.netmonroots">
+    <name>NetMon Roots</name>
+  </developer>
+  <launchable type="desktop-id">netmon-radio-standalone.desktop</launchable>
+  <provides>
+    <binary>netmon-radio</binary>
+  </provides>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Player</category>
+  </categories>
+  <url type="homepage">https://netmonroots.com/</url>
+</component>

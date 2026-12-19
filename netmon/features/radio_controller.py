@@ -2209,10 +2209,13 @@ def _current_folder_browser_entries(app):
         return list(getattr(app, "radio_playlist_files_entries", []) or [])
     if mode == "system":
         return list(getattr(app, "radio_system_folder_entries", []) or [])
+    search = getattr(app, "radio_recording_search", None)
+    if search is not None and search.rows is not None:
+        return list(search.rows)
     return list(getattr(app, "radio_recordings_entries", []) or [])
 
 
-def _reload_radio_folder_browser(app, *, announce_text=""):
+def _reload_radio_folder_browser(app, *, announce_text="", catalog_changed=False):
     mode = str(getattr(app, "radio_folder_browser_mode", "recordings") or "recordings")
     target_dir = _current_radio_folder_browser_path(app)
     if not target_dir:
@@ -2220,6 +2223,13 @@ def _reload_radio_folder_browser(app, *, announce_text=""):
     entries = _folder_browser_entries_for_path(app, mode, target_dir)
     _set_current_radio_folder_browser_path(app, target_dir)
     _set_folder_browser_entries(app, mode, entries)
+    search = getattr(app, "radio_recording_search", None)
+    if mode == "recordings" and search is not None:
+        root = os.path.abspath(_radio_recordings_dir(app))
+        if search.root != root:
+            search.set_root(root)
+        elif catalog_changed:
+            search.refresh()
     refresh_radio_recordings_browser_ui(app)
     if announce_text:
         _recording_status_text(app, announce_text)
@@ -2231,7 +2241,19 @@ def _selected_radio_folder_browser_path(app):
     idx = _selected_radio_folder_browser_index(app)
     if idx is None or idx < 0 or idx >= len(entries):
         return ""
-    return str(entries[idx] or "").strip()
+    path = str(entries[idx] or "").strip()
+    search = getattr(app, "radio_recording_search", None)
+    if (
+        getattr(app, "radio_folder_browser_mode", "recordings") == "recordings"
+        and search is not None
+        and search.rows is not None
+        and (
+            os.path.islink(path)
+            or not _radio_folder_browser_path_within_root(path, search.root)
+        )
+    ):
+        return ""
+    return path
 
 
 def _radio_folder_browser_index_from_event(app, event):
@@ -2266,20 +2288,29 @@ def _select_radio_folder_browser_index(app, idx):
 
 def refresh_radio_recordings_browser_ui(app):
     mode = str(getattr(app, "radio_folder_browser_mode", "recordings") or "recordings")
+    entries = _current_folder_browser_entries(app)
+    labels = None
     if mode == "playlists":
-        entries = list(getattr(app, "radio_playlist_files_entries", []) or [])
         title = "Playlistordner"
         status_text = _playlist_folder_status_text(app)
     elif mode == "system":
-        entries = list(getattr(app, "radio_system_folder_entries", []) or [])
         folder_path = str(getattr(app, "radio_system_folder_path", "") or "").strip()
         folder_name = os.path.basename(folder_path) or folder_path or "-"
         title = f"System - {folder_name}"
         status_text = _system_folder_status_text(app)
     else:
-        entries = list(getattr(app, "radio_recordings_entries", []) or [])
         title = "Aufnahmeordner"
         status_text = _recordings_status_text(app)
+        search = getattr(app, "radio_recording_search", None)
+        if search is not None and search.status:
+            labels = search.rows
+            status_text = (
+                search.status
+                if labels is not None
+                else f"{status_text} · {search.status}"
+            )
+    app.radio_folder_browser_context_index = -1
+    cancel_radio_folder_browser_drag(app)
     for target in _radio_targets(app):
         listbox = getattr(target, "radio_recordings_listbox", None)
         status_var = getattr(target, "radio_recordings_status_var", None)
@@ -2360,7 +2391,14 @@ def refresh_radio_recordings_browser_ui(app):
             try:
                 listbox.delete(0, "end")
                 for path in entries:
-                    listbox.insert("end", _playlist_label_for_path(path))
+                    listbox.insert(
+                        "end",
+                        (
+                            labels[path]
+                            if labels is not None
+                            else _playlist_label_for_path(path)
+                        ),
+                    )
             except Exception:
                 pass
 
@@ -2529,6 +2567,7 @@ def finish_radio_folder_browser_drag(app, event):
         app.radio_last_record_path = destination_path
     _reload_radio_folder_browser(
         app,
+        catalog_changed=True,
         announce_text=(
             f"Verschoben: {os.path.basename(source_path)} -> "
             f"{os.path.basename(target_path) or target_path}"
@@ -2926,13 +2965,11 @@ def _selected_radio_recording_index(app):
 
 
 def play_selected_radio_recording_file(app, _event=None):
-    entries = list(getattr(app, "radio_recordings_entries", []) or [])
-    idx = _selected_radio_recording_index(app)
-    if idx is None or idx < 0 or idx >= len(entries):
+    path = _selected_radio_folder_browser_path(app)
+    if not path:
         _recording_status_text(app, "Keine Aufnahme-Datei ausgewählt.")
         return False
-    path = str(entries[idx] or "").strip()
-    if not path or not os.path.isfile(path):
+    if not os.path.isfile(path):
         _recording_status_text(app, "Aufnahme-Datei nicht gefunden.")
         return False
     app.radio_playback_mode = "recording"
@@ -3013,15 +3050,7 @@ def show_radio_folder_browser_context_menu(app, event):
         idx = int(listbox.nearest(event.y))
     except Exception:
         idx = -1
-    entries = (
-        list(getattr(app, "radio_recordings_entries", []) or [])
-        if mode == "recordings"
-        else (
-            list(getattr(app, "radio_playlist_files_entries", []) or [])
-            if mode == "playlists"
-            else list(getattr(app, "radio_system_folder_entries", []) or [])
-        )
-    )
+    entries = _current_folder_browser_entries(app)
     if idx >= 0 and idx < len(entries):
         try:
             listbox.selection_clear(0, "end")
@@ -3119,14 +3148,9 @@ def add_selected_radio_folder_browser_entry_to_playlist(app):
             app, "Nur Aufnahmen können zur Playlist hinzugefügt werden."
         )
         return False
-    entries = (
-        list(getattr(app, "radio_recordings_entries", []) or [])
-        if mode == "recordings"
-        else list(getattr(app, "radio_system_folder_entries", []) or [])
-    )
-    idx = _selected_radio_folder_browser_index(app)
+    path = _selected_radio_folder_browser_path(app)
     app.radio_folder_browser_context_index = -1
-    if idx < 0 or idx >= len(entries):
+    if not path:
         _recording_status_text(
             app,
             (
@@ -3136,8 +3160,7 @@ def add_selected_radio_folder_browser_entry_to_playlist(app):
             ),
         )
         return False
-    path = str(entries[idx] or "").strip()
-    if not path or not os.path.isfile(path):
+    if not os.path.isfile(path):
         _recording_status_text(
             app,
             (
@@ -3223,7 +3246,9 @@ def delete_selected_radio_folder_browser_entry(app):
         except Exception:
             _recording_status_text(app, "Ordner konnte nicht gelöscht werden.")
             return False
-        _reload_radio_folder_browser(app, announce_text=f"Ordner gelöscht: {name}")
+        _reload_radio_folder_browser(
+            app, announce_text=f"Ordner gelöscht: {name}", catalog_changed=True
+        )
         return True
     if not messagebox.askyesno(
         "Aufnahme löschen",
@@ -3239,7 +3264,9 @@ def delete_selected_radio_folder_browser_entry(app):
     last_record_path = str(getattr(app, "radio_last_record_path", "") or "").strip()
     if last_record_path == path:
         app.radio_last_record_path = ""
-    _reload_radio_folder_browser(app, announce_text=f"Aufnahme gelöscht: {name}")
+    _reload_radio_folder_browser(
+        app, announce_text=f"Aufnahme gelöscht: {name}", catalog_changed=True
+    )
     refresh_radio_recording_ui(app)
     return True
 
@@ -3281,6 +3308,7 @@ def rename_selected_radio_folder_browser_entry(app):
         app.radio_last_record_path = target_path
     _reload_radio_folder_browser(
         app,
+        catalog_changed=True,
         announce_text=f"Umbenannt: {current_name} -> {new_name}",
     )
     refresh_radio_recording_ui(app)
@@ -3729,6 +3757,8 @@ def start_radio_recording(app):
                     return
                 if getattr(app, "radio_record_start_token", None) == generation:
                     refresh_radio_recording_ui(app)
+                    if getattr(app, "radio_main_view", "") == "recordings":
+                        _reload_radio_folder_browser(app, catalog_changed=True)
 
             _schedule_ui(app, refresh_completed_start)
 

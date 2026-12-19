@@ -12,7 +12,7 @@ from netmon import netmon_radio_app, netmon_radio_core
 ASSETS = Path(__file__).resolve().with_name("radio-assets")
 
 
-def show_splash(duration_ms=2300):
+def show_splash(duration_ms=6000):
     root = None
     try:
         with Image.open(ASSETS / "netmonroots-startup.gif") as image:

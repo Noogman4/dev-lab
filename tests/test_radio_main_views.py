@@ -1,5 +1,8 @@
 """Actual radio pages with private fixtures and no playback or network actions."""
 
+import json
+import os
+import time
 import tkinter as tk
 from tkinter import ttk
 from types import SimpleNamespace
@@ -163,6 +166,71 @@ def test_cancel_media_folder_selection_preserves_current_view(radio_pages, monke
     assert app.radio_main_views["playlist"].winfo_ismapped()
     assert "selected" in app.radio_main_view_buttons["playlist"].state()
     assert actions == []
+
+
+def test_recording_catalog_filters_nested_titles_and_plays_the_result(radio_pages):
+    app, actions, _, recordings = radio_pages
+    folder = recordings / "Sender"
+    folder.mkdir()
+    stream = folder / "session.mp3"
+    stream.write_bytes(b"fixture")
+    sidecar = stream.with_suffix(".json")
+    sidecar.write_text(
+        json.dumps(
+            {
+                "audio_file": stream.name,
+                "station_name": "Studio Live",
+                "titles": [{"title": "Programme"}, {"title": "Björk – Jóga"}],
+            }
+        )
+    )
+    old_mtime = time.time() - 90 * 86400
+    os.utime(recordings / "recording.mp3", (old_mtime, old_mtime))
+    app.show_radio_main_view("recordings")
+    search = app.radio_recording_search
+
+    def wait_for_catalog():
+        deadline = time.monotonic() + 3
+        while search.worker is not None and time.monotonic() < deadline:
+            app.update()
+            time.sleep(0.01)
+        assert search.worker is None
+
+    wait_for_catalog()
+    assert search.winfo_ismapped()
+    assert len(search.records) == 2
+    assert app.radio_recordings_listbox.size() == 2
+    search.query.set("bjork joga")
+    search.source.current(1)
+    search.period.current(1)
+    search.apply()
+    assert list(search.rows) == [str(stream)]
+    assert "Björk – Jóga" in app.radio_recordings_listbox.get(0)
+    app.radio_recordings_listbox.selection_set(0)
+    app.open_selected_radio_folder_browser_entry()
+    assert actions == ["file"]
+    assert app.radio_local_media_path == str(stream)
+    search.query.set("recording")
+    search.source.current(0)
+    search.apply()
+    assert search.rows == {}
+    search.period.current(0)
+    search.apply()
+    assert list(search.rows) == [str(recordings / "recording.mp3")]
+
+    added = folder / "neuer-titel.ogg"
+    added.write_bytes(b"fixture")
+    search.query.set("neuer titel")
+    search.refresh()
+    wait_for_catalog()
+    assert list(search.rows) == [str(added)]
+    search.reset()
+    assert app.radio_recordings_listbox.size() == 2
+    app.show_radio_main_view("media")
+    app.update()
+    assert not search.winfo_ismapped()
+    assert sidecar.is_file()
+    assert stream.read_bytes() == b"fixture"
 
 
 def test_subfolders_and_back_navigation_remember_the_matching_main_view(radio_pages):
