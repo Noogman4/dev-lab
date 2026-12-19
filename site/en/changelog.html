@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NetMonRoots | Changelog through version 1.1.21</title>
+  <title>NetMonRoots | Changelog – Suite 17 Beta</title>
   <meta
     name="description"
-    content="Highlights and release changes in NetMon through the current local version 1.1.21."
+    content="What changed in Suite 17 Beta for Chad, drives, tours and backups. Includes downloads, product videos and the history of stable releases through 1.1.21."
   >
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../favicon.png">
@@ -14,8 +14,8 @@
   <link rel="alternate" hreflang="de" href="https://netmonroots.com/changelog.html">
   <link rel="alternate" hreflang="en" href="https://netmonroots.com/en/changelog.html">
   <link rel="alternate" hreflang="x-default" href="https://netmonroots.com/changelog.html">
-  <meta property="og:title" content="NetMonRoots | Changelog through version 1.1.21">
-  <meta property="og:description" content="Highlights and release changes in NetMon through the current local version 1.1.21.">
+  <meta property="og:title" content="NetMonRoots | Changelog – Suite 17 Beta">
+  <meta property="og:description" content="What changed in Suite 17 Beta for Chad, drives, tours and backups. Includes downloads, product videos and the history of stable releases through 1.1.21.">
   <meta property="og:url" content="https://netmonroots.com/en/changelog.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NetMon Roots">
@@ -23,13 +23,13 @@
   <meta property="og:locale:alternate" content="de_DE">
   <meta property="og:image" content="https://netmonroots.com/favicon.png">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="NetMonRoots | Changelog through version 1.1.21">
-  <meta name="twitter:description" content="Highlights and release changes in NetMon through the current local version 1.1.21.">
+  <meta name="twitter:title" content="NetMonRoots | Changelog – Suite 17 Beta">
+  <meta name="twitter:description" content="What changed in Suite 17 Beta for Chad, drives, tours and backups. Includes downloads, product videos and the history of stable releases through 1.1.21.">
   <meta name="twitter:image" content="https://netmonroots.com/favicon.png">
   <link rel="stylesheet" href="../styles.css">
   <link id="theme-style" rel="stylesheet" href="../theme-bright.css">
 </head>
-<body class="downloads-page updates-page">
+<body class="downloads-page updates-page changelog-page">
   <div class="page-shell docs-page downloads-page-shell">
     <header class="topbar">
       <a class="brand" href="./index.html" aria-label="NetMon home page">
@@ -49,7 +49,7 @@
         <a href="./index.html">Home</a>
         <a href="./downloads.html">Download</a>
         <a href="./updates.html">Updates</a>
-        <a href="./changelog.html">Changelog</a>
+        <a href="./changelog.html" aria-current="page">Changelog</a>
         <a href="./tour.html">Tour</a>
         <a href="./docs.html">Docs</a>
         <a href="./security-audit.html">Audit</a>
@@ -68,65 +68,83 @@
     <main>
       <section class="section">
         <div class="section-heading">
-          <p class="eyebrow">Release overview</p>
+          <h1>Changelog</h1>
         </div>
         <div class="download-layout">
           <article class="download-card featured">
-            <p class="download-label">Baseline</p>
-            <h3>This page summarizes the highlights through NetMon 1.1.21.</h3>
-            <p>This page lists the most important changes and additions up to the current local state, grouped by release.</p>
+            <p class="download-label"><time datetime="2026-12-19">19 December 2026</time> · Beta</p>
+            <h2>NetMonRoots Suite 17</h2>
+            <p>The Linux suite includes NetMonRoots, Secure Browser and Linux Command Reader. The browser and reader are also available as separate Debian packages.</p>
+            <p>The seven-minute product video presents the main window and all twelve main tabs.</p>
+            <p>Debian package <code>1.1.22~beta4+projectm1+suite17</code> · amd64</p>
             <div class="inline-actions">
-              <a class="button button-primary" href="./downloads.html">Go to download page</a>
-              <a class="button button-secondary" href="./updates.html">Open updates page</a>
+              <a class="button button-primary" href="./downloads.html#package">Downloads and product videos</a>
             </div>
           </article>
           <article class="download-card">
-            <p class="download-label">Focus</p>
-            <h3>Focus on a more maintainable interface structure.</h3>
-            <p>Version 1.1.21 moves large tab builders into their respective feature modules. This makes NetMon easier to maintain and extend without changing familiar workflows.</p>
+            <p class="download-label">Latest stable release</p>
+            <h2>NetMon 1.1.21</h2>
+            <p>Version 1.1.21 was released on 19 September 2026. Its release notes and earlier versions are listed below.</p>
+            <div class="inline-actions">
+              <a class="button button-secondary" href="#v1-1-21">Version 1.1.21 release notes</a>
+            </div>
           </article>
         </div>
       </section>
 
       <section class="section">
         <div class="section-heading">
-          <p class="eyebrow">Highlights since 1.1.15</p>
+          <h2>What’s new in the suite</h2>
         </div>
         <div class="faq-grid">
           <article class="faq-card">
-            <h3>Secure Browser expanded</h3>
-            <p>New German and English tours, XDG-compliant storage under <code>Documents/NetMon/Secure Browser</code>, more robust icon handling, and cleaned-up legacy paths.</p>
+            <h3>Log selections in Chad</h3>
+            <p>Send selected text from the NetMon log to the Chad tab. Review the selection there and decide whether to send it for online analysis.</p>
           </article>
           <article class="faq-card">
-            <h3>More slots and stronger VPN switching</h3>
-            <p>Link slots were expanded from 15 to 20 and VPN slots from 5 to 10. VPN profile switching and related mappings became more robust, including automatic refresh of public IP and exit country.</p>
+            <h3>NetMon Help in chat</h3>
+            <p>When <strong>NetMon Help</strong> is enabled, Chad uses relevant passages from the user guide. The guide covers the tabs and includes menu paths and a keyword index.</p>
           </article>
           <article class="faq-card">
-            <h3>Security area restructured</h3>
-            <p>Security subtabs were renamed more compactly, PATH Guard moved into its own tab, and both German and English output were cleaned up across several security areas.</p>
+            <h3>Open drives from the desktop</h3>
+            <p>Click the name of an HDD slot to open its mounted drive in the file manager. <strong>Info</strong> takes you to the drive overview under <strong>System → HDD</strong>.</p>
           </article>
           <article class="faq-card">
-            <h3>Packaging and release hygiene</h3>
-            <p>The Debian package layout was aligned with standard paths and extended with manual pages, checksums, copyright metadata, and related packaging improvements.</p>
+            <h3>Guided tours</h3>
+            <p>Open <strong>Setup → Tour</strong> to start the Path tour directly. The Log, Setup and Lynis tours now take you to the relevant subtabs.</p>
           </article>
           <article class="faq-card">
-            <h3>RKHunter deepened</h3>
-            <p>Warnings are now classified, scans are backed by <code>dpkg -V</code>, and manual reference updates are gated much more strictly.</p>
+            <h3>Backup and restore</h3>
+            <p>Open <strong>Setup → Backup</strong> to manage your NetMon backups. You can select individual data folders and review which files have changed before restoring them.</p>
           </article>
           <article class="faq-card">
-            <h3>ClamAV and D-Scan improved</h3>
-            <p>D-Scan gained direct path copying, while ClamAV received a fixed runtime display, lighter quick scans, and configurable quick-scan paths.</p>
-          </article>
-          <article class="faq-card">
-            <h3>Linux help with PDF library</h3>
-            <p>Entries can be copied as regular prompts or PDF prompts. Externally generated PDFs can be imported, opened, and deleted again from the lower library context menu.</p>
+            <h3>Radio and music visualisation</h3>
+            <p>The radio supports station favourites and recording. With projectM, you can also display music visualisations in full screen.</p>
           </article>
         </div>
       </section>
 
       <section class="section">
         <div class="section-heading">
-          <p class="eyebrow">Version 1.1.21</p>
+          <h2>Earlier beta builds</h2>
+        </div>
+        <div class="faq-grid">
+          <article class="faq-card">
+            <h3>1.1.22 Beta 4</h3>
+            <p><time datetime="2026-11-22">22 November 2026</time></p>
+            <p>The test build added a private Weston compositor for the protected browser on X11. The IPv6 indicator shows connection status, and the status panel and firewall overview share the same UFW logging level.</p>
+          </article>
+          <article class="faq-card">
+            <h3>1.1.22 Beta 1</h3>
+            <p><time datetime="2026-11-16">16 November 2026</time></p>
+            <p>Beta 1 introduced an optional beta channel. Update checks distinguish beta packages from stable releases and recognise an upgrade to the final version.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="v1-1-21">
+        <div class="section-heading">
+          <h2>Version 1.1.21</h2>
         </div>
         <div class="faq-grid">
           <article class="faq-card">
@@ -148,25 +166,53 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" id="v1-1-19">
         <div class="section-heading">
-          <p class="eyebrow">Version 1.1.16</p>
+          <h2>Version 1.1.19</h2>
         </div>
         <div class="faq-grid">
           <article class="faq-card">
-            <h3>Release and audit refresh</h3>
-            <p>Release artifacts were rebuilt, website and download references were updated, and the security audit moved to round 6.</p>
+            <h3>DNS and VPN startup</h3>
+            <p>NetMon handles DNS fallback and recovers from stale killswitch states at startup. After a VPN profile change, firewall rules are synchronised with the selected profile.</p>
           </article>
           <article class="faq-card">
-            <h3>Site bundle extended</h3>
-            <p>The site bundle now ships the current round-6 audit files and carries the Secure Browser integration and language keys into the current package and documentation state.</p>
+            <h3>Linux help, speed tests and radio</h3>
+            <p>Linux help gained a PDF library for importing and opening external documentation. Speed test controls were reorganised, and the standalone radio starts in dark mode.</p>
           </article>
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" id="v1-1-18">
         <div class="section-heading">
-          <p class="eyebrow">Version 1.1.17</p>
+          <h2>Version 1.1.18</h2>
+        </div>
+        <div class="faq-grid">
+          <article class="faq-card">
+            <h3>RKHunter classification</h3>
+            <p>RKHunter warnings are now classified as expected change, worth checking, or critical. The analysis includes a short assessment, findings, risk, and concrete recommendations.</p>
+          </article>
+          <article class="faq-card">
+            <h3>More trust evidence</h3>
+            <p>Full RKHunter scans now include <code>dpkg -V</code>. <code>rkhunter --propupd</code> is offered only under explicit security conditions.</p>
+          </article>
+          <article class="faq-card">
+            <h3>Compatibility and installer state</h3>
+            <p>Linux Mint compatibility and dependency improvements were added, together with a Secure Browser Firefox base installer and refreshed radio/test-build paths.</p>
+          </article>
+          <article class="faq-card">
+            <h3>Configurable ClamAV quick scan</h3>
+            <p>ClamAV now includes a <code>Quick scan paths</code> button with a popup for standard folders and custom directories. This makes fast scans predictable and easy to keep small.</p>
+          </article>
+          <article class="faq-card">
+            <h3>No silent full-home fallback</h3>
+            <p>If no valid quick-scan paths are configured, NetMon no longer starts an unexpectedly large fallback scan across the whole home directory.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="v1-1-17">
+        <div class="section-heading">
+          <h2>Version 1.1.17</h2>
         </div>
         <div class="faq-grid">
           <article class="faq-card">
@@ -192,47 +238,19 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" id="v1-1-16">
         <div class="section-heading">
-          <p class="eyebrow">Version 1.1.18</p>
+          <h2>Version 1.1.16</h2>
         </div>
         <div class="faq-grid">
           <article class="faq-card">
-            <h3>RKHunter classification</h3>
-            <p>RKHunter warnings are now classified as expected change, worth checking, or critical. The analysis includes a short assessment, findings, risk, and concrete recommendations.</p>
+            <h3>Release and audit refresh</h3>
+            <p>Release artifacts were rebuilt, website and download references were updated, and the security audit moved to round 6.</p>
           </article>
           <article class="faq-card">
-            <h3>More trust evidence</h3>
-            <p>Full RKHunter scans now include <code>dpkg -V</code>. <code>rkhunter --propupd</code> is offered only under explicit security conditions.</p>
+            <h3>Site bundle extended</h3>
+            <p>The site bundle now ships the current round-6 audit files and carries the Secure Browser integration and language keys into the current package and documentation state.</p>
           </article>
-          <article class="faq-card">
-            <h3>Compatibility and installer state</h3>
-            <p>Linux Mint compatibility and dependency improvements were added, together with a Secure Browser Firefox base installer and refreshed radio/test-build paths.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="section-heading">
-          <p class="eyebrow">Current local additions</p>
-        </div>
-        <div class="faq-grid">
-          <article class="faq-card">
-            <h3>Configurable ClamAV quick scan</h3>
-            <p>ClamAV now includes a <code>Quick scan paths</code> button with a popup for standard folders and custom directories. This makes fast scans predictable and easy to keep small.</p>
-          </article>
-          <article class="faq-card">
-            <h3>No silent full-home fallback</h3>
-            <p>If no valid quick-scan paths are configured, NetMon no longer starts an unexpectedly large fallback scan across the whole home directory.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="version-note">
-          <p><strong>Current local release:</strong> <code>1.1.21</code></p>
-          <p><strong>Covered releases:</strong> <code>1.1.16</code>, <code>1.1.17</code>, <code>1.1.18</code>, <code>1.1.19</code>, <code>1.1.21</code></p>
-          <p><strong>Page date:</strong> <code>2026-09-19</code></p>
         </div>
       </section>
     </main>

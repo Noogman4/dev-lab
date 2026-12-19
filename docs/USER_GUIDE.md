@@ -810,7 +810,14 @@ Bei der Umstellung von den kombinierten Beta-1/2-Paketen gehören die App ab `1.
 
 ### Geführte Touren
 
-**Setup → Tour → Geführte Touren** bietet Einführungen zu Bereichen und einzelnen Tabs. Wähle beim gewünschten Thema **Start**. Mit **Weiter** und **Zurück** wechselst du den Schritt, mit **Beenden** verlässt du die Tour. Lies bei **Aktion** zuerst die beschriebene Funktion.
+**Setup → Tour → Geführte Touren** öffnet die Auswahl. Klicke neben dem gewünschten Thema auf **Start**. Der **Schnellstart** zeigt alle Haupttabs. Die **Volle Tour** führt auch durch die Untertabs. Für eine einzelne Aufgabe kannst du direkt eine Tab-Tour starten.
+
+- **Log** zeigt die [Analyse einer Markierung](#netmon-log-markieren-und-analysieren), die Protokolle und die Systemdateien. Beim Rundgang lädt NetMon keine Systemprotokolle oder Dateiinhalte automatisch.
+- **Chad** zeigt die [NetMon-Hilfe](#netmon-hilfe-im-chat). **Chad Setup** erklärt die beiden Zugänge, das Modell und die Profile.
+- **HDD** erklärt die [Laufwerksnamen rechts](#festplatte-öffnen-und-aushängen). **Setup** führt über Backup zu den Sicherungen und zeigt Tour und Support.
+- **Path** erklärt den [PATH Guard](#path-und-path-guard). **Firewall** zeigt auch die Guard-Ereignisse. **Lynis** wechselt zwischen Baseline, Haertung und Audit. Im Cleanup Assistant erscheint der Schritt **Paketreste** nur, wenn der Tab verfügbar ist.
+
+Mit **Weiter** und **Zurück** wechselst du die Schritte. NetMon öffnet den passenden Untertab und scrollt zur Markierung. Eine angebotene Aktion führst du separat über die beschriftete Schaltfläche oder die Taste **A** aus. Lies vorher, was sie bewirkt. **Beenden** oder **Esc** bricht die Tour ab. Mit **Abschließen** im letzten Schritt markierst du die gewählte Tour als erledigt.
 
 Hier steuerst du auch, ob NetMon die Schnellstart-Tour beim Start anbietet und ob die volle Tour vorausgewählt wird. Im Startdialog kannst du **Später** wählen. Bereits abgeschlossene Touren lassen sich wiederholen. **Tour-Fortschritt zurücksetzen** setzt die Fortschrittsmarkierungen zurück.
 

@@ -22,6 +22,10 @@ PUBLIC_PATH = (
     r"security-audit(?:-r[0-9]+)?\.html|"
     r"en/(?:index|downloads|download1|docs|tour|legal|impressum|updates|changelog|security-audit)\.html|"
     r"(?:styles|theme-bright|theme-dark)\.css|app\.js|"
+    r"products\.css|"
+    r"packages/(?:(?:netmonroots-suite17|secure-browser|linux-command-reader)-amd64\.deb|SHA256SUMS)|"
+    r"videos/(?:netmonroots|secure-browser|linux-command-reader)\.(?:mp4|jpg)|videos/netmonroots-de\.vtt|"
+    r"christmas\.(?:css|js|svg)|atlasaudio-merry-christmas-617590\.mp3|"
     r"(?:favicon|bannericon)\.png|"
     r"(?:latest-version\.json|robots\.txt|sitemap\.xml|LICENSE\.txt|THIRD_PARTY_NOTICES\.md)|"
     r"netmon_security_audit_[0-9]{4}(?:_r[0-9]+)?\.pdf|"
@@ -168,6 +172,8 @@ def export_site(source, destination):
                     if path not in {
                         "en",
                         "screenshots",
+                        "packages",
+                        "videos",
                         "tools",
                         "docs",
                         "dist",

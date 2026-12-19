@@ -12,7 +12,8 @@ ROOT_DIR="$NETMON_RELEASE_SOURCE_DIR"
 source "$ROOT_DIR/scripts/netmon_release_common.sh"
 begin_release_build site-build
 
-PKG_VERSION="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py")"
+APP_VERSION="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py")"
+PKG_VERSION="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py" --website-payload)"
 DOCS_VERSION="$PKG_VERSION"
 CURRENT_AUDIT_HTML="security-audit.html"
 CURRENT_AUDIT_VERSIONED_HTML="security-audit-r13.html"
@@ -76,6 +77,10 @@ require_file "$ROOT_DIR/site/styles.css"
 require_file "$ROOT_DIR/site/theme-bright.css"
 require_file "$ROOT_DIR/site/theme-dark.css"
 require_file "$ROOT_DIR/site/app.js"
+require_file "$ROOT_DIR/site/christmas.css"
+require_file "$ROOT_DIR/site/christmas.js"
+require_file "$ROOT_DIR/site/christmas.svg"
+require_file "$ROOT_DIR/site/atlasaudio-merry-christmas-617590.mp3"
 require_file "$ROOT_DIR/site/download.php"
 require_file "$ROOT_DIR/site/download-stats.php"
 require_file "$ROOT_DIR/site/download-lib.php"
@@ -133,12 +138,27 @@ python3 "$ROOT_DIR/scripts/check_release_consistency.py"
 
 mkdir -p "$DIST_DOCS_DIR" "$TOOLS_DIR" "$DOCS_DIR" "$VERIFY_DIR" "$EN_DIR" "$SCREENSHOTS_DIR" "$DATA_DIR"
 
+mkdir -p "$PUBLIC_DIR/packages" "$PUBLIC_DIR/videos"
+copy_release_file "$ROOT_DIR/site/products.css" "$PUBLIC_DIR/products.css"
+copy_release_file "$ROOT_DIR/site/packages/SHA256SUMS" "$PUBLIC_DIR/packages/SHA256SUMS"
+copy_release_file "$ROOT_DIR/site/packages/netmonroots-suite17-amd64.deb" "$PUBLIC_DIR/packages/netmonroots-suite17-amd64.deb"
+copy_release_file "$ROOT_DIR/site/packages/secure-browser-amd64.deb" "$PUBLIC_DIR/packages/secure-browser-amd64.deb"
+copy_release_file "$ROOT_DIR/site/packages/linux-command-reader-amd64.deb" "$PUBLIC_DIR/packages/linux-command-reader-amd64.deb"
+copy_release_file "$ROOT_DIR/site/videos/netmonroots.mp4" "$PUBLIC_DIR/videos/netmonroots.mp4"
+copy_release_file "$ROOT_DIR/site/videos/netmonroots.jpg" "$PUBLIC_DIR/videos/netmonroots.jpg"
+copy_release_file "$ROOT_DIR/site/videos/netmonroots-de.vtt" "$PUBLIC_DIR/videos/netmonroots-de.vtt"
+copy_release_file "$ROOT_DIR/site/videos/secure-browser.mp4" "$PUBLIC_DIR/videos/secure-browser.mp4"
+copy_release_file "$ROOT_DIR/site/videos/secure-browser.jpg" "$PUBLIC_DIR/videos/secure-browser.jpg"
+copy_release_file "$ROOT_DIR/site/videos/linux-command-reader.mp4" "$PUBLIC_DIR/videos/linux-command-reader.mp4"
+copy_release_file "$ROOT_DIR/site/videos/linux-command-reader.jpg" "$PUBLIC_DIR/videos/linux-command-reader.jpg"
+
 copy_release_file "$ROOT_DIR/site/index.html" "$PUBLIC_DIR/index.html"
 copy_release_file "$ROOT_DIR/site/latest-version.json" "$PUBLIC_DIR/latest-version.json"
 copy_release_file "$ROOT_DIR/site/aktuelles.html" "$PUBLIC_DIR/aktuelles.html"
 copy_release_file "$ROOT_DIR/site/changelog.html" "$PUBLIC_DIR/changelog.html"
 copy_release_file "$ROOT_DIR/site/docs.html" "$PUBLIC_DIR/docs.html"
 copy_release_file "$ROOT_DIR/site/downloads.html" "$PUBLIC_DIR/downloads.html"
+copy_release_file "$ROOT_DIR/site/download1.html" "$PUBLIC_DIR/download1.html"
 copy_release_file "$ROOT_DIR/site/tour.html" "$PUBLIC_DIR/tour.html"
 copy_release_file "$ROOT_DIR/site/legal.html" "$PUBLIC_DIR/legal.html"
 copy_release_file "$ROOT_DIR/site/impressum.html" "$PUBLIC_DIR/impressum.html"
@@ -158,6 +178,10 @@ copy_release_file "$ROOT_DIR/site/styles.css" "$PUBLIC_DIR/styles.css"
 copy_release_file "$ROOT_DIR/site/theme-bright.css" "$PUBLIC_DIR/theme-bright.css"
 copy_release_file "$ROOT_DIR/site/theme-dark.css" "$PUBLIC_DIR/theme-dark.css"
 copy_release_file "$ROOT_DIR/site/app.js" "$PUBLIC_DIR/app.js"
+copy_release_file "$ROOT_DIR/site/christmas.css" "$PUBLIC_DIR/christmas.css"
+copy_release_file "$ROOT_DIR/site/christmas.js" "$PUBLIC_DIR/christmas.js"
+copy_release_file "$ROOT_DIR/site/christmas.svg" "$PUBLIC_DIR/christmas.svg"
+copy_release_file "$ROOT_DIR/site/atlasaudio-merry-christmas-617590.mp3" "$PUBLIC_DIR/atlasaudio-merry-christmas-617590.mp3"
 copy_release_file "$ROOT_DIR/site/download.php" "$PUBLIC_DIR/download.php"
 copy_release_file "$ROOT_DIR/site/download-stats.php" "$PUBLIC_DIR/download-stats.php"
 copy_release_file "$ROOT_DIR/site/download-lib.php" "$PUBLIC_DIR/download-lib.php"
@@ -192,6 +216,7 @@ copy_release_file "$ROOT_DIR/site/en/updates.html" "$EN_DIR/updates.html"
 copy_release_file "$ROOT_DIR/site/en/changelog.html" "$EN_DIR/changelog.html"
 copy_release_file "$ROOT_DIR/site/en/docs.html" "$EN_DIR/docs.html"
 copy_release_file "$ROOT_DIR/site/en/downloads.html" "$EN_DIR/downloads.html"
+copy_release_file "$ROOT_DIR/site/en/download1.html" "$EN_DIR/download1.html"
 copy_release_file "$ROOT_DIR/site/en/tour.html" "$EN_DIR/tour.html"
 copy_release_file "$ROOT_DIR/site/en/legal.html" "$EN_DIR/legal.html"
 copy_release_file "$ROOT_DIR/site/en/impressum.html" "$EN_DIR/impressum.html"
@@ -215,8 +240,7 @@ do
   copy_release_file "$ROOT_DIR/site/screenshots/$screenshot" "$SCREENSHOTS_DIR/"
 done
 
-build_release_deb "$PUBLIC_DIR/dist"
-stage_release_docs "$DIST_DOCS_DIR"
+stage_website_payload
 
 copy_release_file "$ROOT_DIR/tools/netmon.png" "$TOOLS_DIR/"
 copy_release_file "$ROOT_DIR/tools/netmon-radio.png" "$TOOLS_DIR/"
@@ -225,9 +249,7 @@ copy_release_file "$ROOT_DIR/scripts/verify_netmon_download.sh" "$VERIFY_DIR/"
 copy_release_file "$ROOT_DIR/scripts/verify_netmon_signature.sh" "$MINISIGN_VERIFY_SCRIPT"
 chmod 755 "$VERIFY_DIR/verify_netmon_download.sh" "$MINISIGN_VERIFY_SCRIPT"
 
-write_release_checksums
-
-sign_release
+sign_website_payload
 
 find "$PUBLIC_DIR" -type d -exec chmod 755 {} +
 find "$PUBLIC_DIR" -type f -exec chmod 644 {} +

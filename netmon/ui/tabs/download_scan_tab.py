@@ -149,7 +149,7 @@ def build_download_scan_prequarantine_actions(app, temp_group) -> None:
 
 def build_download_scan_target_folder_panel(app, frame) -> None:
     """Build the normal Download target folder panel and its actions."""
-    target_group = ttk.LabelFrame(
+    app.download_scan_target_group = target_group = ttk.LabelFrame(
         frame,
         text=app.tr("download_scan_group_target_folder", "Target folder"),
         padding=8,
@@ -248,7 +248,7 @@ def build_download_scan_post_scan_options(app, frame) -> None:
 
 def build_download_scan_result_panel(app, frame) -> None:
     """Build Download Scan status and detailed result output."""
-    status_group = ttk.LabelFrame(
+    app.download_scan_status_group = status_group = ttk.LabelFrame(
         frame,
         text=app.tr("download_scan_group_status", "Download scan status"),
         padding=8,

@@ -4,14 +4,50 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
+import subprocess
 
 from read_netmon_version import (
     ROOT,
     is_release_version,
-    latest_metadata_error,
     read_netmon_version,
+    suite_revision,
+    website_payload_version,
 )
+
+
+def check_suite_package(beta, config):
+    version = beta["package_version"]
+    _, suite = suite_revision(version, beta["version"])
+    filename = f"netmonroots-suite{suite}-amd64.deb"
+    package = ROOT / "site/packages" / filename
+    fields = subprocess.check_output(
+        ["dpkg-deb", "-f", str(package), "Package", "Version", "Architecture"],
+        text=True,
+    ).splitlines()
+    if fields != ["Package: netmon", f"Version: {version}", "Architecture: amd64"]:
+        raise ValueError("Suite-DEB: falscher Paketname, Version oder Architektur")
+    with package.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    products = (package.parent / "SHA256SUMS").read_text().splitlines()
+    pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()
+    if (
+        f"{digest}  {filename}" not in products
+        or f"{digest}  site/packages/{filename}" not in pins
+    ):
+        raise ValueError(
+            "Suite-DEB stimmt nicht mit den veröffentlichten Prüfsummen und dem Build-Pin überein"
+        )
+    product_id = f"netmonroots-suite{suite}"
+    entry = re.search(r'"' + re.escape(product_id) + r'"\s*=>\s*\[([^\]]*)\]', config)
+    if entry is None or f'"target" => "/packages/{filename}"' not in entry[1]:
+        raise ValueError("Suite-DEB fehlt in der Download-Konfiguration")
+    for lang in ("", "en/"):
+        page = (ROOT / "site" / lang / "downloads.html").read_text()
+        if f"/download.php?id={product_id}&amp;" not in page:
+            raise ValueError(f"{lang}downloads.html: Suite-Download fehlt")
 
 
 def main() -> int:
@@ -44,16 +80,25 @@ def main() -> int:
         public_key_id = public_key_lines[0].rsplit(" ", 1)[-1]
         public_key = public_key_lines[1]
 
+    stable = version
     if not options.package_only:
         latest_path = ROOT / "site" / "latest-version.json"
         latest = json.loads(latest_path.read_text(encoding="utf-8"))
-        error = latest_metadata_error(latest, version)
-        if error:
-            errors.append(f"site/{error}")
+        try:
+            stable = website_payload_version(latest, version)
+            config = (ROOT / "site/download-config.php").read_text()
+            if stable != version:
+                check_suite_package(latest["beta"], config)
+            elif "~beta" in version and '"netmonroots-suite' in config:
+                raise ValueError(
+                    "Beta-Suite braucht einen eigenen Eintrag beta.package_version"
+                )
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            errors.append(f"site/{exc}")
 
     required_snippets = {
         "README.md": [f"netmon_{version}_all.deb"],
-        "SECURITY.md": [f"`{version}` | Yes", public_key_id, public_key],
+        "SECURITY.md": [f"`{stable}` | Yes", public_key_id, public_key],
         "docs/README.md": [f"Paket- und App-Stand: `{version}`"],
         "docs/CONFIGURATION.md": [f"constants.py`: `{version}`"],
         "docs/DEB_PACKAGING_PLAN.md": [f"Paketstand: `{version}`"],
@@ -62,26 +107,26 @@ def main() -> int:
         "packaging/netmon.1": [f'"NetMon {version}"'],
         "packaging/netmon-uninstall.1": [f'"NetMon {version}"'],
         "site/download-config.php": [
-            f"NetMon {version} package",
-            f"netmon_{version}_all.deb",
-            f"netmon_dokumentation_{version}.html",
-            f"netmon_dokumentation_{version}.pdf",
+            f"NetMon {stable} package",
+            f"netmon_{stable}_all.deb",
+            f"netmon_dokumentation_{stable}.html",
+            f"netmon_dokumentation_{stable}.pdf",
             "netmon_security_audit_2026_r13.pdf",
         ],
-        "site/index.html": [f"<strong>{version}</strong>"],
-        "site/en/index.html": [f"<strong>{version}</strong>"],
+        "site/index.html": [f"<strong>{stable}</strong>"],
+        "site/en/index.html": [f"<strong>{stable}</strong>"],
         "site/downloads.html": [
-            f"netmon_{version}_all.deb",
+            f"netmon_{stable}_all.deb",
             public_key_id,
             public_key,
         ],
         "site/en/downloads.html": [
-            f"netmon_{version}_all.deb",
+            f"netmon_{stable}_all.deb",
             public_key_id,
             public_key,
         ],
-        "site/docs.html": [f"netmon_dokumentation_{version}.html"],
-        "site/en/docs.html": [f"netmon_dokumentation_{version}.html"],
+        "site/docs.html": [f"netmon_dokumentation_{stable}.html"],
+        "site/en/docs.html": [f"netmon_dokumentation_{stable}.html"],
         "site/security-audit.html": [
             "Runde&nbsp;13",
             "netmon_security_audit_2026_r13.pdf",

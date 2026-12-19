@@ -1,0 +1,234 @@
+html:has(.christmas[open]) {
+  overflow: hidden;
+}
+
+.christmas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #fffaf0;
+  background: #042429;
+  font: 1rem/1.5 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  text-align: center;
+  overscroll-behavior: contain;
+}
+
+.christmas::backdrop {
+  background: #042429;
+}
+
+.christmas[open] .christmas-scene {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-height: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  padding: max(66px, 19vh) 18px max(48px, 15vh);
+  background:
+    url("./christmas.svg") center / 100% 100% no-repeat,
+    radial-gradient(ellipse at 50% 30%, #16514b00 20%, #001a2459 90%),
+    linear-gradient(#031e27, #083733 45%, #33746b 75%, #a1c9be);
+}
+
+/* Two depths of slow snowfall, behind the text and all controls. */
+.christmas-scene::before,
+.christmas-scene::after {
+  content: "";
+  position: absolute;
+  inset: -260px -60px 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(circle at 12% 61%, #fff 1px, transparent 2px),
+    radial-gradient(circle at 47% 12%, #ffffffe0 0.8px, transparent 1.6px),
+    radial-gradient(circle at 73% 80%, #ffffffab 1.5px, transparent 2.5px),
+    radial-gradient(circle at 89% 31%, #fff 0.8px, transparent 1.6px);
+  background-size: 258px 260px;
+  opacity: 0.52;
+  mask-image: linear-gradient(90deg, black, #0003 40% 60%, black);
+}
+
+.christmas-scene::after {
+  background-size: 163px 130px;
+  opacity: 0.24;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .christmas-scene::before { animation: christmas-snow 14s linear infinite; }
+  .christmas-scene::after { animation: christmas-snow 24s linear infinite; }
+}
+
+@keyframes christmas-snow {
+  to { transform: translate(48px, 260px); }
+}
+
+.christmas button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 100px;
+}
+
+.christmas button:focus-visible {
+  outline: 2px solid #ffde98;
+  outline-offset: 4px;
+}
+
+.christmas .christmas-close {
+  position: absolute;
+  right: max(16px, 2.8vw);
+  top: max(14px, 3.5vh);
+  width: 46px;
+  height: 46px;
+  border: 1px solid #ffedc566;
+  font: 300 30px/1 Arial, sans-serif;
+  color: #ffedc5;
+}
+
+.christmas-message {
+  text-shadow: 0 2px 14px #002329;
+}
+
+.christmas-anniversary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.8em;
+  white-space: nowrap;
+  color: #ffda92;
+  margin: 0 0 clamp(12px, 2vh, 26px);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+  font-size: clamp(0.78rem, 1.1vw, 1.1rem);
+  font-weight: 600;
+}
+
+.christmas-anniversary::before,
+.christmas-anniversary::after {
+  content: "";
+  height: 1px;
+  width: min(8vw, 88px);
+  background: linear-gradient(90deg, transparent, #ffda92);
+}
+
+.christmas-anniversary::after {
+  transform: rotate(180deg);
+}
+
+#christmas-title {
+  max-width: 27ch;
+  text-wrap: balance;
+  font: italic 400 clamp(1.7rem, 4.2vw, 4rem)/1.08 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.05em;
+  margin: 0 auto clamp(12px, 2vh, 20px);
+}
+
+#christmas-intro, #christmas-news, #christmas-thanks {
+  max-width: 65ch;
+  margin: 0 auto;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  text-wrap: balance;
+}
+
+#christmas-news, #christmas-thanks {
+  margin-top: 0.55em;
+}
+
+#christmas-thanks {
+  color: #ffdfa3;
+}
+
+.christmas-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: clamp(20px, 4vh, 44px) 0 4px;
+}
+
+.christmas-actions button:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0.85em 1.6em;
+  border: 1px solid #ffedc580;
+  font-weight: 600;
+  background: #052d30;
+}
+
+.christmas-actions .christmas-enter:not([hidden]) {
+  background: linear-gradient(115deg, #ffeac1, #f8cb7f);
+  color: #0c302c;
+  box-shadow: 0 5px 25px #00212747;
+}
+
+.christmas-enter span {
+  font-size: 1.4em;
+  line-height: 1;
+}
+
+.christmas-actions button:hover, .christmas-close:hover {
+  filter: brightness(1.13);
+  background-color: #1b524c;
+}
+
+.christmas .christmas-timer {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+  color: #e2f1e9;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 5px #00282b;
+}
+
+.christmas-timer:hover { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .christmas[open] .christmas-scene { padding-block: max(66px, 14svh) 9svh; }
+  #christmas-title { font-size: clamp(1.65rem, 6.8vw, 2.45rem); }
+  #christmas-intro, #christmas-news, #christmas-thanks { max-width: 34ch; }
+  .christmas-actions { gap: 8px; }
+  .christmas-actions button:not([hidden]) {
+    font-size: 0.9rem;
+    padding: 0.85em min(3vw, 1em);
+    gap: 6px;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 690px) and (orientation: portrait) {
+  .christmas[open] .christmas-scene { padding: max(64px, 12vh) 12px 5vh; }
+  #christmas-title { margin-bottom: 12px; }
+  .christmas-actions { margin-top: 16px; }
+}
+
+@media (max-height: 560px), (max-height: 680px) and (orientation: landscape) {
+  .christmas[open] .christmas-scene { padding: max(62px, 13vh) 12px 4vh; }
+  #christmas-title { font-size: clamp(1.6rem, 3.8vw, 2.3rem); margin-bottom: 10px; }
+  #christmas-intro, #christmas-news, #christmas-thanks { font-size: 0.95rem; line-height: 1.35; }
+  #christmas-news { margin-top: 4px; }
+  .christmas-actions button:not([hidden]) { padding-block: 0.6em; }
+  .christmas-actions { margin-top: 12px; }
+  .christmas-anniversary { margin-bottom: 6px; }
+}
+
+@media (max-width: 360px) and (max-height: 600px) {
+  #christmas-intro, #christmas-news, #christmas-thanks { line-height: 1.35; }
+  .christmas-actions { margin-top: 10px; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  #christmas-title { max-width: none; font-size: 1.8rem; }
+  #christmas-intro, #christmas-news, #christmas-thanks { max-width: 72ch; }
+}

@@ -117,7 +117,7 @@ def build_chad_settings_summary(app, frame) -> None:
 
 def build_chad_settings_connection(app, frame) -> None:
     """Build API key, model selection and Chad connection controls."""
-    connection = ttk.LabelFrame(
+    app.chad_connection_group = connection = ttk.LabelFrame(
         frame,
         text=app.tr("settings_group_chad_openai", "Chad Analyse / OpenAI"),
         padding=8,
@@ -248,7 +248,7 @@ def build_chad_settings_status(app, frame) -> None:
 
 def build_chad_settings_profiles(app, frame) -> None:
     """Build the Chad profile and analysis mode selectors."""
-    chad_profile = ttk.LabelFrame(
+    app.chad_profile_group = chad_profile = ttk.LabelFrame(
         frame,
         text=app.tr("chad_settings_group_profile", "Chad profile"),
         padding=8,
@@ -448,7 +448,7 @@ def build_chad_settings_focus(app, frame) -> None:
 
 def build_chad_settings_systemcheck_profiles(app, frame) -> None:
     """Build the Chad systemcheck profile selector."""
-    profile = ttk.LabelFrame(
+    app.chad_systemcheck_group = profile = ttk.LabelFrame(
         frame,
         text=app.tr("chad_settings_group_systemcheck", "System check profiles"),
         padding=8,

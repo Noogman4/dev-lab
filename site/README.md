@@ -59,6 +59,25 @@ Server stoppen:
 make site-stop
 ```
 
+## Weihnachtsgruß zum ersten Geburtstag
+
+Im Dezember 2026 zeigen die deutsche und englische Startseite den Gruß einmal
+pro Tab. Maßgeblich ist das lokale Datum im Browser. Links mit Sprungmarke
+wie `/#features` führen direkt zum Ziel. Für einen erneuten Test die Adresse
+in einem frischen Tab öffnen. Ohne JavaScript bleibt die Startseite zugänglich.
+
+Die Begrüßung schließt nach zwölf Sekunden, mit Escape, dem × oder „Zur Webseite“.
+Ein Klick auf den Countdown hält ihn an oder setzt ihn fort. Die Musik startet
+automatisch, sofern der Browser es zulässt. „Musik an“ startet das Stück von
+Hand und hält den Countdown an. Bei „Musik aus“ läuft er weiter. Am Ende des
+Stücks schließt die Begrüßung. Beim Schließen verstummt die Musik.
+
+Die Texte stehen in `index.html` und `en/index.html`. Das vollständige
+Website-Paket enthält zusätzlich `christmas.css`, `christmas.js`,
+`christmas.svg` und `atlasaudio-merry-christmas-617590.mp3`. Vor der
+Veröffentlichung die Nutzungsfreigabe für die bereitgestellte Musik prüfen.
+Das kleine Release-Update enthält diese Startseitenänderung nicht.
+
 ## HTTPS vorbereiten
 
 `site/Caddyfile` ist ausschliesslich ein statisches Beispiel, keine fertige
@@ -77,6 +96,43 @@ Anzeigen per:
 ```bash
 make site-print-htaccess
 ```
+
+## Downloads und Produktvideos
+
+Die Downloadseite zeigt NetMonRoots Suite 17 als Beta sowie Secure Browser und
+Linux Command Reader als eigenständige Debian-Pakete für amd64. Die drei
+Dateien und ihre Prüfsummen liegen unter `site/packages/`. Die DEBs sind
+Git-ignoriert. Für einen Build auf einem anderen Rechner die Originalpakete
+unter den in `packaging/release-assets.sha256` aufgeführten Namen bereitstellen.
+Die Build-Skripte übernehmen die drei Pakete, Prüfsummen, alle drei MP4-Videos mit
+Vorschaubildern und die deutschen WebVTT-Untertitel des NetMonRoots-Films in das Website-Paket und das Release-Update.
+
+Lokal öffnet `http://127.0.0.1:8765/site/downloads.html` die Downloadseite.
+Die lokale Vorschau leitet die drei Produktknöpfe direkt an die DEBs weiter.
+Auf dem PHP-Webserver erfasst `download.php` die Downloads. Die Prüfanleitung
+weiter unten auf der Downloadseite gehört zum stabilen Release 1.1.21.
+
+## Stable und Suite-Beta
+
+In `latest-version.json` bezeichnet `version` den stabilen Stand 1.1.21.
+Der Eintrag `beta.version` bezeichnet die App-Version der Suite,
+`beta.package_version` die vollständige Debian-Version einschließlich Suite-Nummer.
+Die Download-URL im Beta-Eintrag führt zur Produktübersicht mit der Suite.
+Zur Prüfung von Version, Architektur, Downloadziel und Prüfsumme der angebotenen
+Suite dient `python3 scripts/check_release_consistency.py`.
+
+Beide Website-Builds übernehmen für diesen Stand das veröffentlichte Stable-DEB,
+die beiden Handbücher und die signierten Originalprüfsummen aus
+`packaging/stable/1.1.21/`. Auf einem weiteren Build-Rechner muss das
+Git-ignorierte `netmon_1.1.21_all.deb` aus dem veröffentlichten Stable-Bundle
+unter diesem Pfad bereitliegen. Sein SHA-256 steht in
+`packaging/release-assets.sha256`. Der Build prüft die ursprüngliche Signatur,
+die drei Dateien und die Übereinstimmung der Handbücher mit dem DEB. Das neue
+Vollmanifest erfasst zusätzlich die Suite und die weiteren Website-Dateien.
+
+Neu gebaute Suite-Pakete enthalten ihre Debian-Version in `netmon/core/suite-version`.
+Dadurch kann die App innerhalb derselben Beta neuere Suite-Ausgaben erkennen.
+Ältere Installationen berücksichtigen weiterhin die App-Version.
 
 ## Upload-Paket bauen
 

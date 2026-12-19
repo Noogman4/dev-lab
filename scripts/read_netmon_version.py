@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import argparse
 import ast
+import json
 import re
 from pathlib import Path
 
@@ -55,6 +57,17 @@ def compare_release_versions(left, right):
     return (left_key > right_key) - (left_key < right_key)
 
 
+def suite_revision(value, app_version):
+    """Numeric Debian revision within one public beta, or None for other builds."""
+    if not isinstance(value, str) or not is_prerelease(app_version):
+        return None
+    match = re.fullmatch(
+        re.escape(app_version) + r"\+projectm([1-9][0-9]{0,5})\+suite([1-9][0-9]{0,5})",
+        value,
+    )
+    return tuple(map(int, match.groups())) if match else None
+
+
 def display_version(value):
     """``1.1.22~beta1`` -> ``1.1.22 Public Beta 1``; other strings unchanged."""
     parsed = parse_release_version(value)
@@ -76,6 +89,14 @@ def latest_metadata_error(latest, version):
     """
     if not isinstance(latest, dict):
         return "latest-version.json ist kein Objekt"
+    beta = latest.get("beta")
+    if isinstance(beta, dict) and "package_version" in beta:
+        if not suite_revision(beta["package_version"], beta.get("version")):
+            return "latest-version.json: ungueltige Suite-Paketversion"
+        if not is_release_version(latest.get("version")) or is_prerelease(
+            latest["version"]
+        ):
+            return "latest-version.json: Suite braucht eine stabile Hauptversion"
     if latest.get("version") == version:
         beta = latest.get("beta")
         if beta is not None and not (
@@ -124,5 +145,25 @@ def read_netmon_version(path: Path = CONSTANTS_FILE) -> str:
     raise ValueError(f"NETMON_APP_VERSION fehlt in {path}")
 
 
+def website_payload_version(latest, app_version):
+    error = latest_metadata_error(latest, app_version)
+    if error:
+        raise ValueError(error)
+    beta = latest.get("beta")
+    if isinstance(beta, dict) and "package_version" in beta:
+        if beta.get("version") != app_version:
+            raise ValueError("Suite-Kanal stimmt nicht mit der App-Version überein")
+        return latest["version"]
+    return app_version
+
+
 if __name__ == "__main__":
-    print(read_netmon_version())
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--website-payload", action="store_true")
+    options = cli.parse_args()
+    version = read_netmon_version()
+    if options.website_payload:
+        version = website_payload_version(
+            json.loads((ROOT / "site/latest-version.json").read_bytes()), version
+        )
+    print(version)

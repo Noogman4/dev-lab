@@ -41,6 +41,7 @@ PRIVATE_PATHS = [
     "DEPLOY_HTTPS.md",
     "config.json",
     "private.html",
+    "private.mp3",
     "new.PHP",
     "new.php8",
     "new.phtml",
@@ -70,6 +71,8 @@ def bundle(tmp_path):
     # Existing public content, plus synthetic release artefacts. No package build.
     for file in (ROOT / "site").rglob("*"):
         path = file.relative_to(ROOT / "site").as_posix()
+        if file.suffix == ".deb":
+            continue  # Release packages are represented by small fixtures below.
         if file.is_file() and exporter.is_public(path):
             target = source / path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -140,6 +143,20 @@ def test_export_keeps_source_and_public_binary_bytes_and_download_targets(bundle
         p.relative_to(source): p.read_bytes() for p in source.rglob("*") if p.is_file()
     }
     exporter.export_site(source, public)
+    for asset in (
+        "products.css",
+        "videos/netmonroots.mp4",
+        "videos/netmonroots.jpg",
+        "videos/netmonroots-de.vtt",
+        "videos/secure-browser.mp4",
+        "videos/linux-command-reader.mp4",
+        "packages/SHA256SUMS",
+        "christmas.css",
+        "christmas.js",
+        "christmas.svg",
+        "atlasaudio-merry-christmas-617590.mp3",
+    ):
+        assert (public / asset).read_bytes() == (ROOT / "site" / asset).read_bytes()
     assert before == {
         p.relative_to(source): p.read_bytes() for p in source.rglob("*") if p.is_file()
     }
@@ -156,6 +173,12 @@ def test_export_keeps_source_and_public_binary_bytes_and_download_targets(bundle
     ):
         text = (public / page).read_text()
         assert 'href="/download.php?' not in text
+        for product in (
+            "netmonroots-suite17",
+            "secure-browser",
+            "linux-command-reader",
+        ):
+            assert targets[product] + "?dl=1" in text
         assert targets["netmon-deb"] + "?dl=1" in text
         assert targets["sha256sums"] + "?dl=1" in text
     assert "download.php?id=" in (source / "downloads.html").read_text()
@@ -270,7 +293,7 @@ def test_caddy_policy_has_literal_order_no_fallback_and_same_public_pattern():
     assert pattern == exporter.PUBLIC_PATH
     assert "root * /srv/netmonroots/public" in config
     assert "try_files" not in config and "php_fastcgi" not in config
-    assert "browse" not in config
+    assert not re.search(r"\bbrowse\b", config)
     route = config.split("\troute {", 1)[1]
     assert (
         route.index("respond @private 404")

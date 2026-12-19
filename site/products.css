@@ -1,0 +1,24 @@
+.downloads-page #package h1 { max-width: none; text-align: center; }
+.product-list { display: grid; gap: 1.25rem; max-width: 1280px; margin: auto; }
+.downloads-page .product-row {
+  display: grid;
+  grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+  align-items: center;
+  gap: clamp(1.25rem, 3vw, 3.5rem);
+  padding: clamp(1.25rem, 3vw, 3rem);
+  text-align: start;
+}
+.product-info h2 { margin: .6rem 0; font-size: clamp(1.65rem, 3vw, 2.8rem); }
+.product-info .download-label { margin: 0; }
+.product-info small { display: block; color: var(--muted); margin-top: .55rem; }
+.product-film { margin: 0; min-width: 0; }
+.product-film video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; }
+.product-film video { display: block; background: #102522; }
+.product-film figcaption { margin-top: .45rem; color: var(--muted); font-size: .9rem; }
+.product-checksums { margin: 1.25rem auto 2rem; text-align: center; text-decoration: underline; }
+@media (max-width: 740px) {
+  .downloads-page .product-row, .downloads-page .download-layout, .downloads-page .faq-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .downloads-page .download-card, .downloads-page .faq-card { min-width: 0; overflow-wrap: anywhere; }
+}

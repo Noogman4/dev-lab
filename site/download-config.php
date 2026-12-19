@@ -13,6 +13,18 @@ return [
     "stats_path" => __DIR__ . "/data/download-stats.json",
     "max_recent_events" => 200,
     "downloads" => [
+        "netmonroots-suite17" => [
+            "label" => "NetMonRoots Suite 17 Beta (.deb)",
+            "target" => "/packages/netmonroots-suite17-amd64.deb",
+        ],
+        "secure-browser" => [
+            "label" => "Secure Browser Standalone (.deb)",
+            "target" => "/packages/secure-browser-amd64.deb",
+        ],
+        "linux-command-reader" => [
+            "label" => "Linux Command Reader Standalone (.deb)",
+            "target" => "/packages/linux-command-reader-amd64.deb",
+        ],
         "netmon-deb" => [
             "label" => "NetMon 1.1.21 package (.deb)",
             "target" => "/dist/netmon_1.1.21_all.deb",

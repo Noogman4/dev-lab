@@ -12,7 +12,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.1.22~beta4+projectm1+suite15"
+VERSION = "1.1.22~beta4+projectm1+suite17"
 CHAD_ACCOUNT_DEPENDS = (
     "python3-gi, gir1.2-secret-1, python3-jwt, python3-cryptography, xdg-utils"
 )
@@ -117,6 +117,7 @@ def _replace_functions(path, source_path, names, *, class_name=None):
 
 def _update_netmon_sources(stage):
     package = stage / "usr/lib/netmon/netmon"
+    (package / "core/suite-version").write_text(VERSION + "\n", encoding="ascii")
     splash_name = "tools/netmon_roots_splash.gif"
     splash = stage / "usr/lib/netmon" / splash_name
     shutil.copyfile(ROOT / splash_name, splash)
@@ -124,6 +125,8 @@ def _update_netmon_sources(stage):
     apt_hook_name = "etc/apt/apt.conf.d/89netmon-rkhunter-reference"
     apt_hook = stage / apt_hook_name
     apt_hook.parent.mkdir(parents=True, exist_ok=True)
+    for directory in (stage / "etc", stage / "etc/apt", apt_hook.parent):
+        directory.chmod(0o755)
     shutil.copyfile(ROOT / "packaging/89netmon-rkhunter-reference", apt_hook)
     apt_hook.chmod(0o644)
     conffiles = stage / "DEBIAN/conffiles"
@@ -131,33 +134,6 @@ def _update_netmon_sources(stage):
     if f"/{apt_hook_name}" not in recorded:
         conffiles.write_text("\n".join([*recorded, f"/{apt_hook_name}", ""]))
         conffiles.chmod(0o644)
-    _replace_functions(
-        package / "app.py",
-        ROOT / "netmon/app.py",
-        (
-            "_populate_dependency_installer_rows",
-            "_find_secure_browser_firefox_source_dir",
-            "apply_chad_model_selection",
-            "load_ai_config",
-            "log",
-            "_selected_security_systemcheck_specs",
-            "_collect_security_summary_for_systemcheck",
-            "_collect_startup_guard_for_systemcheck",
-            "_collect_path_guard_for_systemcheck",
-            "_collect_process_guard_for_systemcheck",
-            "_collect_lynis_for_systemcheck",
-            "_collect_rkhunter_for_systemcheck",
-            "_collect_clamav_for_systemcheck",
-            "run_selected_security_systemcheck",
-            "_run_next_security_systemcheck_step",
-            "_poll_security_systemcheck_step",
-            "_finish_security_systemcheck_step",
-            "_build_security_systemcheck_summary_text",
-            "_send_security_systemcheck_summary_to_chad",
-            "rkhunter_scan_async",
-        ),
-        class_name="App",
-    )
     settings = Path("ui/tabs/settings_tab.py")
     _replace_functions(
         package / settings,
@@ -196,6 +172,11 @@ def _update_netmon_sources(stage):
     )
     for relative in (
         "main.py",
+        "app.py",
+        "core/lifecycle.py",
+        "core/release_version.py",
+        "core/private_state.py",
+        "core/user_backup.py",
         "core/standalone_menu.py",
         "ui/tabs/standalone_module_tab.py",
         "features/chad_composer.py",
@@ -203,7 +184,10 @@ def _update_netmon_sources(stage):
         "features/chad_markdown.py",
         "features/clamav_controller.py",
         "features/firewall_controller.py",
+        "features/hdd_controller.py",
+        "features/process_guard_controller.py",
         "features/repository_guard_controller.py",
+        "features/roots_baseline_guard_controller.py",
         "features/security_audit_controller.py",
         "features/terminal_dock.py",
         "features/web_browser_launcher.py",
@@ -221,10 +205,15 @@ def _update_netmon_sources(stage):
         "ui/chad_connection.py",
         "ui/assets/netmon-roots-browser.png",
         "ui/chad_model_selectors.py",
+        "ui/tour_specs.py",
         "ui/terminal_helper.py",
         "ui/tabs/chad_settings_tab.py",
         "ui/tabs/chad_tab.py",
+        "ui/tabs/download_scan_tab.py",
+        "ui/tabs/log_tab.py",
         "ui/tabs/package_residue_tab.py",
+        "ui/tabs/tools_tabs.py",
+        "ui/widgets/text_analysis.py",
         "core/radio_multi_recording.py",
         "core/radio_sandbox.py",
         "features/radio_controller.py",
@@ -233,7 +222,7 @@ def _update_netmon_sources(stage):
     ):
         destination = package / relative
         shutil.copyfile(ROOT / "netmon" / relative, destination)
-        destination.chmod(0o644)
+        destination.chmod(0o755 if relative == "app.py" else 0o644)
     for relative in ("core/standalone_setup.py", "ui/standalone_setup.py"):
         (package / relative).unlink()
     for language in ("de.json", "en.json"):
@@ -241,7 +230,7 @@ def _update_netmon_sources(stage):
         texts = [
             line
             for line in path.read_text().splitlines(keepends=True)
-            if not line.startswith('    "standalone_setup_')
+            if not line.startswith(('    "standalone_setup_', '    "tour_'))
         ]
         translations = (
             (ROOT / "netmon" / "lang" / language).read_text().splitlines(keepends=True)
@@ -251,11 +240,21 @@ def _update_netmon_sources(stage):
             for line in translations
             if line.startswith(
                 (
+                    '    "tour_',
                     '    "chad_connection_',
                     '    "chad_account_',
                     '    "chad_reasoning_',
                     '    "chad_status_online_unexpected_error"',
                     '    "chad_netmon_help_',
+                    '    "chad_no_input"',
+                    '    "chad_trace_empty"',
+                    '    "chad_prepared_in_tab"',
+                    '    "chad_handover_failed"',
+                    '    "chad_path_check_first"',
+                    '    "chad_process_check_first"',
+                    '    "chad_roots_select_first"',
+                    '    "hdd_open_',
+                    '    "tooltip_hdd_slot_open"',
                     '    "baseline_quick_',
                     '    "baseline_fail2ban_',
                     '    "residue_',

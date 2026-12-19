@@ -6,13 +6,14 @@
   <title>NetMonRoots | Download, Docs, and Verification</title>
   <meta
     name="description"
-    content="Central NetMon download page with Debian package, documentation, SHA256 checksums, verification, and release notes."
+    content="Download NetMonRoots Suite 17 Beta, Secure Browser or Linux Command Reader for Linux. Watch the product videos and check the package checksums."
   >
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../favicon.png">
   <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="../styles.css">
   <link id="theme-style" rel="stylesheet" href="../theme-bright.css">
+  <link rel="stylesheet" href="../products.css">
 </head>
 <body class="downloads-page">
   <div class="page-shell docs-page downloads-page-shell">
@@ -53,18 +54,60 @@
 
     <main>
       <section class="section" id="package">
-        <div class="section-heading">
-          <p class="eyebrow">Package download</p>
-        </div>
-        <div class="download-layout">
-          <article class="download-card featured">
-            <p class="download-label">Final Release</p>
-            <h3>NetMon 1.1.21 for Debian/Ubuntu-based systems</h3>
-            <p>Current final release package for installation, production use, and verification.</p>
-            <div class="inline-actions">
-              <a class="button button-primary" href="/download.php?id=netmon-deb&amp;src=downloads-en&amp;lang=en">Download .deb</a>
+        <div class="section-heading"><h1>Linux downloads</h1></div>
+        <div class="product-list">
+          <article class="download-card product-row">
+            <div class="product-info">
+              <p class="download-label">Suite 17 · Beta</p>
+              <h2>NetMonRoots</h2>
+              <p>Monitor your network, manage the firewall and diagnose your Linux system. Suite 17 also includes the Secure Browser and Linux Command Reader.</p>
+              <a class="button button-primary" href="/download.php?id=netmonroots-suite17&amp;src=downloads-en&amp;lang=en" aria-label="NetMonRoots – Download .deb">Download .deb</a>
+              <small>Linux · amd64 · 487 MB</small>
             </div>
+            <figure class="product-film">
+              <video controls playsinline preload="none" poster="../videos/netmonroots.jpg" aria-label="NetMonRoots – Product video">
+                <source src="../videos/netmonroots.mp4" type="video/mp4">
+                <track kind="captions" src="../videos/netmonroots-de.vtt" srclang="de" label="Deutsch">
+                <a href="../videos/netmonroots.mp4">Product video (MP4)</a>
+              </video>
+              <figcaption>NetMonRoots · 7:00 min · German audio and captions</figcaption>
+            </figure>
           </article>
+          <article class="download-card product-row">
+            <div class="product-info">
+              <p class="download-label">Standalone · 0.1.0~local2</p>
+              <h2>Secure Browser</h2>
+              <p>Create separate Firefox profiles and choose which sites each profile can open. Launch the standalone app with <code>secure-browser</code>.</p>
+              <a class="button button-primary" href="/download.php?id=secure-browser&amp;src=downloads-en&amp;lang=en" aria-label="Secure Browser – Download .deb">Download .deb</a>
+              <small>Linux · amd64 · 61 MB</small>
+            </div>
+            <figure class="product-film">
+                <video controls playsinline preload="none" poster="../videos/secure-browser.jpg" aria-label="Secure Browser – Product video">
+                  <source src="../videos/secure-browser.mp4" type="video/mp4">
+                  <a href="../videos/secure-browser.mp4">Product video (MP4)</a>
+                </video>
+                <figcaption>Secure Browser · 1:29 min</figcaption>
+              </figure>
+          </article>
+          <article class="download-card product-row">
+            <div class="product-info">
+              <p class="download-label">Standalone · 0.1.0~dev0</p>
+              <h2>Linux Command Reader</h2>
+              <p>Look up Linux commands, explore examples and practise with the built-in quizzes.</p>
+              <a class="button button-primary" href="/download.php?id=linux-command-reader&amp;src=downloads-en&amp;lang=en" aria-label="Linux Command Reader – Download .deb">Download .deb</a>
+              <small>Linux · amd64 · 62 MB</small>
+            </div>
+            <figure class="product-film">
+                <video controls playsinline preload="none" poster="../videos/linux-command-reader.jpg" aria-label="Linux Command Reader – Product video">
+                  <source src="../videos/linux-command-reader.mp4" type="video/mp4">
+                  <a href="../videos/linux-command-reader.mp4">Product video (MP4)</a>
+                </video>
+                <figcaption>Linux Command Reader · 1:18 min</figcaption>
+              </figure>
+          </article>
+        </div>
+        <p class="product-checksums"><a href="../packages/SHA256SUMS">SHA256 checksums for these three downloads</a></p>
+        <div class="download-layout">
           <article class="download-card">
             <h3>Check before downloading</h3>
             <p>Please review <code>Updates</code> first. This page will collect known issues and system-specific notes.</p>
@@ -73,7 +116,8 @@
             </div>
           </article>
           <article class="download-card">
-            <h3>Hash</h3>
+            <h3>NetMon 1.1.21 · Final Release</h3>
+            <p><a href="/download.php?id=netmon-deb&amp;src=downloads-en&amp;lang=en">Download the stable release</a></p>
             <p><a href="/download.php?id=sha256sums&amp;src=downloads-en-hash&amp;lang=en"><code>/dist/SHA256SUMS</code></a></p>
             <pre><code>sha256sum -c SHA256SUMS</code></pre>
           </article>
@@ -123,7 +167,7 @@
 
       <section class="section" id="verify">
         <div class="section-heading">
-          <p class="eyebrow">Verification</p>
+          <p class="eyebrow">Verification · NetMon 1.1.21</p>
         </div>
         <div class="faq-grid">
           <article class="faq-card">

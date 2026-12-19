@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
@@ -237,6 +237,14 @@ def publish_state(directory, record):
         os.unlink(name, dir_fd=directory)
 
 
+# Local equivalents of the three product links in download-config.php.
+PREVIEW_PACKAGES = {
+    "netmonroots-suite17": "packages/netmonroots-suite17-amd64.deb",
+    "secure-browser": "packages/secure-browser-amd64.deb",
+    "linux-command-reader": "packages/linux-command-reader-amd64.deb",
+}
+
+
 class PublicSiteHandler(http.server.SimpleHTTPRequestHandler):
     """Static site preview only; never expose checkout files or PHP sources."""
 
@@ -258,6 +266,14 @@ class PublicSiteHandler(http.server.SimpleHTTPRequestHandler):
             if not parts or path.endswith("/"):
                 parts.append("index.html")
             public_name = "/".join(parts)
+            if public_name == "download.php":
+                ids = parse_qs(urlsplit(self.path).query).get("id", [])
+                if len(ids) != 1 or ids[0] not in PREVIEW_PACKAGES:
+                    raise ValueError("Unknown preview download")
+                self.send_response(302)
+                self.send_header("Location", "/" + PREVIEW_PACKAGES[ids[0]])
+                self.end_headers()
+                return None
             if Path(parts[-1]).suffix.lower() not in {
                 ".html",
                 ".css",
@@ -271,6 +287,13 @@ class PublicSiteHandler(http.server.SimpleHTTPRequestHandler):
                 ".ico",
                 ".pdf",
             } and public_name not in {
+                *PREVIEW_PACKAGES.values(),
+                "packages/SHA256SUMS",
+                "videos/netmonroots.mp4",
+                "videos/netmonroots-de.vtt",
+                "videos/secure-browser.mp4",
+                "videos/linux-command-reader.mp4",
+                "atlasaudio-merry-christmas-617590.mp3",
                 "latest-version.json",
                 "robots.txt",
                 "sitemap.xml",

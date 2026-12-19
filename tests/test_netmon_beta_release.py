@@ -7,6 +7,7 @@ repository trust anchor is never edited. Nothing is installed or published.
 """
 
 import ast
+import hashlib
 import itertools
 import json
 import shutil
@@ -24,6 +25,7 @@ from netmon.core import release_version as core_version
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import read_netmon_version as script_version  # noqa: E402
+from verify_netmon_release_bundle import expected_files  # noqa: E402
 from test_netmon_release_security import (  # noqa: E402
     PIN,
     PROFILES,
@@ -81,6 +83,7 @@ def test_app_and_release_tooling_share_one_scheme():
             "release_sort_key",
             "compare_release_versions",
             "display_version",
+            "suite_revision",
         }
         return {
             ast.unparse(node)
@@ -93,7 +96,7 @@ def test_app_and_release_tooling_share_one_scheme():
         }
 
     core = scheme_source(ROOT / "netmon/core/release_version.py")
-    assert len(core) == 7
+    assert len(core) == 8
     assert core == scheme_source(ROOT / "scripts/read_netmon_version.py")
 
 
@@ -592,3 +595,86 @@ def test_unsigned_beta_test_bundle_is_never_accepted(beta_repo):
         copied.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(artifact, copied)
         assert gate(root, copied, kind).returncode != 0
+
+
+@pytest.mark.parametrize(
+    "local,expected,opens",
+    [
+        (16, "Neue Version", True),
+        (17, "NetMon ist aktuell", False),
+        (18, "Lokale Version ist neuer", False),
+        (None, "NetMon ist aktuell", False),
+    ],
+)
+def test_suite_update_within_same_beta(about, monkeypatch, local, expected, opens):
+    app = "1.1.22~beta4"
+    metadata = latest("1.1.21", app)
+    metadata["beta"]["package_version"] = f"{app}+projectm1+suite17"
+    installed = f"{app}+projectm1+suite{local}" if local else ""
+    monkeypatch.setattr(app_module, "installed_suite_version", lambda: installed)
+    status, urls = about(app, metadata)
+    assert status.startswith(expected)
+    assert urls == ([BETA_PAGE] if opens else [])
+    if local:
+        assert installed in status
+    assert about("1.1.21", metadata)[1] == []
+
+
+@pytest.mark.parametrize("profile", PROFILES, ids=[p[3] for p in PROFILES])
+def test_suite_bundle_preserves_published_stable_payload(beta_repo, profile):
+    root, secret = beta_repo
+    stable = "1.1.21"
+    beta = "1.1.22~beta4"
+    suite = beta + "+projectm1+suite17"
+    first = build_and_keep(root, secret, profile, stable)
+    stable_dir = root / "packaging/stable" / stable
+    with zipfile.ZipFile(first) as previous:
+        _, payloads = expected_files(stable, profile[3])
+        originals = {}
+        for name in sorted(payloads | {"SHA256SUMS", "SHA256SUMS.minisig"}):
+            dest = stable_dir / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            originals[name] = previous.read("public_html/dist/" + name)
+            dest.write_bytes(originals[name])
+    packages = root / "site/packages"
+    checksums = []
+    with (root / "packaging/release-assets.sha256").open("a") as pins:
+        for deb in sorted(packages.glob("*.deb")):
+            digest = hashlib.sha256(deb.read_bytes()).hexdigest()
+            checksums.append(f"{digest}  {deb.name}\n")
+            pins.write(f"{digest}  site/packages/{deb.name}\n")
+            git(root, "rm", "--cached", str(deb.relative_to(root)))
+        deb = stable_dir / f"netmon_{stable}_all.deb"
+        pins.write(
+            f"{hashlib.sha256(deb.read_bytes()).hexdigest()}  {deb.relative_to(root)}\n"
+        )
+    with (root / ".gitignore").open("a") as ignored:
+        ignored.write("*.deb\n")
+    (packages / "SHA256SUMS").write_text("".join(checksums))
+    metadata = latest(stable, beta)
+    metadata["beta"]["package_version"] = suite
+    set_release(root, beta, metadata)
+    result = build_and_keep(root, secret, profile, suite)
+    assert gate(root, result, profile[3]).returncode == 0
+    with zipfile.ZipFile(result) as bundle:
+        for name, old_bytes in originals.items():
+            assert bundle.read("public_html/dist/" + name) == old_bytes
+        assert json.loads(bundle.read("public_html/latest-version.json")) == metadata
+
+
+@pytest.mark.parametrize(
+    "published_package",
+    ["1.1.22~beta3+projectm1+suite17", "1.1.22~beta4+suite17", None],
+)
+def test_suite_metadata_requires_matching_package_version(published_package):
+    metadata = latest("1.1.21", "1.1.22~beta4")
+    metadata["beta"]["package_version"] = published_package
+    with pytest.raises(ValueError, match="Suite-Paketversion"):
+        script_version.website_payload_version(metadata, "1.1.22~beta4")
+
+
+def test_suite_version_comes_from_running_package(tmp_path, monkeypatch):
+    monkeypatch.setattr(core_version, "__file__", str(tmp_path / "release_version.py"))
+    assert core_version.installed_suite_version() == ""
+    (tmp_path / "suite-version").write_text("1.1.22~beta4+projectm1+suite16\n")
+    assert core_version.installed_suite_version() == "1.1.22~beta4+projectm1+suite16"

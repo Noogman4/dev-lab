@@ -1,5 +1,10 @@
 {
   "version": "1.1.21",
   "download_url": "https://netmonroots.com/downloads.html",
-  "published_at": "2026-09-19"
+  "published_at": "2026-09-19",
+  "beta": {
+    "version": "1.1.22~beta4",
+    "package_version": "1.1.22~beta4+projectm1+suite17",
+    "download_url": "https://netmonroots.com/downloads.html#package"
+  }
 }

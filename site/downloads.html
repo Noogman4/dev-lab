@@ -6,7 +6,7 @@
   <title>NetMonRoots | Download, Doku und Verifikation</title>
   <meta
     name="description"
-    content="Zentrale Downloadseite fuer NetMon mit Debian-Paket, Dokumentation, SHA256-Pruefsummen, Verifikation und Release-Hinweisen."
+    content="NetMonRoots Suite 17 Beta, Secure Browser und Linux Command Reader für Linux herunterladen. Mit Produktvideos und Prüfsummen für alle drei Pakete."
   >
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="apple-touch-icon" href="./favicon.png">
@@ -15,7 +15,7 @@
   <link rel="alternate" hreflang="en" href="https://netmonroots.com/en/downloads.html">
   <link rel="alternate" hreflang="x-default" href="https://netmonroots.com/downloads.html">
   <meta property="og:title" content="NetMonRoots | Download, Doku und Verifikation">
-  <meta property="og:description" content="Zentrale Downloadseite fuer NetMon mit Debian-Paket, Dokumentation, SHA256-Pruefsummen, Verifikation und Release-Hinweisen.">
+  <meta property="og:description" content="NetMonRoots Suite 17 Beta, Secure Browser und Linux Command Reader für Linux herunterladen. Mit Produktvideos und Prüfsummen für alle drei Pakete.">
   <meta property="og:url" content="https://netmonroots.com/downloads.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NetMon Roots">
@@ -24,10 +24,11 @@
   <meta property="og:image" content="https://netmonroots.com/favicon.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="NetMonRoots | Download, Doku und Verifikation">
-  <meta name="twitter:description" content="Zentrale Downloadseite fuer NetMon mit Debian-Paket, Dokumentation, SHA256-Pruefsummen, Verifikation und Release-Hinweisen.">
+  <meta name="twitter:description" content="NetMonRoots Suite 17 Beta, Secure Browser und Linux Command Reader für Linux herunterladen. Mit Produktvideos und Prüfsummen für alle drei Pakete.">
   <meta name="twitter:image" content="https://netmonroots.com/favicon.png">
   <link rel="stylesheet" href="./styles.css">
   <link id="theme-style" rel="stylesheet" href="./theme-bright.css">
+  <link rel="stylesheet" href="./products.css">
 </head>
 <body class="downloads-page">
   <div class="page-shell docs-page downloads-page-shell">
@@ -68,18 +69,60 @@
 
     <main>
       <section class="section" id="package">
-        <div class="section-heading">
-          <p class="eyebrow">Paketdownload</p>
-        </div>
-        <div class="download-layout">
-          <article class="download-card featured">
-            <p class="download-label">Final Release</p>
-            <h3>NetMon 1.1.21 fuer Debian/Ubuntu-basierte Systeme</h3>
-            <p>Aktuelles Final-Release-Paket fuer Installation, Betrieb und Verifikation.</p>
-            <div class="inline-actions">
-              <a class="button button-primary" href="/download.php?id=netmon-deb&amp;src=downloads-de&amp;lang=de">.deb herunterladen</a>
+        <div class="section-heading"><h1>Downloads für Linux</h1></div>
+        <div class="product-list">
+          <article class="download-card product-row">
+            <div class="product-info">
+              <p class="download-label">Suite 17 · Beta</p>
+              <h2>NetMonRoots</h2>
+              <p>Netzwerk überwachen, Firewall verwalten und Linux-Probleme untersuchen. Suite 17 enthält auch den Secure Browser und den Linux Command Reader.</p>
+              <a class="button button-primary" href="/download.php?id=netmonroots-suite17&amp;src=downloads-de&amp;lang=de" aria-label="NetMonRoots – .deb herunterladen">.deb herunterladen</a>
+              <small>Linux · amd64 · 487 MB</small>
             </div>
+            <figure class="product-film">
+              <video controls playsinline preload="none" poster="./videos/netmonroots.jpg" aria-label="NetMonRoots – Produktvideo">
+                <source src="./videos/netmonroots.mp4" type="video/mp4">
+                <track kind="captions" src="./videos/netmonroots-de.vtt" srclang="de" label="Deutsch">
+                <a href="./videos/netmonroots.mp4">Produktvideo (MP4)</a>
+              </video>
+              <figcaption>NetMonRoots · 7:00 min · Deutsche Untertitel verfügbar</figcaption>
+            </figure>
           </article>
+          <article class="download-card product-row">
+            <div class="product-info">
+              <p class="download-label">Standalone · 0.1.0~local2</p>
+              <h2>Secure Browser</h2>
+              <p>Lege getrennte Firefox-Profile an und bestimme, welche Webseiten sie öffnen dürfen. Die eigenständige App startest du mit <code>secure-browser</code>.</p>
+              <a class="button button-primary" href="/download.php?id=secure-browser&amp;src=downloads-de&amp;lang=de" aria-label="Secure Browser – .deb herunterladen">.deb herunterladen</a>
+              <small>Linux · amd64 · 61 MB</small>
+            </div>
+            <figure class="product-film">
+                <video controls playsinline preload="none" poster="./videos/secure-browser.jpg" aria-label="Secure Browser – Produktvideo">
+                  <source src="./videos/secure-browser.mp4" type="video/mp4">
+                  <a href="./videos/secure-browser.mp4">Produktvideo (MP4)</a>
+                </video>
+                <figcaption>Secure Browser · 1:29 min</figcaption>
+              </figure>
+          </article>
+          <article class="download-card product-row">
+            <div class="product-info">
+              <p class="download-label">Standalone · 0.1.0~dev0</p>
+              <h2>Linux Command Reader</h2>
+              <p>Schlage Linux-Befehle nach, lerne anhand von Beispielen und prüfe dein Wissen mit Quizfragen.</p>
+              <a class="button button-primary" href="/download.php?id=linux-command-reader&amp;src=downloads-de&amp;lang=de" aria-label="Linux Command Reader – .deb herunterladen">.deb herunterladen</a>
+              <small>Linux · amd64 · 62 MB</small>
+            </div>
+            <figure class="product-film">
+                <video controls playsinline preload="none" poster="./videos/linux-command-reader.jpg" aria-label="Linux Command Reader – Produktvideo">
+                  <source src="./videos/linux-command-reader.mp4" type="video/mp4">
+                  <a href="./videos/linux-command-reader.mp4">Produktvideo (MP4)</a>
+                </video>
+                <figcaption>Linux Command Reader · 1:18 min</figcaption>
+              </figure>
+          </article>
+        </div>
+        <p class="product-checksums"><a href="./packages/SHA256SUMS">SHA256-Prüfsummen für diese drei Downloads</a></p>
+        <div class="download-layout">
           <article class="download-card">
             <h3>Vor dem Download pruefen</h3>
             <p>Bitte zuerst die Seite <code>Aktuelles</code> ansehen. Dort werden kuenftig Hinweise zu bekannten Problemen und Systembesonderheiten gesammelt.</p>
@@ -88,7 +131,8 @@
             </div>
           </article>
           <article class="download-card">
-            <h3>Hash</h3>
+            <h3>NetMon 1.1.21 · Final Release</h3>
+            <p><a href="/download.php?id=netmon-deb&amp;src=downloads-de&amp;lang=de">Stabile Version herunterladen</a></p>
             <p><a href="/download.php?id=sha256sums&amp;src=downloads-de-hash&amp;lang=de"><code>/dist/SHA256SUMS</code></a></p>
             <pre><code>sha256sum -c SHA256SUMS</code></pre>
           </article>
@@ -145,7 +189,7 @@
 
       <section class="section" id="verify">
         <div class="section-heading">
-          <p class="eyebrow">Verifikation</p>
+          <p class="eyebrow">Verifikation · NetMon 1.1.21</p>
         </div>
         <div class="faq-grid">
           <article class="faq-card">

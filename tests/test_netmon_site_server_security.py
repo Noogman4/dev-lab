@@ -636,6 +636,12 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
         "index.html": "SYNTHETIC-NETMON-WEBSITE",
         "styles.css": "body {}",
         "app.js": "console.log('preview');",
+        "atlasaudio-merry-christmas-617590.mp3": "SYNTHETIC-MUSIC",
+        "videos/netmonroots.mp4": "NETMONROOTS-FILM",
+        "videos/netmonroots-de.vtt": "WEBVTT",
+        "videos/secure-browser.mp4": "BROWSER-CLIP",
+        "videos/linux-command-reader.mp4": "READER-CLIP",
+        "packages/SHA256SUMS": "CHECKSUMS",
         "latest-version.json": '{"version":"test"}',
         "robots.txt": "User-agent: *",
         "sitemap.xml": "<urlset/>",
@@ -653,6 +659,12 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
     assert http_request(port, "/")[0] == 200
     assert http_request(port, "/site/")[0] == 200
     assert http_request(port, "/en/") == (200, b"ENGLISH-PREVIEW")
+    for product in ("netmonroots-suite17", "secure-browser", "linux-command-reader"):
+        path = f"packages/{product}-amd64.deb"
+        (root / "site" / path).write_text(product)
+        assert http_request(port, "/download.php?id=" + product)[0] == 302
+        assert http_request(port, "/" + path) == (200, product.encode())
+    assert http_request(port, "/download.php?id=unknown")[0] == 404
     assert http_request(port, "/site/index.html", "HEAD") == (200, b"")
     listeners = [
         line.split()[1]
@@ -683,6 +695,7 @@ def test_public_preview_denies_private_files_and_traversal(public_preview):
         "site/data/download-stats.json",
         "site/data/private.html",
         "site/config.json",
+        "site/private.mp3",
         "site/README.md",
     ]
     for name in private:

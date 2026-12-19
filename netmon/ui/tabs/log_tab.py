@@ -266,10 +266,15 @@ def build_log_tab(app):
     system_tabs.pack(fill="both", expand=True)
     view = build_system_logs_view(app, system_tabs)
     files = SystemFilesView(app, system_tabs)
+    app.system_files_view = files
     system_tabs.add(view.frame, text=app.tr("tab_system_log_entries", "Protokolle"))
     system_tabs.add(files.frame, text=app.tr("tab_system_files", "Systemdateien"))
 
     def _subtab_changed(_event=None):
+        tour = vars(app).get("guided_tour")
+        if tour is not None and tour.is_active():
+            # Selecting a page for a tour must not load logs or system files.
+            return
         try:
             if app.log_subtabs.select() == str(app.tab_log_system):
                 if system_tabs.select() == str(files.frame):

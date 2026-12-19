@@ -125,6 +125,43 @@ stage_release_docs() {
     "$target/netmon_dokumentation_${DOCS_VERSION}.html"
 }
 
+stage_website_payload() {
+  local dist="$PUBLIC_DIR/dist" name archive
+  if [[ "$APP_VERSION" == "$PKG_VERSION" ]]; then
+    build_release_deb "$dist"
+    stage_release_docs "$DIST_DOCS_DIR"
+    return
+  fi
+  archive="$ROOT_DIR/packaging/stable/$PKG_VERSION"
+  for name in "netmon_${PKG_VERSION}_all.deb" "docs/netmon_dokumentation_${PKG_VERSION}.pdf" \
+      "docs/netmon_dokumentation_${PKG_VERSION}.html" SHA256SUMS SHA256SUMS.minisig; do
+    copy_release_file "$archive/$name" "$dist/$name"
+  done
+  bash "$ROOT_DIR/scripts/verify_netmon_signature.sh" \
+    "$PINNED_MINISIGN_PUBKEY" "$dist/SHA256SUMS.minisig" "$SUMS_FILE"
+  (
+    cd "$dist"
+    sha256sum "netmon_${PKG_VERSION}_all.deb" "docs/netmon_dokumentation_${PKG_VERSION}.pdf" \
+      "docs/netmon_dokumentation_${PKG_VERSION}.html"
+  ) | cmp - "$SUMS_FILE"
+  RELEASE_STAGED_DEB="$dist/netmon_${PKG_VERSION}_all.deb"
+  RELEASE_DEB_SHA256="$(python3 "$ROOT_DIR/scripts/netmon_release_deb_receipt.py" identity \
+    "$RELEASE_STAGED_DEB" --version "$PKG_VERSION")"
+  readonly RELEASE_DEB_SHA256
+  python3 "$ROOT_DIR/scripts/netmon_release_deb_receipt.py" docs "$RELEASE_STAGED_DEB" \
+    --sha256 "$RELEASE_DEB_SHA256" "$DIST_DOCS_DIR/netmon_dokumentation_${PKG_VERSION}.pdf" \
+    "$DIST_DOCS_DIR/netmon_dokumentation_${PKG_VERSION}.html"
+}
+
+sign_website_payload() {
+  if [[ "$APP_VERSION" == "$PKG_VERSION" ]]; then
+    write_release_checksums
+    sign_release
+  else
+    copy_release_file "$PINNED_MINISIGN_PUBKEY" "$MINISIGN_PUBKEY_TARGET"
+  fi
+}
+
 write_release_checksums() {
   # Preserve the approved digest, rather than approving staged bytes again by
   # hashing them after the receipt check. Later gates reject any replacement.

@@ -971,6 +971,10 @@ class CleanupAssistantTab:
             pass
 
     def _on_subtab_changed(self, _event=None):
+        tour = vars(self.app).get("guided_tour")
+        if tour is not None and tour.is_active():
+            # A walkthrough must not start a package scan or save a preference.
+            return
         key = self._selected_subtab_key()
         if key == "package_residue":
             self.package_residue_tab.open()

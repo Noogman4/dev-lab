@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>NetMon Dokumentation 1.1.21</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    body { font-family: Liberation Sans, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #202124; }
+    h1, h2, h3, h4 { color: #16263a; page-break-after: avoid; }
+    h1 { font-size: 20pt; border-bottom: 1px solid #c8d3df; padding-bottom: 4px; margin-top: 24px; }
+    h2 { font-size: 15pt; margin-top: 18px; }
+    h3 { font-size: 12.5pt; margin-top: 14px; }
+    a { color: #0b57d0; text-decoration: none; }
+    code, pre { font-family: Liberation Mono, monospace; font-size: 9.5pt; }
+    pre { background: #f5f7f9; border: 1px solid #d9e1e7; padding: 10px; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 14px 0; }
+    th, td { border: 1px solid #d9e1e7; padding: 6px 8px; vertical-align: top; text-align: left; }
+    th { background: #eef3f7; }
+    blockquote { margin: 10px 0; padding: 2px 12px; border-left: 3px solid #9db5cc; background: #f8fbfd; }
+    .title-page { page-break-after: always; }
+    .toc { page-break-after: always; }
+    .toc ul { list-style: none; padding-left: 0; }
+    .toc-file { font-weight: bold; margin: 10px 0 4px; }
+    .toc-level-1 { margin-left: 0; }
+    .toc-level-2 { margin-left: 14px; }
+    .toc-level-3 { margin-left: 28px; }
+    .toc-level-4 { margin-left: 42px; }
+    .doc-section { page-break-before: always; }
+    .doc-meta { color: #5f6368; font-size: 9.5pt; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <section class="title-page">
+    <h1>NetMon Dokumentation</h1>
+    <p>Version: NetMon Dokumentation 1.1.21</p>
+    <p>Kompakte Zusammenstellung der zentralen Projekt- und Nutzerdokumentation.</p>
+  </section>
+  <div class="toc"><h1 id="inhaltsverzeichnis">Inhaltsverzeichnis</h1>
+<div class="toc-section">
+<p class="toc-file"><a href="#doc-readme-md">README</a></p>
+<ul>
+<li class="toc-level-1"><a href="#netmon">NetMon</a></li>
+<li class="toc-level-2"><a href="#kurzbeschreibung">Kurzbeschreibung</a></li>
+<li class="toc-level-2"><a href="#hauptfunktionen">Hauptfunktionen</a></li>
+<li class="toc-level-2"><a href="#screenshots">Screenshots</a></li>
+<li class="toc-level-2"><a href="#installation">Installation</a></li>
+<li class="toc-level-3"><a href="#im-repository-deklarierte-python-abhaengigkeiten">Im Repository deklarierte Python-Abhaengigkeiten</a></li>
+<li class="toc-level-3"><a href="#im-startpfad-explizit-vorausgesetzt-oder-optional-importiert">Im Startpfad explizit vorausgesetzt oder optional importiert</a></li>
+<li class="toc-level-3"><a href="#debian-paketstand">Debian-Paketstand</a></li>
+<li class="toc-level-3"><a href="#beispiel-setup-unter-linux">Beispiel-Setup unter Linux</a></li>
+<li class="toc-level-2"><a href="#erste-schritte">Erste Schritte</a></li>
+<li class="toc-level-2"><a href="#externes-testlabor">Externes Testlabor</a></li>
+<li class="toc-level-2"><a href="#lizenz">Lizenz</a></li>
+<li class="toc-level-2"><a href="#kontakt">Kontakt</a></li>
+<li class="toc-level-2"><a href="#changelog">Changelog</a></li>
+</ul>
+</div>
+<div class="toc-section">
+<p class="toc-file"><a href="#doc-user-guide-md">USER GUIDE</a></p>
+<ul>
+<li class="toc-level-1"><a href="#benutzeranleitung-netmon">Benutzeranleitung NetMon</a></li>
+<li class="toc-level-2"><a href="#einfuehrung">Einfuehrung</a></li>
+<li class="toc-level-2"><a href="#was-ist-netmon">Was ist NetMon?</a></li>
+<li class="toc-level-2"><a href="#fuer-wen-ist-netmon-gedacht">Fuer wen ist NetMon gedacht?</a></li>
+<li class="toc-level-2"><a href="#installation">Installation</a></li>
+<li class="toc-level-3"><a href="#voraussetzungen">Voraussetzungen</a></li>
+<li class="toc-level-3"><a href="#installation-unter-linux">Installation unter Linux</a></li>
+<li class="toc-level-3"><a href="#abhaengigkeiten">Abhaengigkeiten</a></li>
+<li class="toc-level-2"><a href="#bedienung">Bedienung</a></li>
+<li class="toc-level-3"><a href="#netzwerkueberwachung">Netzwerkueberwachung</a></li>
+<li class="toc-level-3"><a href="#dns-guard-und-dns-steuerung">DNS Guard und DNS-Steuerung</a></li>
+<li class="toc-level-3"><a href="#firewall-und-security-monitoring">Firewall und Security-Monitoring</a></li>
+<li class="toc-level-3"><a href="#backup">Backup</a></li>
+<li class="toc-level-3"><a href="#radio">Radio</a></li>
+<li class="toc-level-3"><a href="#chat-chad">Chat / Chad</a></li>
+<li class="toc-level-3"><a href="#systeminformationen">Systeminformationen</a></li>
+<li class="toc-level-4"><a href="#vpn-profile-und-statusanzeige">VPN-Profile und Statusanzeige</a></li>
+<li class="toc-level-3"><a href="#speedtest-und-server-id">Speedtest und Server-ID</a></li>
+<li class="toc-level-3"><a href="#secure-browser">Secure Browser</a></li>
+<li class="toc-level-3"><a href="#scanfunktionen">Scanfunktionen</a></li>
+<li class="toc-level-3"><a href="#clamav-scans">ClamAV-Scans</a></li>
+<li class="toc-level-4"><a href="#laufenden-clamav-scan-im-terminal-pruefen">Laufenden ClamAV-Scan im Terminal pruefen</a></li>
+<li class="toc-level-3"><a href="#rkhunter-auswertung-und-referenzupdate">RKHunter-Auswertung und Referenzupdate</a></li>
+<li class="toc-level-3"><a href="#logs">Logs</a></li>
+<li class="toc-level-3"><a href="#theme-studio">Theme Studio</a></li>
+<li class="toc-level-3"><a href="#linux-hilfe">Linux-Hilfe</a></li>
+<li class="toc-level-2"><a href="#fehlerbehebung">Fehlerbehebung</a></li>
+<li class="toc-level-2"><a href="#bekannte-probleme">Bekannte Probleme</a></li>
+<li class="toc-level-2"><a href="#faq">FAQ</a></li>
+<li class="toc-level-2"><a href="#unklar-nicht-dokumentiert">Unklar / Nicht dokumentiert</a></li>
+</ul>
+</div>
+<div class="toc-section">
+<p class="toc-file"><a href="#doc-configuration-md">CONFIGURATION</a></p>
+<ul>
+<li class="toc-level-1"><a href="#konfiguration-netmon">Konfiguration NetMon</a></li>
+<li class="toc-level-2"><a href="#speicherorte">Speicherorte</a></li>
+<li class="toc-level-2"><a href="#konfigurationsdateien">Konfigurationsdateien</a></li>
+<li class="toc-level-2"><a href="#state-und-laufzeitdateien">State- und Laufzeitdateien</a></li>
+<li class="toc-level-2"><a href="#diagnose-und-supportdateien">Diagnose- und Supportdateien</a></li>
+<li class="toc-level-2"><a href="#standardwerte">Standardwerte</a></li>
+<li class="toc-level-2"><a href="#backup-restore">Backup / Restore</a></li>
+<li class="toc-level-2"><a href="#security-baseline-ufw-sysctl">Security Baseline / UFW-sysctl</a></li>
+<li class="toc-level-2"><a href="#unklar-nicht-dokumentiert">Unklar / Nicht dokumentiert</a></li>
+<li class="toc-level-2"><a href="#hinweise-zu-vpn-wireguard-profilen">Hinweise zu VPN-/WireGuard-Profilen</a></li>
+</ul>
+</div>
+<div class="toc-section">
+<p class="toc-file"><a href="#doc-security-md">SECURITY</a></p>
+<ul>
+<li class="toc-level-1"><a href="#security-hinweise-netmon">Security-Hinweise NetMon</a></li>
+<li class="toc-level-2"><a href="#netzwerkzugriffe">Netzwerkzugriffe</a></li>
+<li class="toc-level-2"><a href="#dns-aenderungen">DNS-Aenderungen</a></li>
+<li class="toc-level-2"><a href="#root-rechte-sudo">Root-Rechte / sudo</a></li>
+<li class="toc-level-3"><a href="#rkhunter-referenzdatenbank">RKHunter-Referenzdatenbank</a></li>
+<li class="toc-level-3"><a href="#clamav-signaturdatenbank">ClamAV-Signaturdatenbank</a></li>
+<li class="toc-level-2"><a href="#logging">Logging</a></li>
+<li class="toc-level-2"><a href="#datenschutz">Datenschutz</a></li>
+<li class="toc-level-3"><a href="#secure-browser">Secure Browser</a></li>
+<li class="toc-level-2"><a href="#risiken">Risiken</a></li>
+<li class="toc-level-2"><a href="#schutzmassnahmen">Schutzmassnahmen</a></li>
+<li class="toc-level-2"><a href="#benutzerhinweise">Benutzerhinweise</a></li>
+<li class="toc-level-2"><a href="#unklar-nicht-dokumentiert">Unklar / Nicht dokumentiert</a></li>
+<li class="toc-level-2"><a href="#audit-einordnung-k1-bis-k9">Audit-Einordnung K1 bis K9</a></li>
+<li class="toc-level-2"><a href="#bestaetigte-findings-nach-dem-audit">Bestaetigte Findings nach dem Audit</a></li>
+<li class="toc-level-3"><a href="#radio-station-urls-aus-externem-api">Radio-Station-URLs aus externem API</a></li>
+<li class="toc-level-3"><a href="#rkhunter-web-cmd-und-path-hijacking">rkhunter WEB_CMD und PATH-Hijacking</a></li>
+<li class="toc-level-3"><a href="#agent-cli-und-repo-pfad-confinement">Agent-CLI und Repo-Pfad-Confinement</a></li>
+<li class="toc-level-3"><a href="#fun-launcher-und-spielpfad-begrenzung">Fun-Launcher und Spielpfad-Begrenzung</a></li>
+</ul>
+</div>
+<div class="toc-section">
+<p class="toc-file"><a href="#doc-architecture-md">ARCHITECTURE</a></p>
+<ul>
+<li class="toc-level-1"><a href="#architektur-netmon">Architektur NetMon</a></li>
+<li class="toc-level-2"><a href="#systemarchitektur">Systemarchitektur</a></li>
+<li class="toc-level-3"><a href="#architekturueberblick">Architekturueberblick</a></li>
+<li class="toc-level-2"><a href="#gui-architektur">GUI-Architektur</a></li>
+<li class="toc-level-2"><a href="#backend-architektur">Backend-Architektur</a></li>
+<li class="toc-level-2"><a href="#konfigurations-und-laufzeitdaten">Konfigurations- und Laufzeitdaten</a></li>
+<li class="toc-level-2"><a href="#gui">GUI</a></li>
+<li class="toc-level-2"><a href="#backend">Backend</a></li>
+<li class="toc-level-2"><a href="#netzwerkmodule">Netzwerkmodule</a></li>
+<li class="toc-level-2"><a href="#logging">Logging</a></li>
+<li class="toc-level-2"><a href="#konfiguration">Konfiguration</a></li>
+<li class="toc-level-2"><a href="#moduldiagramm-nach-codebereichen">Moduldiagramm nach Codebereichen</a></li>
+<li class="toc-level-2"><a href="#unklar-nicht-dokumentiert">Unklar / Nicht dokumentiert</a></li>
+</ul>
+</div>
+<div class="toc-section">
+<p class="toc-file"><a href="#doc-deb-packaging-plan-md">DEB PACKAGING PLAN</a></p>
+<ul>
+<li class="toc-level-1"><a href="#debian-packaging-plan">Debian Packaging Plan</a></li>
+<li class="toc-level-2"><a href="#ziel">Ziel</a></li>
+<li class="toc-level-2"><a href="#vorgeschlagene-paketstruktur">Vorgeschlagene Paketstruktur</a></li>
+<li class="toc-level-3"><a href="#debian-metadaten">Debian-Metadaten</a></li>
+<li class="toc-level-3"><a href="#starter-und-desktop-integration">Starter und Desktop-Integration</a></li>
+<li class="toc-level-3"><a href="#applikationscode">Applikationscode</a></li>
+<li class="toc-level-2"><a href="#statische-daten-und-assets">Statische Daten und Assets</a></li>
+<li class="toc-level-3"><a href="#mitliefern">Mitliefern</a></li>
+<li class="toc-level-3"><a href="#optional-mitliefern">Optional mitliefern</a></li>
+<li class="toc-level-2"><a href="#nicht-in-die-deb">Nicht in die <code>.deb</code></a></li>
+<li class="toc-level-2"><a href="#abhaengigkeiten">Abhaengigkeiten</a></li>
+<li class="toc-level-3"><a href="#depends"><code>Depends</code></a></li>
+<li class="toc-level-3"><a href="#recommends"><code>Recommends</code></a></li>
+<li class="toc-level-3"><a href="#suggests"><code>Suggests</code></a></li>
+<li class="toc-level-2"><a href="#hinweise-zur-python-laufzeit">Hinweise zur Python-Laufzeit</a></li>
+<li class="toc-level-2"><a href="#konsequenz-fuer-den-builder">Konsequenz fuer den Builder</a></li>
+<li class="toc-level-2"><a href="#festgelegte-entscheidungen">Festgelegte Entscheidungen</a></li>
+<li class="toc-level-2"><a href="#deinstaller-stand">Deinstaller-Stand</a></li>
+<li class="toc-level-2"><a href="#netmon-dark"><code>netmon-dark</code></a></li>
+</ul>
+</div>
+<div class="toc-section">
+<p class="toc-file"><a href="#doc-changelog-md">CHANGELOG</a></p>
+<ul>
+<li class="toc-level-1"><a href="#changelog">Changelog</a></li>
+<li class="toc-level-2"><a href="#2026-09-19-version-1-1-21">2026-09-19 - Version 1.1.21</a></li>
+<li class="toc-level-2"><a href="#2026-07-19-unreleased">2026-07-19 - Unreleased</a></li>
+<li class="toc-level-2"><a href="#2026-07-18-version-1-1-19">2026-07-18 - Version 1.1.19</a></li>
+<li class="toc-level-2"><a href="#2026-07-17-version-1-1-18">2026-07-17 - Version 1.1.18</a></li>
+<li class="toc-level-2"><a href="#2026-07-11-version-1-1-17">2026-07-11 - Version 1.1.17</a></li>
+<li class="toc-level-2"><a href="#2026-07-07-version-1-1-16">2026-07-07 - Version 1.1.16</a></li>
+<li class="toc-level-2"><a href="#2026-07-05-version-1-1-16">2026-07-05 - Version 1.1.16</a></li>
+<li class="toc-level-2"><a href="#2026-06-29-version-1-1-15">2026-06-29 - Version 1.1.15</a></li>
+<li class="toc-level-2"><a href="#2026-06-28-version-1-1-14">2026-06-28 - Version 1.1.14</a></li>
+<li class="toc-level-2"><a href="#2026-06-21-version-1-1-13">2026-06-21 - Version 1.1.13</a></li>
+<li class="toc-level-2"><a href="#2026-06-14-version-1-1-10">2026-06-14 - Version 1.1.10</a></li>
+</ul>
+</div>
+</div>
+  <section class="doc-section"><h1 id="doc-readme-md">README</h1><p class="doc-meta">Quelle: docs/README.md</p><h1 id="netmon">NetMon</h1>
+<p>Dokumentierter Paket- und App-Stand: <code>1.1.21</code>.</p>
+<p>NetMon ist eine Linux-GUI fuer Netzwerk-, DNS-, Firewall-, VPN-, Security-, Radio- und Hilfsfunktionen. Der Startpfad liegt in <code>netmon/main.py</code>, die Hauptoberflaeche in <code>netmon/app.py</code>, und die Funktionslogik ist in Controller-, Service- und Tab-Module aufgeteilt.</p>
+<h2 id="kurzbeschreibung">Kurzbeschreibung</h2>
+<p>NetMon kombiniert klassische Netzwerk-Werkzeuge, DNS-/DoT-Steuerung, Firewall- und Sicherheitspruefungen, VPN-Slots, Radio, Theme Studio, Linux-Hilfe und Chad-Analyse in einer Tk-/ttk-Oberflaeche. Der Code verwendet fuer die GUI <code>tkinter</code>, fuer den Start einen Splash-/Lock-/Crash-Flow und fuer viele Teilbereiche klar getrennte Controller- und Service-Module.</p>
+<h2 id="hauptfunktionen">Hauptfunktionen</h2>
+<ul>
+<li>GUI-Start ueber <code>python -m netmon</code> mit optionalen Modi <code>--headless</code>, <code>--headless-smoke</code> und <code>--theme</code>.</li>
+<li>Haupttabs fuer Log, Trace, Verbindungen, DNS, Chad, Download-Scan, Einstellungen sowie verschachtelte Bereiche <code>System</code>, <code>Tools</code> und <code>Security</code>.</li>
+<li>DNS-Funktionen inklusive DNS Guard, DNS-over-TLS-Profilen und Resolver-Pruefungen.</li>
+<li>Firewall-, UFW-, Killswitch- und Packet-Capture-Funktionen.</li>
+<li>Security-Monitoring mit Security-Events, Startup Guard, Process Guard, Repository Guard, Roots Baseline Guard, ClamAV, Lynis und RKHunter.</li>
+<li>ClamAV-Schnellscan mit dauerhaft konfigurierbaren Standard- und eigenen Ordnern, sichtbarer Laufzeit, Abbruchfunktion sowie Fund- und Quarantaeneverwaltung.</li>
+<li>RKHunter-Auswertung mit deterministischer Risikoklassifizierung, ergaenzender <code>dpkg -V</code>-Pruefung und streng geschuetzter manueller Referenzuebernahme.</li>
+<li>Radio-Modul mit eingebetteter und losgeloester Radio-App, Datenbank-/Favoriten-/Settings-Dateien und optionalem projectM-Visualizer.</li>
+<li>Theme Studio fuer das Pop-Testprofil inklusive Speichern/Laden von Profilen.</li>
+<li>Linux-Hilfe mit Such-/Glossaransicht, Prompt-Kopie fuer externe PDF-Erstellung und importierbarer PDF-Bibliothek.</li>
+<li>Cleanup Assistant, HDD-/Link-/VPN-Slot-Verwaltung und Chad-Analyse.</li>
+<li>Secure Browser fuer getrennte, gehaertete Firefox-Instanzen pro Webdienst mit Sicherheitsprofilen, Domain-Whitelist, Dry-Run und verwalteten Cookie-/Login-Optionen.</li>
+<li>Gefuehrte Touren im Setup, einschliesslich einer zweisprachigen Secure-Browser-Tour mit ausfuehrlicher Datenschutz- und Grenzen-Erklaerung.</li>
+<li>VPN-Profilverwaltung mit konsistenter Slot-/Privacy-Bereinigung und automatischer Aktualisierung der oeffentlichen IP nach einem Profilwechsel.</li>
+<li>About-Dialog mit Online-Versionspruefung gegen <code>netmonroots.com</code> und automatischer Weiterleitung auf die Downloadseite bei neueren Website-Releases.</li>
+<li>Support-/Diagnosebereich mit lokalem Supportpaket-Export und sichtbarem Datenschutzhinweis vor dem Versand.</li>
+<li>Paketierter Deinstaller mit optionaler Bereinigung von NetMon-, WireGuard-, NetworkManager- und Testsystem-Resten.</li>
+<li>Aktueller Security-Audit-Stand fuer die Produktdoku: Runde 12 auf Basis von <code>1.1.21</code>; die PDF-Fassung von Runde 11 bleibt als Archiv erhalten.</li>
+</ul>
+<h2 id="screenshots">Screenshots</h2>
+<blockquote><p>Screenshot-Platzhalter: Hauptfenster mit Haupttabs.</p></blockquote>
+<blockquote><p></p></blockquote>
+<blockquote><p>Screenshot-Platzhalter: Radio-Tab mit aktuellem Sender, Steuerung &amp; EQ und projectM.</p></blockquote>
+<blockquote><p></p></blockquote>
+<blockquote><p>Screenshot-Platzhalter: Security-Bereich mit Firewall-/Monitoring-Ansicht.</p></blockquote>
+<h2 id="installation">Installation</h2>
+<h3 id="im-repository-deklarierte-python-abhaengigkeiten">Im Repository deklarierte Python-Abhaengigkeiten</h3>
+<ul>
+<li><code>requirements.txt</code>: <code>psutil</code>, <code>PySide6</code></li>
+<li><code>pyproject.toml</code>: <code>requires-python &gt;=3.11</code></li>
+</ul>
+<h3 id="im-startpfad-explizit-vorausgesetzt-oder-optional-importiert">Im Startpfad explizit vorausgesetzt oder optional importiert</h3>
+<ul>
+<li><code>tkinter</code> wird in <code>netmon/main.py</code> fuer die GUI vorausgesetzt.</li>
+<li><code>Pillow</code> (<code>PIL</code>) wird im Start-Splash optional verwendet.</li>
+<li><code>Pillow.ImageTk</code> wird fuer Bild-/Log-Overlay-Pfade benoetigt; unter Debian/Ubuntu ist dafuer typischerweise <code>python3-pil.imagetk</code> erforderlich.</li>
+<li><code>requests</code> wird im Online-AI-Service optional verwendet; ohne <code>requests</code> faellt der Code auf <code>urllib</code> zurueck.</li>
+</ul>
+<h3 id="debian-paketstand">Debian-Paketstand</h3>
+<ul>
+<li>Aktueller Test-/Paketstand in diesem Repository: <code>1.1.21</code></li>
+<li>Build-Skript: <code>scripts/build_netmon_deb.sh</code></li>
+<li>Ergebnisdatei: <code>dist/netmon_&lt;version&gt;_all.deb</code></li>
+<li>Harte Laufzeitabhaengigkeiten im Paket: <code>udisks2</code>, <code>cryptsetup</code></li>
+<li>Paket liefert derzeit unter anderem:</li>
+<li><code>netmon</code></li>
+<li><code>netmon-uninstall</code></li>
+<li><code>netmon.desktop</code></li>
+<li><code>netmon-uninstall.desktop</code></li>
+<li><code>netmon.png</code></li>
+<li><code>netmon-radio.png</code> als Radio-spezifisches Asset</li>
+<li>Secure-Browser-Manager und dessen Builder-/Policy-Ressourcen</li>
+<li>aktuelle HTML-/PDF-Dokumentation fuer Version <code>1.1.21</code></li>
+</ul>
+<h3 id="beispiel-setup-unter-linux">Beispiel-Setup unter Linux</h3>
+<pre><code>python3 -m venv .venv
+./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python -m netmon --headless
+./.venv/bin/python -m netmon</code></pre>
+<p>Wenn <code>tkinter</code> fehlt, meldet <code>netmon/main.py</code> explizit den Debian/Ubuntu-Hinweis <code>sudo apt install -y python3-tk</code>.</p>
+<h2 id="erste-schritte">Erste Schritte</h2>
+<ol>
+<li>Optional im Headless-Modus pruefen: <code>./.venv/bin/python -m netmon --headless</code></li>
+<li>GUI starten: <code>./.venv/bin/python -m netmon</code></li>
+<li>Im Bereich <code>Settings</code> / <code>Theme Studio</code> Theme und Sprache pruefen.</li>
+<li>DNS-, Firewall- und Security-Bereiche nur mit passender Linux-Umgebung und ggf. <code>sudo</code> nutzen.</li>
+<li>Weitere Details: <a href="./USER_GUIDE.md">USER_GUIDE.md</a>, <a href="./DEVELOPER_GUIDE.md">DEVELOPER_GUIDE.md</a>, <a href="./CONFIGURATION.md">CONFIGURATION.md</a></li>
+</ol>
+<h2 id="externes-testlabor">Externes Testlabor</h2>
+<ul>
+<li>Fuer ein externes Linux-Testlabor auf <code>/media/happy/Work2/netmon-lab</code> siehe <a href="./LAB_WORKFLOW.md">LAB_WORKFLOW.md</a>.</li>
+<li>Ein neuer Run-Ordner laesst sich mit <code>scripts/lab/init_test_run.sh</code> vorbereiten.</li>
+</ul>
+<h2 id="lizenz">Lizenz</h2>
+<p>NetMon verweist im aktuellen Stand auf <code>GPL-3.0-or-later</code>. Relevante Dateien:</p>
+<ul>
+<li><code>LICENSE</code></li>
+<li><code>THIRD_PARTY_NOTICES.md</code></li>
+<li>AppStream-Metadaten unter <code>packaging/netmon.metainfo.xml</code></li>
+</ul>
+<h2 id="kontakt">Kontakt</h2>
+<p>Projekt-/Support-Kontakte im aktuellen Stand:</p>
+<ul>
+<li><code>info@netmonroots.com</code></li>
+<li><code>support@netmonroots.com</code></li>
+</ul>
+<h2 id="changelog">Changelog</h2>
+<p>Siehe <a href="./CHANGELOG.md">CHANGELOG.md</a>.</p></section>
+<section class="doc-section"><h1 id="doc-user-guide-md">USER GUIDE</h1><p class="doc-meta">Quelle: docs/USER_GUIDE.md</p><h1 id="benutzeranleitung-netmon">Benutzeranleitung NetMon</h1>
+<h2 id="einfuehrung">Einfuehrung</h2>
+<p>NetMon ist eine Linux-Anwendung mit grafischer Oberfläche auf Basis von <code>tkinter</code>/<code>ttk</code>. Der Code verbindet Netzwerkwerkzeuge, DNS-/Firewall-Steuerung, Sicherheitspruefungen, Radio, Theme Studio, Linux-Hilfe, Cleanup-Funktionen und Chad-Analyse in einer einzigen Anwendung.</p>
+<h2 id="was-ist-netmon">Was ist NetMon?</h2>
+<p>NetMon ist laut Codebasis eine Desktop-Anwendung fuer Netzwerk- und Security-Aufgaben mit zusaetzlichen Hilfsfunktionen. Der zentrale Einstiegspunkt ist <code>netmon/main.py</code>, die Hauptklasse ist <code>App</code> in <code>netmon/app.py</code>.</p>
+<h2 id="fuer-wen-ist-netmon-gedacht">Fuer wen ist NetMon gedacht?</h2>
+<ul>
+<li>Fuer Linux-Nutzer, die DNS, Firewall, VPN, Security-Events und Netzwerk-Tools ueber eine GUI bedienen wollen.</li>
+<li>Fuer Nutzer, die Logik in Tabs statt in einzelnen Shell-Kommandos nutzen moechten.</li>
+<li>Fuer Entwickler oder Power-User, die zusaetzlich Radio, Theme Studio, Linux-Hilfe und Chad-Analyse verwenden.</li>
+</ul>
+<h2 id="installation">Installation</h2>
+<h3 id="voraussetzungen">Voraussetzungen</h3>
+<ul>
+<li>Python <code>&gt;=3.11</code> laut <code>pyproject.toml</code>.</li>
+<li>GUI-Unterstuetzung ueber <code>tkinter</code> laut Startpfad in <code>netmon/main.py</code>.</li>
+<li>Python-Pakete aus <code>requirements.txt</code>: <code>psutil</code>, <code>PySide6</code>.</li>
+<li>Optionale Pakete im Code: <code>Pillow</code> fuer Splash/Logo-Verarbeitung, <code>requests</code> fuer Onlinezugriffe, <code>openpyxl</code> fuer Linux-Hilfe-Import.</li>
+</ul>
+<h3 id="installation-unter-linux">Installation unter Linux</h3>
+<pre><code>python3 -m venv .venv
+./.venv/bin/pip install -r requirements.txt
+./.venv/bin/python -m netmon --headless
+./.venv/bin/python -m netmon</code></pre>
+<p>Wenn beim GUI-Start <code>tkinter</code> fehlt, verweist <code>netmon/main.py</code> auf <code>sudo apt install -y python3-tk</code>.</p>
+<h3 id="abhaengigkeiten">Abhaengigkeiten</h3>
+<ul>
+<li>In vielen Bereichen werden externe Linux-Tools nur verwendet, wenn sie vorhanden sind, z. B. <code>ufw</code>, <code>wg-quick</code>, <code>resolvectl</code>, <code>traceroute</code>, <code>mtr</code>, <code>nmap</code>, <code>iftop</code>, <code>htop</code>, <code>tcpdump</code>, <code>wireshark</code>, <code>flatpak</code> oder <code>projectM</code>.</li>
+<li>Der Code prueft fehlende Tools an mehreren Stellen und gibt Hinweise im UI oder Log aus.</li>
+</ul>
+<h2 id="bedienung">Bedienung</h2>
+<h3 id="netzwerkueberwachung">Netzwerkueberwachung</h3>
+<ul>
+<li><strong>Zweck:</strong> Die Tabs <code>Trace</code>, <code>Verbindungen</code>, <code>MTR</code>, <code>Nmap</code>, <code>iftop</code> und <code>htop</code> bilden den Kern fuer Netzwerkbeobachtung und klassische Netzwerktests.</li>
+<li><strong>Beschreibung:</strong> Navigation ueber Haupttab <code>Trace</code>/<code>Verbindungen</code> sowie Tools-Untertabs.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: Trace-, Verbindungen- und Nmap-Ansicht.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: Hosts pruefen, Hops analysieren, offene Ports scannen, Traffic beobachten.</li>
+</ul>
+<h3 id="dns-guard-und-dns-steuerung">DNS Guard und DNS-Steuerung</h3>
+<ul>
+<li><strong>Zweck:</strong> Der DNS-Tab kombiniert DNS-Check, DNS-Profile, DNS Guard und DNS-over-TLS.</li>
+<li><strong>Beschreibung:</strong> Die Auswertung steckt im <code>DNSControlService</code>; der App-Code fuehrt Statusvariablen fuer Resolver, Konflikte, DNS Guard und DoT.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: DNS-Tab mit DNS Guard und DoT-Profilen.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: Resolver pruefen, Abweichungen erkennen, DoT-Konfiguration setzen.</li>
+</ul>
+<h3 id="firewall-und-security-monitoring">Firewall und Security-Monitoring</h3>
+<ul>
+<li><strong>Zweck:</strong> Der Security-Bereich enthaelt Firewall/UFW, Security-Events, Process Guard, Startup Guard, Repository Guard, Roots Baseline Guard, ClamAV, Lynis, RKHunter und Packet Capture.</li>
+<li><strong>Beschreibung:</strong> Die Oberflaechen entstehen in <code>netmon/ui/tabs/security_tabs.py</code>; die Logik steckt in separaten Controllern.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: Security-Notebook mit Firewall- und Monitoring-Ansicht.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: UFW-Status pruefen, Security-Logs sichten, Baselines erstellen, Paketmitschnitte starten.</li>
+<li><strong>VPN/UFW-Hinweis:</strong> Nach einem erfolgreichen VPN-Profilwechsel synchronisiert NetMon die referenzierten Interface- und UDP-Endpoint-Regeln wieder mit UFW, auch wenn der Killswitch aus ist.</li>
+<li><strong>Haertungshinweis:</strong> Der Lynis-/Haertungsbereich verwaltet Baseline-Transferpakete</li>
+</ul>
+<p>und kann freigegebene Kernel-/UFW-Haertung anwenden. Bei UFW-sysctl-Konflikten nennt NetMon <code>/etc/ufw/sysctl.conf</code> als Ursache; <code>log_martians</code> kann dort dauerhaft auf den NetMon-Sollwert gesetzt werden.</p>
+<h3 id="backup">Backup</h3>
+<ul>
+<li><strong>Zweck:</strong> Der Backup-Tab buendelt Timeshift-Start/-Pruefung, Desktop-Datensicherung</li>
+</ul>
+<p>und den Export eigener NetMon-Ordner.</p>
+<ul>
+<li><strong>Beschreibung:</strong> Die NetMon-Sicherung exportiert ausgewaehlte Ordner unter</li>
+</ul>
+<p><code>Dokumente/NetMon</code>. Wenn <code>Security</code> ausgewaehlt ist, wird auch der Security-Unterordner inklusive Baseline-Transferpaketen mitgesichert.</p>
+<ul>
+<li><strong>Bedienregel:</strong> Baseline-Transferpakete werden im Haertungs-Tab bearbeitet,</li>
+</ul>
+<p>nicht im Backup-Tab. Der Backup-Tab enthaelt deshalb nur Sicherungs- und Oeffnen-Aktionen fuer die NetMon-Ordner.</p>
+<ul>
+<li><strong>Timeshift:</strong> <code>Timeshift pruefen</code> aktualisiert den Backup-Status, schreibt</li>
+</ul>
+<p>einen Logeintrag und zeigt eine kurze Rueckmeldung mit Timeshift-, Snapshot- und Root-Status.</p>
+<h3 id="radio">Radio</h3>
+<ul>
+<li><strong>Zweck:</strong> Der Radio-Tab ist ein eigener eingebetteter Player mit Stationen, Favoriten, EQ, Miniplayer und optionalem projectM-Visualizer.</li>
+<li><strong>Beschreibung:</strong> Funktionen liegen in <code>netmon/netmon_radio_app.py</code>, <code>netmon/netmon_radio_core.py</code> und <code>netmon/features/radio_controller.py</code>.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: Radio-Tab mit aktueller Station und projectM.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: Senderdatenbank laden, Station abspielen, Favoriten pflegen, Player losloesen.</li>
+<li><strong>Standalone-Verhalten:</strong> Das losgeloeste externe Radio startet nur noch im Darkmode; dort gibt es keine Theme-Umschaltung mehr.</li>
+</ul>
+<h3 id="chat-chad">Chat / Chad</h3>
+<ul>
+<li><strong>Zweck:</strong> Chad bietet lokale Prompt-Erzeugung und optionale Onlineanalyse.</li>
+<li><strong>Beschreibung:</strong> Es gibt zwei Tabs: Analyse und Einstellungen. Onlinezugriffe laufen ueber <code>AiOnlineService</code>, Prompt-Aufbereitung ueber <code>AiAnalysisService</code>.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: Chad Analyse und Chad Einstellungen.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: Log-/Security-/DNS-Ausgaben zusammenfassen und erklaeren lassen.</li>
+</ul>
+<h3 id="systeminformationen">Systeminformationen</h3>
+<ul>
+<li><strong>Zweck:</strong> Im Bereich <code>System</code> liegen Untertabs fuer allgemeine Systemansicht, HDD, Links und VPN-Slots.</li>
+<li><strong>Beschreibung:</strong> Die Builder liegen in <code>netmon/ui/tabs/system_tab.py</code>, <code>hdd_tab.py</code>, <code>links_tab.py</code> und <code>vpn_slots_tab.py</code>.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: System-Notebook mit Status, HDD und Links.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: Laufende Systemdaten, HDD-Slots, Schnelllinks und VPN-Profile pflegen.</li>
+<li><strong>Link-Slots rechts:</strong> Der Schnellzugriff bietet 20 frei beschreibbare Slots fuer interne Systemlinks oder externe HTTP-/HTTPS-Ziele. Vorhandene Belegungen der bisherigen Slots 1 bis 15 bleiben bei der Erweiterung erhalten.</li>
+<li><strong>VPN-Slots rechts:</strong> Der Schnellzugriff bietet 10 VPN-Slots in einheitlicher Groesse. Vorhandene Belegungen der bisherigen Slots 1 bis 5 bleiben erhalten; die Slots 6 bis 10 werden bei bestehenden Konfigurationen leer ergaenzt.</li>
+</ul>
+<h4 id="vpn-profile-und-statusanzeige">VPN-Profile und Statusanzeige</h4>
+<ul>
+<li>Eine markierte Zeile im VPN-Slot-Tab bestimmt das zu bearbeitende Profil auch dann, wenn das Formularfeld noch leer ist.</li>
+<li>Beim Loeschen eines Profils bereinigt NetMon normale VPN-Slots, primaere VPN-Slots und die Privacy-VPN-Auswahl, sofern sie auf dieses Profil verweisen.</li>
+<li>Nach einem erfolgreichen Profilwechsel fragt NetMon die oeffentliche IP und das Exit-Land neu ab. Die VPN-Ampel im Kernstatus wird nach Abschluss der Abfrage automatisch aktualisiert.</li>
+</ul>
+<h3 id="speedtest-und-server-id">Speedtest und Server-ID</h3>
+<ul>
+<li>Das optionale Feld <code>Server-ID</code> legt einen festen Speedtest-Server fest. Ein leeres Feld verwendet die automatische Serverauswahl des installierten Speedtest-CLI.</li>
+<li>Der Bedienblock ist vertikal aufgebaut: oben <code>Server-ID</code>, darunter <code>Speichern</code>, dann <code>Server-IDs abrufen</code>, <code>Speedtest starten</code> und <code>Speedtest-Verlauf</code>.</li>
+<li><code>Server-IDs abrufen</code> fragt asynchron bis zu 20 verfuegbare beziehungsweise nahe Server ab und schreibt ID, Anbieter, Ort, Land und vorhandene Entfernungsangaben in das NetMon-Log.</li>
+<li>Die gewuenschte ID kann anschliessend in das Feld <code>Server-ID</code> eingetragen und mit <code>Speichern</code> uebernommen werden. Die Abfrage traegt keine ID automatisch ein und startet noch keinen Geschwindigkeitstest.</li>
+<li>Unterstuetzt werden sowohl das offizielle Ookla-CLI <code>speedtest</code> als auch das Python-Werkzeug <code>speedtest-cli</code>; die konkret verfuegbare Serverliste wird vom jeweiligen Online-Dienst geliefert.</li>
+</ul>
+<h3 id="secure-browser">Secure Browser</h3>
+<ul>
+<li><strong>Zweck:</strong> Der Haupttab <code>Secure Browser</code> erstellt fuer ausgewaehlte Webdienste getrennte, gehaertete Firefox-Instanzen mit jeweils eigenem Profil.</li>
+<li><strong>Installationsort:</strong> Neue Instanzen liegen gemeinsam unter <code>Dokumente/NetMon/Secure Browser</code>; NetMon legt den Ordner beim ersten Zugriff automatisch an. Ein abweichender XDG-Dokumentenordner wird beruecksichtigt.</li>
+<li><strong>Privatsphaeregewinn:</strong> Cookies, Website-Speicher, Verlauf, Logins und Einstellungen bleiben vom normalen Browser und von anderen Secure-Browser-Instanzen getrennt. Das reduziert dienstuebergreifende Wiedererkennung und verhindert, dass mehrere sensible Webanwendungen ungewollt denselben lokalen Browserzustand teilen.</li>
+<li><strong>Hardening:</strong> Je nach Sicherheitsprofil koennen Telemetrie, Studies, Pocket, Sync, WebRTC, Formular-/Suchvorschlaege und spekulative Netzwerkzugriffe deaktiviert werden. Strenger Tracking-Schutz, HTTPS-Only und blockierte Drittanbieter-Cookies verringern weitere Datenabfluesse.</li>
+<li><strong>Website-Filter:</strong> Im Whitelist-Modus werden standardmaessig alle Ziele blockiert und nur konfigurierte Domains erlaubt. Notwendige Login-, Zahlungs- oder CDN-Domains muessen bewusst ergaenzt werden.</li>
+<li><strong>Cookie-Entscheidung:</strong> Dauerhafte Cookies und Logins bieten Komfort, erhalten aber wiedererkennbare Kennungen. Ohne Cookie-Persistenz werden Sitzungen und lokale Spuren beim Beenden konsequenter entfernt.</li>
+<li><strong>Sicherer Einstieg:</strong> Zuerst Webseite, Domains und Sicherheitsprofil festlegen, danach den <code>Dry-Run</code> pruefen und erst anschliessend mit <code>Anlegen</code> installieren.</li>
+<li><strong>Grenzen:</strong> Der Secure Browser macht nicht anonym. Webseiten sehen weiterhin die oeffentliche IP, koennen Fingerprinting einsetzen und erkennen angemeldete Konten. VPN oder Tor, Browser-Updates und eine enge Whitelist bleiben eigenstaendige Schutzbausteine.</li>
+<li><strong>Tour:</strong> Unter <code>Setup -&gt; Tour</code> steht <code>Secure Browser</code> als eigene deutsche oder englische Tour bereit. Die <code>Volle Tour</code> enthaelt diesen Abschnitt automatisch.</li>
+<li><strong>Deinstallation:</strong> Der NetMon-Deinstaller fragt separat <code>Installierte Secure Browser ebenfalls deinstallieren? [y/N]</code>. Bei <code>N</code> bleiben Browser, Profile und Starter auch dann erhalten, wenn andere NetMon-Dokumente entfernt werden. Bei <code>Y</code> entfernt der Deinstaller die dedizierte Browser-Ablage, erkannte Legacy-Container und deren NetMon-Menueeintraege.</li>
+</ul>
+<h3 id="scanfunktionen">Scanfunktionen</h3>
+<ul>
+<li><strong>Zweck:</strong> Download-Scan, ClamAV, Lynis, RKHunter, Startup Guard, Repository Guard und Roots Baseline Guard sind die wichtigsten Scan-/Pruefpfade.</li>
+<li><strong>Beschreibung:</strong> Mehrere Bereiche enthalten Baseline-, Vergleichs-, Export- und Trustlist-Logik.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: Scan-/Audit-Ansicht.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: Baselines erstellen, Veraenderungen vergleichen, Findings exportieren.</li>
+</ul>
+<h3 id="clamav-scans">ClamAV-Scans</h3>
+<ul>
+<li><strong>Schnellscan-Pfade:</strong> <code>Schnellscan-Pfade</code> oeffnet einen Dialog fuer die Standardordner <code>Downloads</code>, <code>Desktop</code>, <code>Dokumente</code> und <code>Documents</code>. Zusaetzliche eigene Ordner lassen sich hinzufuegen und wieder entfernen.</li>
+<li><strong>Speicherung:</strong> Die Auswahl bleibt in den NetMon-Einstellungen erhalten. <code>Standard</code> aktiviert wieder alle vorhandenen Standardordner und entfernt die eigenen Eintraege aus der Auswahl.</li>
+<li><strong>Ausschluesse:</strong> Beim Schnellscan werden Cache, Papierkorb, Steam-Ordner und Snap-Daten unter dem Benutzerverzeichnis ausgelassen, sofern diese Ordner vorhanden sind.</li>
+<li><strong>Scanarten:</strong> Der ClamAV-Bereich bietet Schnellscan, frei gewaehlten Ordnerscan und Systemscan. Der Schnellscan ist nur so klein und schnell wie die dort ausgewaehlten Ordner.</li>
+<li><strong>Fortschritt:</strong> Die Laufzeit beginnt mit dem eigentlichen Scan und wird waehrenddessen weitergezaehlt. Die verlaessliche Zahl gescannter Dateien kommt aus der abschliessenden ClamAV-Zusammenfassung; bei ruhiger <code>--infected</code>-Ausgabe kann sie waehrend des Laufs noch bei <code>0</code> stehen.</li>
+<li><strong>Abbruch:</strong> <code>Scan abbrechen</code> beendet den laufenden ClamAV-Prozess kontrolliert. Ein Schnellscan hat zusaetzlich ein Zeitlimit von 15 Minuten.</li>
+<li><strong>Signaturen:</strong> Ein Update ohne root-Rechte speichert ClamAV-Signaturen unter <code>XDG_DATA_HOME/netmon/clamav-db</code> beziehungsweise <code>~/.local/share/netmon/clamav-db</code>. NetMon verwendet nur ein eigenes, nicht fuer andere Nutzer zugaengliches Verzeichnis mit vorhandenen <code>.cvd</code>- oder <code>.cld</code>-Dateien.</li>
+<li><strong>Funde:</strong> Erkannte Dateien werden zuerst als Befunde gespeichert. Quarantaene und Wiederherstellung bleiben getrennte, vom Benutzer ausgeloeste Aktionen.</li>
+</ul>
+<h4 id="laufenden-clamav-scan-im-terminal-pruefen">Laufenden ClamAV-Scan im Terminal pruefen</h4>
+<pre><code>ps -o pid,etime,%cpu,cmd -C clamscan</code></pre>
+<p><code>ELAPSED</code> zeigt die bisherige Laufzeit und <code>%CPU</code> die aktuelle Prozessauslastung. Die vollstaendige, nicht abgeschnittene Kommandozeile inklusive Scanpfaden zeigt:</p>
+<pre><code>ps -efww | grep &#x27;[c]lamscan&#x27;</code></pre>
+<p>Eine hohe CPU-Auslastung bedeutet normalerweise, dass ClamAV noch arbeitet. <code>clamscan --infected</code> liefert jedoch keine verlaessliche Live-Dateinummer; die endgueltige Anzahl steht erst nach Abschluss in der Scan-Zusammenfassung.</p>
+<h3 id="rkhunter-auswertung-und-referenzupdate">RKHunter-Auswertung und Referenzupdate</h3>
+<ul>
+<li><strong>Klassifizierung:</strong> NetMon ordnet relevante RKHunter- und <code>dpkg -V</code>-Meldungen als erwartete Systemaenderung, pruefenswert oder kritisch ein.</li>
+<li><strong>Ausgabe:</strong> Die Auswertung zeigt Kurzbewertung, relevante Auffaelligkeiten, Risiko, konkrete Handlungsempfehlungen und typische Fehlalarme.</li>
+<li><strong>Entwicklerumgebungen:</strong> VS Code, Codex, Dev-Container und Docker werden nur erwaehnt, wenn eine tatsaechliche Warnzeile oder ein weiteres Risikosignal vorliegt.</li>
+<li><strong>Referenzupdate:</strong> Der Button <code>Vertrauenswuerdige Referenz uebernehmen</code> bleibt deaktiviert, bis ein vollstaendiger Scan niedriges Risiko meldet und <code>dpkg -V</code> nur erwartete Aenderungen zeigt.</li>
+<li><strong>Bestaetigung:</strong> <code>sudo rkhunter --propupd</code> wird ausschliesslich nach einer ausdruecklichen Bestaetigung ausgefuehrt. NetMon startet diesen Befehl niemals automatisch.</li>
+<li><strong>Nach dem Update:</strong> Ein erfolgreiches Referenzupdate entzieht die Freigabe sofort. Vor einem weiteren Update ist ein neuer vollstaendiger Scan erforderlich.</li>
+</ul>
+<h3 id="logs">Logs</h3>
+<ul>
+<li><strong>Zweck:</strong> Der Log-Tab sammelt App-Ausgaben und kann an andere Bereiche gekoppelte Log-Links enthalten.</li>
+<li><strong>Beschreibung:</strong> Beispiel: Nach <code>show_firewall_status_clean()</code> wird ein Link <code>Zur Firewall springen</code> angehaengt.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: Log-Tab mit Sprunglink.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: Statusmeldungen lesen und aus dem Log direkt in relevante Tabs springen.</li>
+</ul>
+<h3 id="theme-studio">Theme Studio</h3>
+<ul>
+<li><strong>Zweck:</strong> Der Tools-Untertab <code>Theme Studio</code> dient zum Anpassen des Pop-Testprofils.</li>
+<li><strong>Beschreibung:</strong> Es gibt Funktionen fuer Vorschau, Anwenden, Speichern, Laden und Ruecksetzen.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: Theme Studio.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: Farben testen und Profile in den Dokumente-Ordner schreiben.</li>
+</ul>
+<h3 id="linux-hilfe">Linux-Hilfe</h3>
+<ul>
+<li><strong>Zweck:</strong> Die Linux-Hilfe zeigt CSV-/JSON-basierte Kommandoeintraege mit Kategorien, Risiken und Details.</li>
+<li><strong>Beschreibung:</strong> Die obere Eintragsliste bietet per Rechtsklick normale Chad-Prompts und den Eintrag <code>Als Prompt mit PDF</code>. Dieser PDF-Prompt ist fuer externe Erklaerung und PDF-Erstellung gedacht; NetMon erzeugt diese PDF nicht lokal.</li>
+<li><strong>PDF-Bibliothek:</strong> Die untere Bibliothek importiert heruntergeladene PDFs, zeigt Metadaten und Vorschau, oeffnet PDFs per Doppelklick oder Button und erlaubt per Rechtsklick das Loeschen der PDF inklusive JSON-Metadaten.</li>
+<li><strong>Screenshot-Platzhalter:</strong> Screenshot-Platzhalter: Linux-Hilfe.</li>
+<li><strong>Typische Anwendung:</strong> Typische Nutzung: Befehl nachschlagen, PDF-Prompt kopieren, externe PDF herunterladen und ueber <code>PDF importieren</code> in NetMon anzeigen.</li>
+</ul>
+<h2 id="fehlerbehebung">Fehlerbehebung</h2>
+<table><thead><tr>
+<th>Problem</th>
+<th>Ursache im Code</th>
+<th>Loesung / Workaround</th>
+</tr></thead><tbody>
+<tr>
+<td>GUI startet nicht</td>
+<td><code>tkinter</code> fehlt oder <code>DISPLAY</code> ist nicht gesetzt (<code>netmon/main.py</code>)</td>
+<td><code>python3-tk</code> installieren oder <code>--headless</code> verwenden; bei Remote-Umgebungen X11/Wayland weiterreichen.</td>
+</tr>
+<tr>
+<td>NetMon startet nicht erneut</td>
+<td>Instanz-Lock aktiv (<code>acquire_netmon_instance_lock</code>)</td>
+<td>Laufende Instanz beenden oder alten Prozess pruefen.</td>
+</tr>
+<tr>
+<td>Onlineanalyse funktioniert nicht</td>
+<td><code>OPENAI_API_KEY</code> fehlt (<code>AiOnlineService</code>)</td>
+<td>API-Key als Umgebungsvariable setzen.</td>
+</tr>
+<tr>
+<td>Linux-Hilfe erzeugt keine PDF direkt</td>
+<td>Der aktuelle Workflow ist bewusst auf Prompt-Kopie, externen PDF-Build und Import ausgelegt</td>
+<td>Oben <code>Als Prompt mit PDF</code> nutzen, PDF extern erstellen/herunterladen und unten ueber <code>PDF importieren</code> laden.</td>
+</tr>
+<tr>
+<td>projectM laesst sich nicht starten</td>
+<td>projectM ist optional und wird gesondert erkannt</td>
+<td>projectM/Flatpak-Pfade pruefen; im Radio-UI den Installationshinweis nutzen.</td>
+</tr>
+<tr>
+<td>Packet Capture / Wireshark fehlt</td>
+<td>Wireshark-/tshark-Launcher nicht installiert</td>
+<td>Wireshark installieren; der Packet-Capture-Bereich enthaelt einen Installationshinweis.</td>
+</tr>
+<tr>
+<td>DNS-/Firewall-Aktionen scheitern</td>
+<td>Viele Systemaktionen benoetigen <code>sudo -n</code> oder eine frische <code>sudo</code>-Session</td>
+<td>Sudo-Session erneuern und mit passender Linux-Umgebung arbeiten.</td>
+</tr>
+<tr>
+<td>Secure Browser erreicht eine benoetigte Seite nicht</td>
+<td>Der Website-Filter erlaubt nur die konfigurierte Domain-Liste</td>
+<td>Dry-Run und Whitelist pruefen; nur die konkret benoetigten Login-, Zahlungs- oder CDN-Domains ergaenzen.</td>
+</tr>
+<tr>
+<td>ClamAV-Schnellscan dauert unerwartet lange</td>
+<td>Zu viele oder grosse eigene Scanpfade, Archive, viele kleine Dateien oder langsame Datentraeger</td>
+<td>Unter <code>Schnellscan-Pfade</code> die Auswahl verkleinern; Prozessstand mit <code>ps -o pid,etime,%cpu,cmd -C clamscan</code> pruefen.</td>
+</tr>
+<tr>
+<td>ClamAV zeigt waehrend des Scans <code>0</code> Dateien</td>
+<td><code>clamscan --infected</code> liefert die verwertbare Dateisumme erst in der Abschlussausgabe</td>
+<td>Laufzeit und Prozess im Terminal beobachten; die endgueltige Dateizahl nach Scanende ablesen.</td>
+</tr>
+</tbody></table>
+<h2 id="bekannte-probleme">Bekannte Probleme</h2>
+<table><thead><tr>
+<th>Ursache</th>
+<th>Beobachtung</th>
+<th>Loesung</th>
+</tr></thead><tbody>
+<tr>
+<td><code>Linux Hilfe</code> fuehrt riskante Befehle nicht direkt aus</td>
+<td>Der Bereich ist als Referenz-, Prompt- und Bibliotheksfunktion ausgelegt</td>
+<td>Befehle pruefen, Prompts extern nutzen und PDFs ueber die Bibliothek verwalten.</td>
+</tr>
+<tr>
+<td>Sprachpaket-Hinweis nennt spaetere Vollumsetzung</td>
+<td>Sprachunterstuetzung ist vorhanden, aber der Hinweistext ist noch konservativ</td>
+<td>Sprachdateien in <code>netmon/lang/</code> pruefen und bei Bedarf erweitern.</td>
+</tr>
+<tr>
+<td>Lizenz-/Dokumentations-/Video-Links enthalten Platzhaltertexte in <code>app.py</code></td>
+<td>Nicht alle Hilfe-/Info-Links sind produktiv angebunden</td>
+<td>Externe Hilfe nur verwenden, wenn konkrete Inhalte hinterlegt sind.</td>
+</tr>
+</tbody></table>
+<h2 id="faq">FAQ</h2>
+<ol>
+<li><strong>Wie starte ich NetMon ohne GUI?</strong></li>
+</ol>
+<p><code>python -m netmon --headless</code> fuehrt den Headless-Snapshot aus.</p>
+<ol>
+<li><strong>Wie pruefe ich nur, ob die GUI einmal startet?</strong></li>
+</ol>
+<p><code>python -m netmon --headless-smoke</code> erstellt die GUI einmal und beendet sie wieder.</p>
+<ol>
+<li><strong>Welche Themes kann ich direkt beim Start waehlen?</strong></li>
+</ol>
+<p><code>--theme</code> akzeptiert laut <code>netmon/main.py</code> die Werte <code>dark</code>, <code>light</code>, <code>beige</code> und <code>pop</code>.</p>
+<ol>
+<li><strong>Wo speichert NetMon seine Konfiguration?</strong></li>
+</ol>
+<p>Standardmaessig unter <code>~/.config/netmon</code> bzw. <code>XDG_CONFIG_HOME/netmon</code>.</p>
+<ol>
+<li><strong>Wo speichert NetMon Laufzeit- und Statusdateien?</strong></li>
+</ol>
+<p>Standardmaessig unter <code>~/.local/state/netmon</code> bzw. <code>XDG_STATE_HOME/netmon</code>.</p>
+<ol>
+<li><strong>Warum startet die GUI nicht?</strong></li>
+</ol>
+<p>Im Startpfad werden fehlendes <code>tkinter</code>, fehlendes <code>DISPLAY</code>, Tk-Fehler und weitere Bootstrap-Fehler explizit behandelt. NetMon schreibt dabei ein Startprotokoll nach <code>~/Documents/NetMon/diagnostics</code> bzw. <code>~/Dokumente/NetMon/diagnostics</code> und erzeugt zusaetzlich strukturierte Diagnoseberichte als <code>netmon-*.json</code>.</p>
+<ol>
+<li><strong>Wie sende ich Fehlerprotokolle oder Diagnoseberichte an den Support?</strong></li>
+</ol>
+<p>Im Bereich <code>Einstellungen -&gt; Support / Diagnose</code> kann der Benutzer ein <code>Supportpaket erzeugen</code>. Dieses ZIP landet unter <code>~/Documents/NetMon/support</code> bzw. <code>~/Dokumente/NetMon/support</code> und enthaelt das aktuelle Start-/Crash-Protokoll sowie den neuesten Diagnosebericht. Zusaetzlich gibt es im About-/Bugreport-Bereich ein Formular, dessen Angaben als Nutzermeldung in das Supportpaket aufgenommen werden.</p>
+<p>Vor dem Export zeigt NetMon im Support-Bereich ausserdem einen sichtbaren Datenschutzhinweis an: Diagnosepakete dienen nur der Fehleranalyse, koennen aber je nach Fall Hostnamen, Benutzernamen, Dateipfade oder IP-Adressen enthalten und sollten vor dem Versand kurz geprueft werden.</p>
+<ol>
+<li><strong>Darf NetMon mehrfach parallel laufen?</strong></li>
+</ol>
+<p>Nein. <code>netmon/main.py</code> verwendet einen Instanz-Lock und beendet weitere Starts mit einer Fehlermeldung.</p>
+<ol>
+<li><strong>Wie aktiviere ich DNS Guard?</strong></li>
+</ol>
+<p>Im DNS-Tab gibt es den Schalter <code>DNS Guard aktivieren</code>; Statusvariablen und Logmeldungen werden im Code gesetzt.</p>
+<ol>
+<li><strong>Was macht DNS Guard?</strong></li>
+</ol>
+<p>Er ueberwacht die aktiven DNS-Server, bewertet Abweichungen und kann je nach Zustand eine Auto-Korrektur anstossen.</p>
+<ol>
+<li><strong>Wie erkenne ich, ob DoT aktiv ist?</strong></li>
+</ol>
+<p>Die App fuehrt DoT-Statusvariablen wie <code>dot_status_var</code>, <code>dot_server_var</code> und <code>dot_last_test_var</code>.</p>
+<ol>
+<li><strong>Wo finde ich den Radio-Bereich?</strong></li>
+</ol>
+<p>Als <code>Radio</code>-Tab im verschachtelten Tools-Notebook.</p>
+<ol>
+<li><strong>Kann ich den Radio-Player losloesen?</strong></li>
+</ol>
+<p>Ja. Der Code in <code>netmon/netmon_radio_core.py</code> und <code>netmon/features/radio_controller.py</code> verwaltet Host-/Handover-/Attach-Dateien fuer eingebetteten und losgeloesten Betrieb. Das losgeloeste Standalone-Radio laeuft dabei aktuell ausschliesslich im Darkmode.</p>
+<ol>
+<li><strong>Wo liegt die Radio-Datenbank?</strong></li>
+</ol>
+<p>Im State-Verzeichnis, standardmaessig als <code>radio_db.json</code> und <code>radio_db_meta.json</code>.</p>
+<ol>
+<li><strong>Wie speichere ich Theme-Studio-Profile?</strong></li>
+</ol>
+<p>Das Theme Studio bietet <code>Theme speichern</code> und <code>Theme laden</code>; Profile landen unter <code>~/Documents/NetMon/ThemeStudio</code> oder <code>~/Dokumente/NetMon/ThemeStudio</code>.</p>
+<ol>
+<li><strong>Wirkt Theme Studio auf alle Themes?</strong></li>
+</ol>
+<p>Nein. Laut UI-Hinweis wirkt Theme Studio nur auf das Testprofil <code>Pop</code>.</p>
+<ol>
+<li><strong>Wie funktioniert Chad-Onlineanalyse?</strong></li>
+</ol>
+<p>Der Online-Service liest <code>OPENAI_API_KEY</code> und sendet Requests an <code>/v1/responses</code>.</p>
+<ol>
+<li><strong>Was passiert ohne API-Key?</strong></li>
+</ol>
+<p>Der Online-Service antwortet mit <code>Kein API-Key gesetzt</code> und fuehrt keine Onlineanalyse aus.</p>
+<ol>
+<li><strong>Wo finde ich System- und Security-Funktionen?</strong></li>
+</ol>
+<p>Im Hauptnotebook gibt es die Bereiche <code>System</code>, <code>Tools</code> und <code>Security</code> mit jeweils eigenem Unter-Notebook.</p>
+<ol>
+<li><strong>Gibt es einen Packet-Capture-Export nach Wireshark?</strong></li>
+</ol>
+<p>Ja. Packet-Capture-Controller und UI enthalten Wireshark-/tshark-Erkennung und einen Button <code>In Wireshark oeffnen</code>.</p>
+<ol>
+<li><strong>Wo sehe ich Logs?</strong></li>
+</ol>
+<p>Im Tab <code>Log</code>; dort existiert auch der Link aus dem Firewall-Status direkt in den Firewall-Bereich.</p>
+<ol>
+<li><strong>Wie erkennt NetMon eine neue Version?</strong></li>
+</ol>
+<p>Im About-Dialog kann NetMon die aktuelle Website-Version ueber <code>netmonroots.com/latest-version.json</code> pruefen. Wenn online eine neuere Version gemeldet wird, kann NetMon direkt auf die Downloadseite weiterleiten.</p>
+<h2 id="unklar-nicht-dokumentiert">Unklar / Nicht dokumentiert</h2>
+<ul>
+<li>Eine formale Lizenzdatei wurde im Repository nicht gefunden.</li>
+<li>Ein Maintainer-/Kontaktabschnitt mit belastbarer Kontaktadresse wurde nicht gefunden.</li>
+<li>Fuer einige Platzhalterbereiche (z. B. Dokumentations- oder Video-Links im UI) ist kein produktiver Inhalt im Repository hinterlegt.</li>
+<li>Fuer mehrere Systemaktionen ist die Zielumgebung implizit Linux mit passenden Tools; eine distributionsuebergreifende Installationsmatrix ist im Code nicht dokumentiert.</li>
+</ul></section>
+<section class="doc-section"><h1 id="doc-configuration-md">CONFIGURATION</h1><p class="doc-meta">Quelle: docs/CONFIGURATION.md</p><h1 id="konfiguration-netmon">Konfiguration NetMon</h1>
+<h2 id="speicherorte">Speicherorte</h2>
+<ul>
+<li>Konfigurationsverzeichnis: <code>XDG_CONFIG_HOME/netmon</code> oder <code>~/.config/netmon</code> (<code>netmon/core/state.py</code>).</li>
+<li>Status-/State-Verzeichnis: <code>XDG_STATE_HOME/netmon</code> oder <code>~/.local/state/netmon</code> (<code>netmon/core/state.py</code>).</li>
+<li>Dokumentenverzeichnis: <code>~/Documents/NetMon</code> oder <code>~/Dokumente/NetMon</code> (<code>netmon/core/state.py</code>).</li>
+<li>Diagnoseordner: <code>~/Documents/NetMon/diagnostics</code> oder <code>~/Dokumente/NetMon/diagnostics</code> (<code>netmon/core/diagnostics.py</code>).</li>
+<li>Supportordner: <code>~/Documents/NetMon/support</code> oder <code>~/Dokumente/NetMon/support</code> (<code>netmon/core/support_bundle.py</code>).</li>
+<li>Theme-Studio-Profile: <code>~/Documents/NetMon/ThemeStudio</code> oder <code>~/Dokumente/NetMon/ThemeStudio</code> (<code>app.py</code>).</li>
+<li>Linux-Hilfe-PDF-Bibliothek: <code>~/Documents/NetMon/LinuxHelp</code> oder <code>~/Dokumente/NetMon/LinuxHelp</code> mit <code>pdfs/</code> und <code>meta/</code> (<code>netmon/services/linux_help_library_service.py</code>).</li>
+<li>ClamAV-Benutzersignaturen: <code>XDG_DATA_HOME/netmon/clamav-db</code> oder <code>~/.local/share/netmon/clamav-db</code> (<code>netmon/features/clamav_controller.py</code>).</li>
+</ul>
+<h2 id="konfigurationsdateien">Konfigurationsdateien</h2>
+<table><thead><tr>
+<th>Datei</th>
+<th>Standardort</th>
+<th>Zweck</th>
+</tr></thead><tbody>
+<tr>
+<td><code>config.json</code></td>
+<td>Config</td>
+<td>App-Einstellungen (<code>self.netmon_config_path</code>)</td>
+</tr>
+<tr>
+<td><code>ai_config.json</code></td>
+<td>Config</td>
+<td>Chad-/AI-bezogene Einstellungen (<code>self.ai_config_path</code>)</td>
+</tr>
+<tr>
+<td><code>linux_help_commands.json</code></td>
+<td>Config</td>
+<td>Linux-Hilfe-Daten</td>
+</tr>
+<tr>
+<td><code>netmon_hdd_slots.json</code></td>
+<td>Config</td>
+<td>HDD-Slot-Konfiguration</td>
+</tr>
+<tr>
+<td><code>netmon_link_slots.json</code></td>
+<td>Config</td>
+<td>Link-Slot-Konfiguration</td>
+</tr>
+<tr>
+<td><code>netmon_vpn_slots.json</code></td>
+<td>Config</td>
+<td>VPN-Slots</td>
+</tr>
+<tr>
+<td><code>netmon_primary_vpn_slots.json</code></td>
+<td>Config</td>
+<td>Primaere VPN-Slots</td>
+</tr>
+<tr>
+<td><code>netmon_privacy.json</code></td>
+<td>Config</td>
+<td>Privacy-/DNS-/VPN-Einstellungen</td>
+</tr>
+<tr>
+<td><code>radio_stations.json</code></td>
+<td>Config</td>
+<td>Radio-Stationen</td>
+</tr>
+<tr>
+<td><code>radio_favorites.json</code></td>
+<td>Config</td>
+<td>Radio-Favoriten</td>
+</tr>
+<tr>
+<td><code>radio_settings.json</code></td>
+<td>Config</td>
+<td>Radio-Einstellungen</td>
+</tr>
+</tbody></table>
+<p>Die Schnellscan-Auswahl liegt in <code>config.json</code>:</p>
+<ul>
+<li><code>clamav_quickscan_targets</code>: aktivierte Standardordner (<code>downloads</code>, <code>desktop</code>, <code>documents_de</code>, <code>documents_en</code>).</li>
+<li><code>clamav_quickscan_custom_paths</code>: zusaetzliche, vom Benutzer ausgewaehlte absolute Ordnerpfade.</li>
+<li>Sind noch keine Werte gespeichert, verwendet NetMon die vorhandenen Standardordner. Im ClamAV-Tab koennen die Pfade ueber <code>Schnellscan-Pfade</code> geaendert und auf den Standard zurueckgesetzt werden.</li>
+</ul>
+<h2 id="state-und-laufzeitdateien">State- und Laufzeitdateien</h2>
+<table><thead><tr>
+<th>Datei / Ordner</th>
+<th>Standardort</th>
+<th>Zweck</th>
+</tr></thead><tbody>
+<tr>
+<td><code>radio_db.json</code></td>
+<td>State</td>
+<td>Radio-Datenbank</td>
+</tr>
+<tr>
+<td><code>radio_db_meta.json</code></td>
+<td>State</td>
+<td>Radio-DB-Metadaten</td>
+</tr>
+<tr>
+<td><code>radio_host_state.json</code></td>
+<td>State</td>
+<td>Host-Status fuer eingebetteten Radio-Betrieb</td>
+</tr>
+<tr>
+<td><code>radio_attach_request.json</code></td>
+<td>State</td>
+<td>Attach-Anforderung</td>
+</tr>
+<tr>
+<td><code>radio_standalone_attach_request.json</code></td>
+<td>State</td>
+<td>Standalone-Attach-Anforderung</td>
+</tr>
+<tr>
+<td><code>radio_standalone_show_request.json</code></td>
+<td>State</td>
+<td>Show-Anforderung fuer Standalone-Radio</td>
+</tr>
+<tr>
+<td><code>radio_detached_state.json</code></td>
+<td>State</td>
+<td>Status fuer losgeloesten Player</td>
+</tr>
+<tr>
+<td><code>radio_handover_request.json</code></td>
+<td>State</td>
+<td>Handover an externen Player</td>
+</tr>
+<tr>
+<td><code>radio_handover_ack.json</code></td>
+<td>State</td>
+<td>Handover-Bestaetigung</td>
+</tr>
+<tr>
+<td><code>netmon_security_baseline.json</code></td>
+<td>State</td>
+<td>Security-Baseline</td>
+</tr>
+<tr>
+<td><code>startup_guard_baseline.json</code></td>
+<td>State</td>
+<td>Startup-Guard-Baseline</td>
+</tr>
+<tr>
+<td><code>startup_guard_trustlist.json</code></td>
+<td>State</td>
+<td>Startup-Guard-Trustlist</td>
+</tr>
+<tr>
+<td><code>repository_guard_baseline.json</code></td>
+<td>State</td>
+<td>Repository-Guard-Baseline</td>
+</tr>
+<tr>
+<td><code>repository_guard_trustlist.json</code></td>
+<td>State</td>
+<td>Repository-Guard-Trustlist</td>
+</tr>
+<tr>
+<td><code>process_guard_trustlist.json</code></td>
+<td>State</td>
+<td>Process-Guard-Trustlist</td>
+</tr>
+<tr>
+<td><code>roots_baseline_guard_baseline.json</code></td>
+<td>State</td>
+<td>Roots-Baseline-Guard-Baseline</td>
+</tr>
+<tr>
+<td><code>roots_baseline_guard_whitelist.json</code></td>
+<td>State</td>
+<td>Roots-Baseline-Guard-Whitelist</td>
+</tr>
+<tr>
+<td><code>netmon_clamav_findings.json</code></td>
+<td>State</td>
+<td>Persistierte ClamAV-Funde</td>
+</tr>
+<tr>
+<td><code>captures/</code></td>
+<td>State</td>
+<td>Packet-Capture-Dateien</td>
+</tr>
+<tr>
+<td><code>logs/speedtest_history.jsonl</code></td>
+<td>State</td>
+<td>Speedtest-Historie</td>
+</tr>
+<tr>
+<td><code>logs/</code></td>
+<td>State</td>
+<td>Laufzeit- und Feature-Logs, z. B. <code>speedtest_history.jsonl</code></td>
+</tr>
+<tr>
+<td><code>WireGuard/</code></td>
+<td>Documents</td>
+<td>NetMon-Importordner fuer lokale WireGuard-Profile</td>
+</tr>
+<tr>
+<td><code>LinuxHelp/pdfs/</code></td>
+<td>Documents</td>
+<td>Importierte Linux-Hilfe-PDFs</td>
+</tr>
+<tr>
+<td><code>LinuxHelp/meta/</code></td>
+<td>Documents</td>
+<td>JSON-Metadaten zu importierten Linux-Hilfe-PDFs</td>
+</tr>
+</tbody></table>
+<h2 id="diagnose-und-supportdateien">Diagnose- und Supportdateien</h2>
+<table><thead><tr>
+<th>Datei / Ordner</th>
+<th>Standardort</th>
+<th>Zweck</th>
+</tr></thead><tbody>
+<tr>
+<td><code>startup_error.log</code></td>
+<td>Documents/diagnostics</td>
+<td>Startfehlerprotokoll mit Bootstrap- und GUI-Startfehlern</td>
+</tr>
+<tr>
+<td><code>crash.log</code></td>
+<td>Documents/diagnostics</td>
+<td>Sammellog fuer Laufzeitabstuerze</td>
+</tr>
+<tr>
+<td><code>netmon-*.json</code></td>
+<td>Documents/diagnostics</td>
+<td>Strukturierte Diagnoseberichte fuer Start- und Laufzeitfehler</td>
+</tr>
+<tr>
+<td><code>netmon-support-*.zip</code></td>
+<td>Documents/support</td>
+<td>Supportpaket mit Manifest, Diagnosebericht und Fehlerprotokollen</td>
+</tr>
+</tbody></table>
+<h2 id="standardwerte">Standardwerte</h2>
+<ul>
+<li>App-Version laut <code>netmon/config/constants.py</code>: <code>1.1.21</code></li>
+<li>Theme-Startwert: <code>light</code> als bevorzugtes Theme in <code>App.__init__</code>.</li>
+<li>Das losgeloeste Standalone-Radio erzwingt aktuell <code>dark</code> als Start- und Laufzeittheme; der eingebettete Radio-Tab folgt weiter dem NetMon-/Radio-Theme.</li>
+<li>Chad-Startmodell: <code>gpt-4.1-mini</code>.</li>
+<li>DNS Guard startet mit <code>False</code> / inaktiv, mehrere Statusvariablen initialisieren auf Platzhaltertexte.</li>
+<li>Fehler- und Supportdiagnose ist standardmaessig aktiv; Supportpakete werden bei Bedarf manuell aus der UI erzeugt.</li>
+<li>Der About-Dialog kann online <code>https://netmonroots.com/latest-version.json</code> pruefen und bei einer neueren Website-Version auf die Downloadseite verweisen.</li>
+</ul>
+<h2 id="backup-restore">Backup / Restore</h2>
+<ul>
+<li>Das Repository enthaelt Shell-Skripte fuer Backups und Restore unter <code>scripts/</code>, z. B. <code>backup_dev_lab.sh</code>, <code>restore_dev_lab_backup.sh</code> und <code>restore_selected_dev_lab_backup.sh</code>.</li>
+<li>Zusaetzlich existiert bereits <a href="./BACKUP_RESTORE.md">BACKUP_RESTORE.md</a>.</li>
+<li>Fuer Feature-spezifische JSON-Dateien erfolgt die Persistenz ueber <code>safe_write_json()</code> oder lokale JSON-Schreiber.</li>
+<li>Der Backup-Tab exportiert ausgewaehlte NetMon-Dokumentenordner. Der Ordner</li>
+</ul>
+<p><code>Security</code> enthaelt auch <code>Security/Transferpakete</code>; die Bearbeitung dieser Transferpakete erfolgt im Lynis-/Haertungs-Tab.</p>
+<ul>
+<li>Im Backup-Tab sind die Transferpaket-Aktionsbuttons bewusst nicht gedoppelt.</li>
+</ul>
+<p>Dort bleiben nur Sicherungs- und Oeffnen-Aktionen fuer NetMon-Ordner.</p>
+<h2 id="security-baseline-ufw-sysctl">Security Baseline / UFW-sysctl</h2>
+<ul>
+<li>NetMon schreibt die freigegebene Kernel-Baseline in</li>
+</ul>
+<p><code>/etc/sysctl.d/99-zz-netmon-hardening.conf</code>.</p>
+<ul>
+<li>UFW kann ueber <code>/etc/ufw/sysctl.conf</code> eigene Netzwerk-sysctl-Werte spaeter</li>
+</ul>
+<p>erneut laden. NetMon erkennt abweichende UFW-Werte in der Baseline-Begruendung.</p>
+<ul>
+<li>Der UFW-Haertungsschritt kann die beiden <code>log_martians</code>-Werte in</li>
+</ul>
+<p><code>/etc/ufw/sysctl.conf</code> dauerhaft auf <code>1</code> setzen. Vorher wird ein Backup mit dem Muster <code>/etc/ufw/sysctl.conf.netmon-backup-YYYYMMDD-HHMMSS</code> erstellt.</p>
+<ul>
+<li><code>rp_filter</code>-Konflikte aus <code>/etc/ufw/sysctl.conf</code> werden als Diagnosehinweis</li>
+</ul>
+<p>angezeigt; die profilbezogene Statusbewertung bleibt unveraendert.</p>
+<h2 id="unklar-nicht-dokumentiert">Unklar / Nicht dokumentiert</h2>
+<ul>
+<li>Es gibt keine zentrale schema-basierte Dokumentation aller JSON-Dateien.</li>
+<li>Defaultwerte vieler einzelner Settings liegen verteilt in <code>App.__init__</code>, <code>_default_settings_payload()</code> und Feature-Modulen; nicht jedes Setting ist separat kommentiert.</li>
+</ul>
+<h2 id="hinweise-zu-vpn-wireguard-profilen">Hinweise zu VPN-/WireGuard-Profilen</h2>
+<ul>
+<li>NetMon liest WireGuard-Profile nicht nur aus Slot-JSON-Dateien, sondern auch aus:</li>
+<li><code>/etc/wireguard/*.conf</code></li>
+<li><code>Documents/NetMon/WireGuard</code> bzw. <code>Dokumente/NetMon/WireGuard</code></li>
+<li>echten NetworkManager-<code>wireguard</code>-Connections</li>
+<li>Seit dem aktuellen Stand werden dabei keine allgemeinen NetworkManager-<code>vpn</code>-Connections mehr als WireGuard-Profile in den NetMon-Profilpool aufgenommen.</li>
+</ul></section>
+<section class="doc-section"><h1 id="doc-security-md">SECURITY</h1><p class="doc-meta">Quelle: docs/SECURITY.md</p><h1 id="security-hinweise-netmon">Security-Hinweise NetMon</h1>
+<h2 id="netzwerkzugriffe">Netzwerkzugriffe</h2>
+<p>Im Code wurden folgende Arten von Netzwerkzugriffen gefunden:</p>
+<ul>
+<li>DNS-/Resolver-Pruefungen ueber <code>resolvectl</code>, <code>nmcli</code> und systemnahe Linux-Kommandos im <code>DNSControlService</code>.</li>
+<li>Netzwerk- und Portpruefungen ueber Socket-/Tooling-Pfade (<code>port_analysis.py</code>, <code>Trace</code>, <code>MTR</code>, <code>Nmap</code>, <code>iftop</code>, <code>Packet Capture</code>).</li>
+<li>Onlinezugriffe fuer Chad/OpenAI ueber <code>AiOnlineService</code> (<code>https://api.openai.com/v1/responses</code>).</li>
+<li>Radio-HTTP-Zugriffe in <code>netmon_radio_app.py</code> auf Radio-Browser-Endpunkte und Logo-/DB-Downloads.</li>
+<li>Repository-Guard-Pruefungen fuer APT-/Flatpak-Quellen.</li>
+</ul>
+<h2 id="dns-aenderungen">DNS-Aenderungen</h2>
+<ul>
+<li><code>DNSControlService</code> enthaelt Reparatur- und Policy-Funktionen fuer DNS-/DoT-/NetworkManager-Konfigurationen.</li>
+<li>Der Service nutzt u. a. <code>sudo -n nmcli</code>, <code>sudo -n mkdir</code>, <code>sudo -n install</code>, <code>sudo -n rm</code> und <code>sudo -n systemctl restart systemd-resolved</code>.</li>
+<li>DNS Guard kann Abweichungen erkennen und je nach Pfad Auto-Korrekturen anstossen.</li>
+</ul>
+<h2 id="root-rechte-sudo">Root-Rechte / sudo</h2>
+<ul>
+<li>Der generische Command-Layer prueft <code>sudo -n true</code> und kann ueber <code>renew_sudo_timestamp()</code> eine frische <code>sudo</code>-Session anfordern.</li>
+<li>UFW-/Firewall-, WireGuard-, DoT-, Packet-Capture-, RKHunter- und Cleanup-Funktionen enthalten <code>sudo</code>-nahe Systemkommandos.</li>
+<li>Der Cleanup Assistant markiert eigene <code>run_sudo_command</code>-Pfade als bestaetigungspflichtig und nutzt einen separaten <code>ensure_sudo_session</code>-Flow.</li>
+</ul>
+<h3 id="rkhunter-referenzdatenbank">RKHunter-Referenzdatenbank</h3>
+<p><code>rkhunter --propupd</code> kann manipulierte Dateieigenschaften als neue Referenz akzeptieren und ist deshalb besonders geschuetzt:</p>
+<ul>
+<li>Der Befehl wird niemals automatisch ausgefuehrt.</li>
+<li>Ein vollstaendiger RKHunter-Scan und eine erfolgreiche <code>dpkg -V</code>-Pruefung sind erforderlich.</li>
+<li>Rootkits, Backdoors, verdaechtige Laufzeit- oder Netzwerkfunde, manipulierte Systemprogramme, gelbe Prueffaelle und Scanfehler blockieren die Freigabe.</li>
+<li>Das berechnete Gesamtrisiko muss <code>Niedrig</code> sein.</li>
+<li>Der Benutzer muss den Vorgang ausdruecklich bestaetigen und eine sudo-Sitzung freigeben.</li>
+<li>Das Sicherheits-Gate wird vor dem Dialog, nach der Bestaetigung und nach der sudo-Freigabe erneut geprueft.</li>
+<li>Jeder neue, fehlgeschlagene oder blockierte Scan sowie jedes Referenzupdate entzieht eine vorherige Freigabe.</li>
+</ul>
+<h3 id="clamav-signaturdatenbank">ClamAV-Signaturdatenbank</h3>
+<ul>
+<li>Ein benutzerbezogenes <code>freshclam</code>-Update schreibt Signaturen nach <code>XDG_DATA_HOME/netmon/clamav-db</code> oder ersatzweise <code>~/.local/share/netmon/clamav-db</code>, nicht in einen vorhersagbaren gemeinsamen <code>/tmp</code>-Ordner.</li>
+<li>NetMon erstellt den Ordner ohne Symlink-Folgen und mit Benutzerrechten. Vor <code>clamscan --database</code> werden Eigentuemerschaft, Verzeichnistyp und fehlende Gruppen-/Fremdrechte geprueft.</li>
+<li>Als benutzerbezogene Datenbank werden nur Verzeichnisse mit vorhandenen <code>.cvd</code>- oder <code>.cld</code>-Signaturen akzeptiert. Andernfalls wird auf eine gueltige Systemdatenbank unter <code>/var/lib/clamav</code> beziehungsweise auf die ClamAV-Standardsuche zurueckgefallen.</li>
+<li>Schnellscan-Pfade werden vom Benutzer ausgewaehlt und als normalisierte absolute Pfade gespeichert. Nicht mehr vorhandene Ordner werden beim Scan uebersprungen.</li>
+<li>Quarantaene- und Wiederherstellungspfade werden getrennt validiert; ein Fund wird nicht allein durch den Scan automatisch verschoben oder wiederhergestellt.</li>
+</ul>
+<h2 id="logging">Logging</h2>
+<ul>
+<li>Startfehler enthalten <code>argv</code>, <code>cwd</code>, <code>DISPLAY</code> und optional Stacktraces in <code>~/Documents/NetMon/diagnostics/startup_error.log</code> bzw. <code>~/Dokumente/NetMon/diagnostics/startup_error.log</code>.</li>
+<li>Laufzeitfehler koennen zusaetzlich strukturierte Diagnoseberichte als <code>netmon-*.json</code> im Diagnoseordner erzeugen.</li>
+<li>Ueber <code>Support / Diagnose</code> in den Einstellungen oder ueber den About-/Bugreport-Bereich kann der Benutzer ein Supportpaket als ZIP fuer den Versand an den Support erzeugen.</li>
+<li>Im Support-Bereich weist NetMon vor dem Versand sichtbar darauf hin, dass Diagnosepakete systembezogene Daten wie Hostnamen, Benutzernamen, Dateipfade oder IP-Adressen enthalten koennen.</li>
+<li>Der Log-Tab sammelt Laufzeitmeldungen; aus einzelnen Meldungen kann in andere Tabs gesprungen werden.</li>
+<li>Mehrere Features persistieren strukturierte JSON-/JSONL-Dateien im Config-/State-Verzeichnis.</li>
+</ul>
+<h2 id="datenschutz">Datenschutz</h2>
+<ul>
+<li><code>AiAnalysisService</code> redigiert inhaltlich mehrere sensible Muster (Bearer-Token, API Keys, E-Mail-Adressen, Home-Pfade, Passphrasen), bevor Inhalte in Prompts fliessen.</li>
+<li><code>AiOnlineService</code> verwendet <code>OPENAI_API_KEY</code> aus der Umgebung und sendet Inhalte an die OpenAI-Responses-API.</li>
+<li>Diagnose- und Supportberichte verwenden Redaction-Helfer fuer typische sensible Werte, ersetzen aber keine manuelle Sichtpruefung vor dem Versand.</li>
+<li>Der sichtbare Datenschutzhinweis im Support-Tab fordert deshalb ausdruecklich zur Pruefung vor dem Versand auf und beschreibt die beabsichtigte Nutzung nur fuer Fehleranalyse und Supportbearbeitung.</li>
+<li>Radio- und Netzwerkfunktionen koennen externe Dienste kontaktieren; die konkreten Endpunkte sind im Code sichtbar.</li>
+</ul>
+<h3 id="secure-browser">Secure Browser</h3>
+<ul>
+<li>Der Secure Browser trennt Webdienste in eigene Firefox-Profile. Cookies, Website-Speicher, Verlauf, Logins und Einstellungen werden dadurch nicht automatisch mit dem normalen Browser oder anderen Secure-Browser-Instanzen geteilt.</li>
+<li>Das generierte Hardening reduziert unter anderem Telemetrie, Sync-, WebRTC-, Vorschlags-, Prefetch- und Drittanbieter-Cookie-Pfade. Das konkrete Verhalten haengt vom gewaehlten Sicherheitsprofil ab.</li>
+<li>Der optionale Firefox-Website-Filter arbeitet nach dem Prinzip <code>blockieren, ausser explizit erlaubt</code>. Eine breite Whitelist oder deaktivierter Filter reduziert die Schutzwirkung.</li>
+<li>Cookie- und Passwortmanager-Persistenz sind bewusste Komfort-/Datenschutzentscheidungen und sollten pro Webdienst festgelegt werden.</li>
+<li>Die Funktion ist keine Anonymisierung: Oeffentliche IP, Browser-/Geraete-Fingerprinting und eine Anmeldung am Benutzerkonto bleiben fuer den Webdienst erkennbar.</li>
+<li>Vor dem Anlegen sollte der Dry-Run geprueft werden. Browser-Updates, enge Domain-Ausnahmen und bei Bedarf ein separater VPN-/Tor-Pfad bleiben notwendig.</li>
+</ul>
+<h2 id="risiken">Risiken</h2>
+<table><thead><tr>
+<th>Bereich</th>
+<th>Risiko</th>
+<th>Beleg im Code</th>
+</tr></thead><tbody>
+<tr>
+<td>Systemkommandos</td>
+<td>Viele Aktionen veraendern Netzwerk-, DNS- oder Firewall-Zustand auf dem Host</td>
+<td><code>sudo -n</code>-Kommandos in <code>netmon_network_service.py</code>, <code>dns_control_service.py</code>, <code>firewall_controller.py</code></td>
+</tr>
+<tr>
+<td>Onlineanalyse</td>
+<td>Inhalte werden an einen externen API-Dienst gesendet</td>
+<td><code>AiOnlineService</code></td>
+</tr>
+<tr>
+<td>Start-Error-Logging</td>
+<td>Startlog schreibt Umgebungsdaten und Stacktraces in Datei</td>
+<td><code>netmon/main.py</code></td>
+</tr>
+<tr>
+<td>Packet Capture</td>
+<td>Rohdaten aus dem Netzwerk koennen lokal gespeichert und in Wireshark geoeffnet werden</td>
+<td>Packet-Capture-Tab/Controller</td>
+</tr>
+<tr>
+<td>Detached Radio</td>
+<td>Handover-/Status-Dateien im State-Verzeichnis steuern Prozesswechsel</td>
+<td><code>netmon_radio_core.py</code></td>
+</tr>
+</tbody></table>
+<h2 id="schutzmassnahmen">Schutzmassnahmen</h2>
+<ul>
+<li>Crash- und Locking-Mechanismen im Startpfad.</li>
+<li>Atomische JSON-Schreibfunktion <code>safe_write_json()</code> fuer viele Persistenzpfade.</li>
+<li>Redaction-Logik in <code>AiAnalysisService</code>.</li>
+<li>Sudo-Session-Pruefung vor kritischen Systemaenderungen.</li>
+<li>Trustlist-/Baseline-Konzepte fuer mehrere Security-Guards.</li>
+<li>Eigentums-, Rechte- und Symlink-Pruefungen fuer benutzerbezogene ClamAV-Signaturen und Quarantaenepfade.</li>
+</ul>
+<h2 id="benutzerhinweise">Benutzerhinweise</h2>
+<ul>
+<li>Kritische Systemfunktionen nur auf einem Linux-System mit bekannter Konfiguration und gueltiger <code>sudo</code>-Session ausfuehren.</li>
+<li>Onlineanalyse nur mit bewusst gesetztem API-Key und nach Pruefung des zu sendenden Inhalts nutzen.</li>
+<li>Packet-Capture- und Wireshark-Funktionen mit Bedacht einsetzen, da Rohdaten gespeichert werden.</li>
+<li>Config-/State-Verzeichnisse regelmaessig sichern, wenn Baselines, Trustlists oder Radio-Daten wichtig sind.</li>
+</ul>
+<h2 id="unklar-nicht-dokumentiert">Unklar / Nicht dokumentiert</h2>
+<ul>
+<li>Es existiert keine zentrale Datenschutz- oder Datenaufbewahrungsrichtlinie im Repository.</li>
+<li>Die exakten Zugriffsmodelle fuer alle externen Radio-/Logo-Endpunkte sind nicht separat dokumentiert.</li>
+</ul>
+<h2 id="audit-einordnung-k1-bis-k9">Audit-Einordnung K1 bis K9</h2>
+<p>Die in <code>scripts/build_security_audit_pdf.py</code> aufgefuehrten Punkte <code>K1</code> bis <code>K9</code> sind im Audit selbst nicht als bestaetigte Sicherheitsluecken bewertet, sondern als ausgeschlossene Kandidaten mit niedriger Konfidenz.</p>
+<table><thead><tr>
+<th>ID</th>
+<th>Thema</th>
+<th>Audit-Status</th>
+<th>Einordnung</th>
+<th>Aktueller Repo-Status</th>
+</tr></thead><tbody>
+<tr>
+<td><code>K1</code></td>
+<td>Git-Subcommand-Passthrough</td>
+<td>ausgeschlossen</td>
+<td>Lokaler Entwicklerpfad, kein LLM- oder Netzwerk-Input in <code>run_command()</code></td>
+<td>zusaetzlich gehaertet: Git-Subcommand-Allowlist in <code>agent/runner.py</code></td>
+</tr>
+<tr>
+<td><code>K2</code></td>
+<td>WireGuard-Endpoint in UFW-Killswitch</td>
+<td>ausgeschlossen</td>
+<td>Profil liegt root-owned; Audit sah keinen realistischen Remote-Pfad</td>
+<td>zusaetzlich gehaertet: Endpoint-Host wird als feste IP validiert</td>
+</tr>
+<tr>
+<td><code>K3</code></td>
+<td>UFW-Quelle <code>any</code> im Firewall-Formular</td>
+<td>ausgeschlossen</td>
+<td>beabsichtigte Admin-Funktion mit Warnung, Vorschau und Bestaetigung</td>
+<td>unveraendert, weiter als kontextuell unkritisch bewertet</td>
+</tr>
+<tr>
+<td><code>K4</code></td>
+<td>Vorhersagbarer ClamAV-Temp-Pfad</td>
+<td>ausgeschlossen</td>
+<td>Audit sah keinen sinnvollen Code-Execution-Pfad ueber signierte ClamAV-Daten</td>
+<td>zusaetzlich gehaertet: symlink-sichere Verzeichniserstellung</td>
+</tr>
+<tr>
+<td><code>K5</code></td>
+<td>Dateipfad in <code>image_to_data_url()</code></td>
+<td>ausgeschlossen</td>
+<td>bewusster Upload-Fluss, Bildtypen-Restriktion, Dateidialog</td>
+<td>zusaetzlich gehaertet: Pfad auf Benutzer-Home begrenzt</td>
+</tr>
+<tr>
+<td><code>K6</code></td>
+<td>WireGuard-Import via <code>nmcli</code></td>
+<td>ausgeschlossen</td>
+<td><code>nmcli</code>/NetworkManager fuehrt <code>wg-quick</code>-Hooks nicht aus</td>
+<td>unveraendert, weiter als unkritisch bewertet</td>
+</tr>
+<tr>
+<td><code>K7</code></td>
+<td>WireGuard-Import via <code>wg-quick</code></td>
+<td>ausgeschlossen</td>
+<td>manueller Admin-Import, kein automatischer <code>wg-quick up</code>-Pfad</td>
+<td>unveraendert, weiter als unkritisch bewertet</td>
+</tr>
+<tr>
+<td><code>K8</code></td>
+<td>Shell-Snippet-Generierung im Repository-Guard</td>
+<td>ausgeschlossen</td>
+<td>Snippet wird nur angezeigt bzw. kopiert, nicht automatisch ausgefuehrt</td>
+<td>zusaetzlich gehaertet: <code>shlex.quote()</code> fuer Shell-Werte</td>
+</tr>
+<tr>
+<td><code>K9</code></td>
+<td>Symlink-Bypass im Roots-Baseline-Guard</td>
+<td>ausgeschlossen</td>
+<td>Audit bewertete den praktischen Mehrwert des Bypasses als gering</td>
+<td>zusaetzlich gehaertet: <code>os.path.realpath()</code> vor Guard-Match</td>
+</tr>
+</tbody></table>
+<p>Kurz gesagt: <code>K1</code> bis <code>K9</code> sind keine bestaetigten Sicherheitsbefunde aus dem Audit. Teile davon wurden spaeter trotzdem als Defense-in-Depth-Massnahmen technisch gehaertet.</p>
+<h2 id="bestaetigte-findings-nach-dem-audit">Bestaetigte Findings nach dem Audit</h2>
+<h3 id="radio-station-urls-aus-externem-api">Radio-Station-URLs aus externem API</h3>
+<ul>
+<li>Bereich: <code>netmon/features/radio_controller.py</code></li>
+<li>Risiko: Low Severity</li>
+<li>Einordnung: bestaetigtes Finding</li>
+</ul>
+<p>Radio-Stationen aus externen Quellen wie <code>radio-browser.info</code> wurden zuvor ohne Schema-Validierung weiterverarbeitet. Dadurch konnten praepartierte URLs bis an <code>mpv</code> und an <code>urllib.request.urlopen()</code> gelangen.</p>
+<p>Der aktuelle Codestand haertet diesen Pfad zentral in <code>normalize_station_entry()</code>:</p>
+<ul>
+<li>erlaubt sind nur <code>http</code>, <code>https</code>, <code>rtsp</code> und <code>rtmp</code></li>
+<li><code>url</code> und <code>url_resolved</code> werden beide normalisiert</li>
+<li>Eintraege mit unerlaubtem Schema werden verworfen</li>
+</ul>
+<p>Ziel der Aenderung ist, unnoetige SSRF- oder lokale Protokollpfade aus externen Stationslisten gar nicht erst in nachgelagerte Playback- oder Metadaten-Funktionen zu uebernehmen.</p>
+<h3 id="rkhunter-web-cmd-und-path-hijacking">rkhunter WEB_CMD und PATH-Hijacking</h3>
+<ul>
+<li>Bereich: <code>netmon/core/rkhunter_manager.py</code></li>
+<li>Risiko: ehemals High Severity</li>
+<li>Einordnung: bestaetigtes Finding, geschlossen</li>
+</ul>
+<p>Der Rueckgabewert von <code>shutil.which()</code> durfte nicht ungeprueft in <code>WEB_CMD=...</code> fuer <code>rkhunter.conf</code> uebernommen werden, weil <code>rkhunter --update</code> diesen Pfad spaeter mit Root-Rechten ausfuehrt.</p>
+<p>Der aktuelle Codestand begrenzt <code>_preferred_web_cmd()</code> auf vertrauenswuerdige Pfade:</p>
+<ul>
+<li>erlaubt sind nur Treffer unter <code>/usr/bin/</code>, <code>/bin/</code> und <code>/usr/local/bin/</code></li>
+<li>user-kontrollierte Treffer wie <code>~/.local/bin/wget</code> werden verworfen</li>
+<li>falls nur untrusted Kandidaten gefunden werden, bleibt <code>WEB_CMD</code> leer</li>
+</ul>
+<p>Ziel der Aenderung ist, PATH-Hijacking und moegliche Privilege Escalation ueber manipulierte Benutzer-Binaries zu verhindern.</p>
+<h3 id="agent-cli-und-repo-pfad-confinement">Agent-CLI und Repo-Pfad-Confinement</h3>
+<ul>
+<li>Bereich: <code>agent/runner.py</code></li>
+<li>Risiko: ehemals Medium Severity</li>
+<li>Einordnung: bestaetigtes Finding, geschlossen</li>
+</ul>
+<p>Der lokale Agent-Runner pruefte urspruenglich nur den Basisbefehl (<code>black</code>, <code>ruff</code>, <code>pytest</code>, <code>ls</code>), aber keine uebergebenen Pfadargumente. Dadurch konnten absolute Pfade ausserhalb des Repositories an Schreib- oder Lese-Tools weitergereicht werden.</p>
+<p>Der aktuelle Codestand haertet <code>run_command()</code> zusaetzlich:</p>
+<ul>
+<li>Pfadargumente fuer <code>black</code>, <code>ruff</code>, <code>pytest</code> und <code>ls</code> werden kanonisiert</li>
+<li>erlaubt sind nur Ziele innerhalb von <code>REPO_ROOT</code></li>
+<li>auch <code>pytest</code>-Node-IDs wie <code>tests/test_x.py::test_name</code> werden korrekt auf</li>
+</ul>
+<p>den Dateipfad reduziert und geprueft</p>
+<p>Ziel der Aenderung ist, Dateikorruption und Information Disclosure ausserhalb des Repositories ueber Prompt-Injection oder untrusted CLI-Eingaben zu verhindern.</p>
+<h3 id="fun-launcher-und-spielpfad-begrenzung">Fun-Launcher und Spielpfad-Begrenzung</h3>
+<ul>
+<li>Bereich: <code>netmon/features/fun_controller.py</code></li>
+<li>Risiko: ehemals Medium Severity</li>
+<li>Einordnung: bestaetigtes Finding, geschlossen</li>
+</ul>
+<p>Der Fun-Launcher startet Python-Dateien aus dem Code-the-Classics-Bereich ueber <code>subprocess.Popen([&quot;python3&quot;, path])</code>. Der aktuelle Codestand begrenzt diesen Pfad jetzt zusaetzlich:</p>
+<ul>
+<li>gestartet werden nur <code>.py</code>-Dateien innerhalb von <code>fun_games_dir</code></li>
+<li>der Pfad wird per <code>realpath()</code> gegen den Spieleordner geprueft</li>
+<li>vorhandene NetMon-Managed-Path-Checks werden genutzt, wenn verfuegbar</li>
+</ul>
+<p>Ziel der Aenderung ist, das Starten beliebiger Python-Dateien ausserhalb des verwalteten Spielebereichs defensiv zu verhindern.</p></section>
+<section class="doc-section"><h1 id="doc-architecture-md">ARCHITECTURE</h1><p class="doc-meta">Quelle: docs/ARCHITECTURE.md</p><h1 id="architektur-netmon">Architektur NetMon</h1>
+<h2 id="systemarchitektur">Systemarchitektur</h2>
+<p>NetMon ist eine monolithische Tk-/ttk-Desktop-Anwendung mit einer grossen zentralen <code>App</code>-Klasse und ausgelagerter Fachlogik in Controllern, Services, Core-Helfern und UI-Tab-Builders.</p>
+<h3 id="architekturueberblick">Architekturueberblick</h3>
+<pre><code>flowchart TD
+    A[python -m netmon] --&gt; B[netmon/__main__.py]
+    B --&gt; C[netmon/main.py]
+    C --&gt; D{CLI-Modus?}
+    D -- headless --&gt; E[run_headless_snapshot]
+    D -- headless-smoke --&gt; F[run_headless_smoke]
+    D -- GUI --&gt; G[Startup-Checks
+tkinter / DISPLAY / Lock / Splash]
+    G --&gt; H[App in netmon/app.py]
+    H --&gt; I[Main Notebook]
+    I --&gt; J[System Notebook]
+    I --&gt; K[Tools Notebook]
+    I --&gt; L[Security Notebook]
+    H --&gt; M[Controller in netmon/features]
+    H --&gt; N[Services in netmon/services]
+    H --&gt; O[Core-Helfer in netmon/core]
+    H --&gt; P[Radio Core / Detached Radio]</code></pre>
+<h2 id="gui-architektur">GUI-Architektur</h2>
+<pre><code>flowchart LR
+    App[App]
+    App --&gt; MainNB[Hauptnotebook self.nb]
+    MainNB --&gt; Log[Log]
+    MainNB --&gt; Trace[Trace]
+    MainNB --&gt; Conn[Verbindungen]
+    MainNB --&gt; DNS[DNS]
+    MainNB --&gt; Chad[Chad]
+    MainNB --&gt; Download[Download Scan]
+    MainNB --&gt; Settings[Settings]
+    MainNB --&gt; SystemMain[System]
+    MainNB --&gt; ToolsMain[Tools]
+    MainNB --&gt; SecurityMain[Security]
+    SystemMain --&gt; SystemNB[system_nb]
+    ToolsMain --&gt; ToolsNB[tools_nb]
+    SecurityMain --&gt; SecurityNB[security_nb]</code></pre>
+<h2 id="backend-architektur">Backend-Architektur</h2>
+<pre><code>flowchart TD
+    App --&gt; Features[features/*_controller.py]
+    Features --&gt; Services[services/*.py]
+    Features --&gt; Core[core/*.py]
+    App --&gt; Tabs[ui/tabs/*.py]
+    Tabs --&gt; App
+    App --&gt; RadioCore[netmon_radio_core.py]
+    App --&gt; SecurityParser[netmon_security_parser.py]
+    App --&gt; SecurityStore[netmon_security_store.py]
+    Services --&gt; State[state.py]
+    Services --&gt; Utils[utils.py]</code></pre>
+<h2 id="konfigurations-und-laufzeitdaten">Konfigurations- und Laufzeitdaten</h2>
+<pre><code>flowchart LR
+    Config[~/.config/netmon] --&gt; AppCfg[config.json / ai_config.json]
+    Config --&gt; Slots[HDD/Link/VPN/Privacy/Radio JSON]
+    Config --&gt; LinuxHelp[linux_help_commands.json]
+    Config --&gt; RadioCfg[radio_stations.json / radio_favorites.json / radio_settings.json]
+    Data[XDG_DATA_HOME/netmon] --&gt; ClamDb[clamav-db / Benutzersignaturen]
+    State[~/.local/state/netmon] --&gt; Sec[security / startup / repository / roots baseline Dateien]
+    State --&gt; RadioState[radio_db.json / handover / attach / detached state]
+    State --&gt; Logs[startup_error.log / logs/speedtest_history.jsonl]
+    State --&gt; Capture[captures/]</code></pre>
+<h2 id="gui">GUI</h2>
+<ul>
+<li>Tk-Basis ueber <code>tkinter</code>/<code>ttk</code>.</li>
+<li>Hauptnavigation ueber drei Ebenen: Haupttabs, verschachtelte System-/Tools-/Security-Notebooks und bereichsspezifische Widgets.</li>
+<li>Theme-System in <code>app.py</code> mit Light, Dark, Beige und Pop sowie Theme Studio fuer das Pop-Profil.</li>
+</ul>
+<h2 id="backend">Backend</h2>
+<ul>
+<li>Controller-Module in <code>netmon/features/</code> kapseln UI-nahe Aktionen und Dateipfade.</li>
+<li>Services in <code>netmon/services/</code> kapseln Parser, Policies, Guards oder Onlinezugriffe.</li>
+<li>Core-Helfer in <code>netmon/core/</code> kapseln Basiskommandos, Locking, Crash-Handling, Pfad- und Formatierungslogik.</li>
+<li><code>clamav_controller.py</code> verwaltet Scanarten, Schnellscan-Konfiguration, Fortschrittsanzeige, Signaturauswahl, Befunde und Quarantaene.</li>
+<li><code>security_audit_controller.py</code> orchestriert RKHunter-Scans und Referenzupdates; <code>rkhunter_analysis_service.py</code> klassifiziert die Ausgabe und liefert die Gate-Evidenz.</li>
+</ul>
+<h2 id="netzwerkmodule">Netzwerkmodule</h2>
+<ul>
+<li><code>NetmonNetworkService</code>: <code>sudo</code>-nahe Adapter fuer WireGuard und UFW.</li>
+<li><code>DNSControlService</code>: Resolver-/VPN-/DoT-/DNSSEC-Evaluation und Reparaturen.</li>
+<li><code>port_analysis.py</code>, <code>speedtest.py</code>, Trace-/MTR-/Nmap-/iftop-/htop-Tabs: klassische Netzwerkanalyse.</li>
+<li>Packet-Capture-Controller: tcpdump/Wireshark/tshark-nahe Integration.</li>
+</ul>
+<h2 id="logging">Logging</h2>
+<ul>
+<li>Startfehler werden in eine dedizierte State-Datei geschrieben.</li>
+<li>Laufende Aktionen landen im Log-Tab.</li>
+<li>Mehrere Bereiche schreiben JSON- oder JSONL-Dateien fuer Persistenz, Baselines, History oder Handover.</li>
+</ul>
+<h2 id="konfiguration">Konfiguration</h2>
+<ul>
+<li>XDG-basierte Config-/State-Verzeichnisse ueber <code>netmon/core/state.py</code>.</li>
+<li>Dateinamen zentral in <code>netmon/config/constants.py</code>.</li>
+<li>Viele Features bekommen ihre Pfade zentral in <code>App.__init__</code>.</li>
+</ul>
+<h2 id="moduldiagramm-nach-codebereichen">Moduldiagramm nach Codebereichen</h2>
+<pre><code>flowchart TD
+    subgraph Core
+        C1[command.py]
+        C2[state.py]
+        C3[utils.py]
+        C4[lock.py]
+        C5[crash.py]
+    end
+    subgraph Services
+        S1[dns_control_service.py]
+        S2[ai_online_service.py]
+        S3[repository_guard_service.py]
+        S4[startup_guard_service.py]
+        S5[path_guard_service.py]
+        S6[process_guard_service.py]
+        S7[rkhunter_analysis_service.py]
+    end
+    subgraph Features
+        F1[dns_controller.py]
+        F2[firewall_controller.py]
+        F3[vpn_controller.py]
+        F4[radio_controller.py]
+        F5[security_monitoring_controller.py]
+        F6[security_audit_controller.py]
+        F7[repository_guard_controller.py]
+        F8[clamav_controller.py]
+    end
+    subgraph UI
+        U1[ui/tabs/*.py]
+        U2[ui/widgets/*.py]
+    end
+    App[app.py] --&gt; Core
+    App --&gt; Services
+    App --&gt; Features
+    App --&gt; UI
+    Features --&gt; Services
+    Features --&gt; Core
+    UI --&gt; App</code></pre>
+<h2 id="unklar-nicht-dokumentiert">Unklar / Nicht dokumentiert</h2>
+<ul>
+<li>Es existiert keine separate Architektur-Dokumentation im Quellcode; die hier gezeigte Architektur ist aus Importen, Buildern und Aufrufpfaden abgeleitet.</li>
+<li>Einzelne UI-Texte beschreiben noch Platzhalter oder spaetere Integrationsschritte; sie spiegeln nicht immer den aktuellen Implementierungsstand 1:1 wider.</li>
+</ul></section>
+<section class="doc-section"><h1 id="doc-deb-packaging-plan-md">DEB PACKAGING PLAN</h1><p class="doc-meta">Quelle: docs/DEB_PACKAGING_PLAN.md</p><h1 id="debian-packaging-plan">Debian Packaging Plan</h1>
+<p>Diese Datei beschreibt die Soll-Struktur fuer <code>netmon</code> als <code>.deb</code> auf Basis des aktuellen Repository-Stands.</p>
+<p>Aktueller dokumentierter Paketstand: <code>1.1.21</code>.</p>
+<h2 id="ziel">Ziel</h2>
+<p>Die <code>.deb</code> soll die startfaehige NetMon-Anwendung enthalten, inklusive aller zur Laufzeit benoetigten Python-Module aus dem Repo, der Desktop-Integration und der statischen App-Daten. Entwicklungsdateien, Tests, Backups und Build-Artefakte gehoeren nicht ins Paket.</p>
+<h2 id="vorgeschlagene-paketstruktur">Vorgeschlagene Paketstruktur</h2>
+<h3 id="debian-metadaten">Debian-Metadaten</h3>
+<ul>
+<li><code>DEBIAN/control</code></li>
+<li><code>DEBIAN/postinst</code></li>
+<li><code>DEBIAN/prerm</code></li>
+</ul>
+<h3 id="starter-und-desktop-integration">Starter und Desktop-Integration</h3>
+<ul>
+<li><code>/usr/bin/netmon</code></li>
+<li><code>/usr/bin/netmon-uninstall</code></li>
+<li><code>/usr/share/applications/netmon.desktop</code></li>
+<li><code>/usr/share/applications/netmon-uninstall.desktop</code></li>
+<li><code>/usr/share/icons/hicolor/256x256/apps/netmon.png</code></li>
+</ul>
+<h3 id="applikationscode">Applikationscode</h3>
+<p>Basisziel: <code>/usr/lib/netmon/netmon/</code></p>
+<p>Direkt unter <code>/usr/lib/netmon/netmon/</code>:</p>
+<ul>
+<li><code>__init__.py</code></li>
+<li><code>__main__.py</code></li>
+<li><code>main.py</code></li>
+<li><code>app.py</code></li>
+<li><code>netmon_ops.py</code></li>
+<li><code>netmon_network_service.py</code></li>
+<li><code>netmon_state_coordinator.py</code></li>
+<li><code>netmon_security_parser.py</code></li>
+<li><code>netmon_security_store.py</code></li>
+<li><code>netmon_projectm_sidecar.py</code></li>
+<li><code>netmon_radio_app.py</code></li>
+<li><code>netmon_radio_core.py</code></li>
+<li><code>linux-befehle.csv</code></li>
+</ul>
+<p>Unterverzeichnisse, die komplett mitgenommen werden sollen:</p>
+<ul>
+<li><code>/usr/lib/netmon/netmon/config/</code></li>
+<li><code>/usr/lib/netmon/netmon/core/</code></li>
+<li><code>/usr/lib/netmon/netmon/features/</code></li>
+<li><code>/usr/lib/netmon/netmon/lang/</code></li>
+<li><code>/usr/lib/netmon/netmon/modules/</code></li>
+<li><code>/usr/lib/netmon/netmon/services/</code></li>
+<li><code>/usr/lib/netmon/netmon/ui/</code></li>
+</ul>
+<h2 id="statische-daten-und-assets">Statische Daten und Assets</h2>
+<h3 id="mitliefern">Mitliefern</h3>
+<ul>
+<li><code>/usr/share/netmon/assets/log-pics/</code></li>
+<li>Quelle: <code>tools/Log-Pics/</code></li>
+<li>Zweck: Seed-Bilder fuer Log-/Overlay-Funktionen</li>
+</ul>
+<ul>
+<li><code>features/Code-the-Classics.zip</code></li>
+<li>Zielpfad: <code>/usr/lib/netmon/netmon/features/Code-the-Classics.zip</code></li>
+<li>Soll offiziell Teil des Pakets sein</li>
+</ul>
+<ul>
+<li>projectM-Presets</li>
+<li>Sollen offiziell mit ausgeliefert werden</li>
+<li>Quellen:</li>
+<li><code>tools/MD2 Presets Edited for projectM 4.x/</code></li>
+<li>optional zusaetzlich ausgewaehlte Inhalte aus <code>tools/mdpresets/</code>, falls wir diese kuratieren wollen</li>
+<li>Aktueller Paketpfad: <code>/usr/lib/netmon/tools/</code></li>
+<li>Hintergrund: Der Laufzeitcode sucht die gebuendelten Preset-Quellen aktuell repo-relativ unter <code>tools/</code></li>
+</ul>
+<h3 id="optional-mitliefern">Optional mitliefern</h3>
+<ul>
+<li>derzeit nichts weiter</li>
+</ul>
+<h2 id="nicht-in-die-deb">Nicht in die <code>.deb</code></h2>
+<ul>
+<li><code>tests/</code></li>
+<li><code>backups/</code></li>
+<li><code>dist/</code></li>
+<li><code>.venv/</code></li>
+<li><code>venv/</code></li>
+<li><code>__pycache__/</code></li>
+<li><code>.pytest_cache/</code></li>
+<li><code>.ruff_cache/</code></li>
+<li>Repo-interne Hilfsskripte ausser dem eigentlichen Paket-Build</li>
+<li>alternative Icons und Dev-Artefakte ohne Laufzeitbezug</li>
+</ul>
+<h2 id="abhaengigkeiten">Abhaengigkeiten</h2>
+<p>Die bisherige <code>control</code>-Datei im Build-Skript ist zu schmal und teilweise veraltet. Sie basiert noch auf einem kleineren Altpaket.</p>
+<h3 id="depends"><code>Depends</code></h3>
+<p>Diese Abhaengigkeiten sind fuer einen normalen GUI-Start plausibel und sollten als erste Zielmenge gelten:</p>
+<ul>
+<li><code>python3</code></li>
+<li><code>python3-tk</code></li>
+<li><code>python3-psutil</code></li>
+<li><code>python3-pil</code></li>
+<li><code>python3-pil.imagetk</code></li>
+<li><code>udisks2</code></li>
+<li><code>cryptsetup</code></li>
+</ul>
+<h3 id="recommends"><code>Recommends</code></h3>
+<p>Diese Tools werden laut Code aktiv genutzt, sind aber eher Feature-bezogen als fuer den nackten Start zwingend:</p>
+<ul>
+<li><code>network-manager</code></li>
+<li><code>systemd-resolved</code></li>
+<li><code>dnsutils</code></li>
+<li><code>wireguard-tools</code></li>
+<li><code>ufw</code></li>
+<li><code>traceroute</code></li>
+<li><code>mtr</code></li>
+<li><code>nmap</code></li>
+<li><code>iproute2</code></li>
+<li><code>iftop</code></li>
+<li><code>htop</code></li>
+<li><code>lynis</code></li>
+<li><code>rkhunter</code></li>
+<li><code>clamav</code></li>
+<li><code>clamav-freshclam</code></li>
+<li><code>speedtest-cli</code></li>
+<li><code>mpv</code></li>
+<li><code>whois</code></li>
+</ul>
+<h3 id="suggests"><code>Suggests</code></h3>
+<p>Diese Komponenten sind optional oder eher Zusatzfunktionen:</p>
+<ul>
+<li><code>projectm</code></li>
+<li><code>projectm-pulseaudio</code></li>
+<li><code>wireshark</code></li>
+<li><code>tshark</code></li>
+<li><code>python3-pypdf2</code></li>
+<li><code>python3-docx</code></li>
+<li><code>python3-pygame</code></li>
+<li><code>python3-pgzero</code></li>
+</ul>
+<h2 id="hinweise-zur-python-laufzeit">Hinweise zur Python-Laufzeit</h2>
+<ul>
+<li><code>requirements.txt</code> nennt aktuell <code>psutil</code> und <code>PySide6</code>.</li>
+<li>Der aktuelle Startpfad <code>python -m netmon</code> laeuft aber ueber <code>netmon/main.py</code> und <code>netmon/app.py</code>, die auf <code>tkinter</code> setzen.</li>
+<li><code>Pillow</code> wird im Startpfad fuer Bildfunktionen verwendet.</li>
+<li><code>requests</code> ist derzeit nicht hart erforderlich, weil der Online-Service auf <code>urllib</code> zurueckfallen kann.</li>
+<li><code>PySide6</code> wirkt nach heutigem Stand nicht wie eine Kernabhaengigkeit des Debian-GUI-Starts von <code>netmon</code>.</li>
+</ul>
+<h2 id="konsequenz-fuer-den-builder">Konsequenz fuer den Builder</h2>
+<p>Der aktuelle Builder in <code>scripts/build_netmon_deb.sh</code> sollte von einer Datei-fuer-Datei-Auswahl auf eine bewusst gepflegte Paketliste umgestellt werden.</p>
+<p>Stand <code>1.1.18</code>:</p>
+<ul>
+<li><code>scripts/build_netmon_deb.sh</code> liefert bereits eine explizite Datei-/Ordnerliste.</li>
+<li><code>udisks2</code> und <code>cryptsetup</code> sind fuer den installierten LUKS-/Mount-Pfad als <code>Depends</code> hinterlegt.</li>
+<li>Die AppStream-Datei <code>packaging/netmon.metainfo.xml</code> wird mit ausgeliefert, damit Software-Center die Lizenz korrekt erkennen.</li>
+<li>Privater Laufzeitcode liegt Debian-konform unter <code>/usr/lib/netmon</code>; gemeinsame Assets liegen unter <code>/usr/share/netmon</code>.</li>
+<li>Paketdokumentation, Copyright und komprimierter Changelog liegen unter <code>/usr/share/doc/netmon</code>.</li>
+<li>Manpages, <code>md5sums</code>, normalisierte Dateirechte und ein auf 256 x 256 skaliertes Hicolor-Icon werden beim Build erzeugt.</li>
+</ul>
+<p>Empfohlene Richtung:</p>
+<ol>
+<li>Vollstaendige Laufzeit-Unterpakete <code>config</code>, <code>core</code>, <code>features</code>, <code>lang</code>, <code>modules</code>, <code>services</code>, <code>ui</code> uebernehmen.</li>
+<li>Die benoetigten Top-Level-Dateien aus <code>netmon/</code> explizit kopieren.</li>
+<li>Assets getrennt unter <code>/usr/share/netmon/assets/</code> ablegen.</li>
+<li><code>Depends</code>, <code>Recommends</code> und <code>Suggests</code> aus der aktuellen Feature-Registry in <code>netmon/app.py</code> ableiten.</li>
+<li>Tests und Repo-Ballast explizit ausschliessen, statt implizit wegzulassen.</li>
+</ol>
+<h2 id="festgelegte-entscheidungen">Festgelegte Entscheidungen</h2>
+<ul>
+<li><code>Code-the-Classics.zip</code> wird standardmaessig im Paket enthalten sein.</li>
+<li>projectM-Presets werden offiziell mit ausgeliefert.</li>
+<li>Konfigurations-Defaults bleiben direkt im Paket unter <code>netmon/config/</code>.</li>
+<li>Es wird nur <code>netmon</code> als Produktpaket gepflegt.</li>
+<li><code>netmon.png</code> ist das Hauptprogramm-Icon.</li>
+<li><code>netmon-radio.png</code> ist das Radio-spezifische Icon.</li>
+</ul>
+<h2 id="deinstaller-stand">Deinstaller-Stand</h2>
+<p>Der aktuelle Paketstand liefert <code>netmon-uninstall</code> als eigenen Launcher und CLI-Weg mit aus.</p>
+<p>Der Deinstaller fragt optional per <code>y/n</code> ab:</p>
+<ul>
+<li>Paket entfernen</li>
+<li>Launcher-/Menue-Reste entfernen</li>
+<li>Benutzerdaten und Dokumente entfernen</li>
+<li>installierte Secure Browser separat entfernen oder standardmaessig behalten</li>
+<li>NetMon-VPN-/WireGuard-Reste entfernen</li>
+<li>alle Profile unter <code>/etc/wireguard</code> auf Testsystemen entfernen</li>
+<li>NetMon-NetworkManager-WireGuard-Connections entfernen</li>
+<li>DNS-/DoT-/NetworkManager-Reste zuruecksetzen</li>
+<li>UFW zuruecksetzen</li>
+<li>optionale Test-Abhaengigkeiten purgen</li>
+</ul>
+<p>Hinweis:</p>
+<ul>
+<li>Die aggressive Option fuer <code>/etc/wireguard</code> ist bewusst nur als Testsystem-Option gedacht.</li>
+<li>Die normale NetMon-VPN-Bereinigung versucht weiterhin, NetMon-bezogene Reste gezielt statt pauschal zu entfernen.</li>
+</ul>
+<h2 id="netmon-dark"><code>netmon-dark</code></h2>
+<p><code>netmon-dark</code> sollte nicht als separates Debian-Paket weitergefuehrt werden.</p>
+<p>Begruendung:</p>
+<ul>
+<li>Der Dark Mode ist bereits im Hauptprogramm eingebaut.</li>
+<li>In <code>netmon/app.py</code> sind <code>LIGHT_THEME</code>, <code>DARK_THEME</code>, <code>BEIGE_THEME</code> und <code>POP_THEME</code> direkt Teil von <code>THEMES</code>.</li>
+<li><code>netmon/main.py</code> unterstuetzt bereits <code>--theme</code>.</li>
+<li><code>scripts/build_netmon_dark_deb.sh</code> startet nur einen separaten Test-Launcher <code>python3 -m netmon.dark_test</code>.</li>
+</ul>
+<p>Konsequenz:</p>
+<ul>
+<li><code>netmon-dark</code> ist als historischer Test-/Migrationspfad zu behandeln.</li>
+<li>Fuer die Debian-Auslieferung sollte nur <code>netmon</code> gebaut werden.</li>
+<li>Falls gewuenscht, koennen wir den separaten <code>netmon-dark</code>-Builder spaeter entfernen oder archivieren.</li>
+</ul></section>
+<section class="doc-section"><h1 id="doc-changelog-md">CHANGELOG</h1><p class="doc-meta">Quelle: docs/CHANGELOG.md</p><h1 id="changelog">Changelog</h1>
+<p>Automatisch aus der Git-Historie des Repositories erzeugt.</p>
+<h2 id="2026-09-19-version-1-1-21">2026-09-19 - Version 1.1.21</h2>
+<ul>
+<li>Umfangreiche Tab-UI-Builder wurden in ihre jeweiligen Tab-Module ausgelagert. Die Oberflaeche bleibt funktional gleich, waehrend die Codebasis klarer strukturiert und besser wartbar wird.</li>
+<li>Der Debian-Installer veraendert keine aktiven DNS-Profile mehr und stellt bei Upgrades noch vorhandene DNS-Altzustaende frueherer Pakete wieder her.</li>
+<li>Der Firefox-Basisimport akzeptiert nur regulaere TAR-Dateien und Verzeichnisse und begrenzt Download-, Member- und Extraktionsgroesse.</li>
+<li>Paket-, Doku- und Website-Build beziehen ihre Version aus einer kanonischen Quelle; ein Konsistenzcheck blockiert abweichende Release-Metadaten.</li>
+<li>Produktive Release-Bundles erfordern Minisign-Schluesselmaterial und verifizieren die erzeugte Signatur noch im Build.</li>
+<li>Der Minisign-Public-Key mit ID <code>54BF5F1867BDD004</code> ist in <code>SECURITY.md</code> und als kanonische Repository-Datei gepinnt; abweichende Build-Keys werden abgelehnt.</li>
+</ul>
+<h2 id="2026-07-19-unreleased">2026-07-19 - Unreleased</h2>
+<ul>
+<li>UFW-Statusprüfung sprachunabhängig umgesetzt.</li>
+<li>UMASK-027-Pruefung wertbasiert und mit nachvollziehbaren Quellen umgesetzt.</li>
+<li>UFW-Regelerkennung korrigiert: nummerierte Firewall-Regeln werden nun sprachunabhängig erkannt und gezählt.</li>
+<li>Home-Verzeichnisprüfung erweitert: Rechte, Eigentümer und optionale ACLs werden nun automatisch bewertet.</li>
+<li>APT-Prüfung fachlich korrigiert: verfügbare Paketupdates werden nun von tatsächlichen Sicherheitslücken klar abgegrenzt.</li>
+<li>Prüfung kritischer Systemdateirechte erweitert: Dateirechte, Eigentümer und Gruppen werden nun automatisch gegen sichere Standardwerte bewertet.</li>
+<li>Secure-Boot-Prüfung erweitert: Secure-Boot-Status, UEFI-Plattformmodus und profilabhängige Bewertung werden nun getrennt dargestellt.</li>
+<li>Lynis-/Haertungsdiagnose erweitert: NetMon erkennt UFW-sysctl-Konflikte in <code>/etc/ufw/sysctl.conf</code> fuer <code>log_martians</code> und <code>rp_filter</code> und nennt die UFW-Quelle in der Begruendung.</li>
+<li>UFW-Haertung erweitert: <code>log_martians</code> kann dauerhaft in <code>/etc/ufw/sysctl.conf</code> auf den NetMon-Sollwert gesetzt werden; vorher wird ein datiertes Backup angelegt.</li>
+<li>Backup-Tab bereinigt: Timeshift zeigt beim Pruefen sichtbare Rueckmeldung, doppelte Timeshift-Startbuttons und redundante Transferpaket-Aktionen wurden entfernt.</li>
+</ul>
+<h2 id="2026-07-18-version-1-1-19">2026-07-18 - Version 1.1.19</h2>
+<ul>
+<li>DNS-Startup-Fallback und Startup-Reparatur fuer verwaiste Killswitch-Zustaende robuster gemacht.</li>
+<li>Nach einem erfolgreichen VPN-Profilwechsel synchronisiert NetMon den UFW-Sollzustand jetzt auch ohne aktiven Killswitch wieder mit den referenzierten VPN-Profilen.</li>
+<li>Das losgeloeste Standalone-Radio startet nur noch im Darkmode; die Theme-Umschaltung im externen Radio wurde entfernt.</li>
+<li>Der Speedtest-Bereich ordnet <code>Server-ID</code>, <code>Speichern</code>, <code>Server-IDs abrufen</code>, <code>Speedtest starten</code> und <code>Speedtest-Verlauf</code> klar vertikal an.</li>
+<li>Die Linux-Hilfe besitzt jetzt einen PDF-Prompt-Workflow: Eintraege koennen per Rechtsklick als normaler Prompt oder als <code>Als Prompt mit PDF</code> kopiert werden.</li>
+<li>PDF-Dokumentationen werden nicht mehr lokal erzeugt, sondern extern erstellt/heruntergeladen und anschliessend in der unteren Linux-Hilfe-Bibliothek importiert.</li>
+<li>Die Linux-Hilfe-Bibliothek kann importierte PDFs anzeigen, per Doppelklick oeffnen, den gespeicherten Prompt kopieren, den Dokumentenordner oeffnen und PDFs inklusive Metadaten per Rechtsklick loeschen.</li>
+</ul>
+<h2 id="2026-07-17-version-1-1-18">2026-07-17 - Version 1.1.18</h2>
+<ul>
+<li>Der Speedtest-Bereich kann verfuegbare Server-IDs abrufen und bis zu 20 Treffer mit Anbieter, Ort, Land und Entfernung im NetMon-Log anzeigen.</li>
+<li>Die Serverabfrage unterstuetzt sowohl das offizielle Ookla-CLI als auch <code>speedtest-cli</code>, laeuft im Hintergrund und veraendert die gespeicherte Server-ID nicht automatisch.</li>
+<li>Der ClamAV-Schnellscan besitzt frei konfigurierbare Standard- und eigene Scanordner; die Auswahl wird dauerhaft in den NetMon-Einstellungen gespeichert.</li>
+<li>Die ClamAV-Anzeige zaehlt die Laufzeit ab Scanstart weiter und stellt Abbruch, Abschlussstatus und technische Fehlerausgaben klarer dar.</li>
+<li>Schnellscan-Ausschluesse fuer Cache, Papierkorb, Steam und Snap vermeiden unnoetig grosse Standardscans; ohne gueltige Zielordner startet kein stiller Home-Komplettscan.</li>
+<li>Benutzerbezogene ClamAV-Signaturen liegen XDG-konform unter <code>~/.local/share/netmon/clamav-db</code> beziehungsweise <code>XDG_DATA_HOME/netmon/clamav-db</code>; Eigentuemerschaft und restriktive Rechte werden vor der Nutzung geprueft.</li>
+<li>Neue und geaenderte ClamAV-Oberflaechentexte sind ueber deutsche und englische Sprachschluessel angebunden.</li>
+<li>RKHunter-Warnungen werden als erwartete Systemaenderung, pruefenswert oder kritisch klassifiziert; bekannte Entwicklerumgebungen und typische Konfigurationsaenderungen werden nicht mehr pauschal als Sicherheitsproblem dargestellt.</li>
+<li>Die Analyseausgabe enthaelt immer Kurzbewertung, relevante Auffaelligkeiten, Risiko, konkrete Handlungsempfehlungen und die Einordnung typischer Fehlalarme.</li>
+<li>Ein vollstaendiger RKHunter-Scan wird um <code>dpkg -V</code> als zusaetzliche Vertrauensevidenz ergaenzt.</li>
+<li><code>rkhunter --propupd</code> wird nur bei niedrigem Risiko, erfolgreicher Paketpruefung und ohne kritische oder ungeklaerte Befunde angeboten.</li>
+<li>Das Referenzupdate erfordert immer eine ausdrueckliche Bestaetigung und eine erneute Gate-Pruefung; es wird niemals automatisch ausgefuehrt.</li>
+</ul>
+<h2 id="2026-07-11-version-1-1-17">2026-07-11 - Version 1.1.17</h2>
+<ul>
+<li>Rechter Link-Slot-Bereich von 15 auf 20 frei beschreibbare interne oder externe Links erweitert; die fuenf neuen Buttons werden in Originalgroesse unten angehaengt und verschieben VPN-Slots sowie Security-Systemcheck entsprechend nach unten.</li>
+<li>Bestehende Konfigurationen mit 15 Link-Slots bleiben erhalten und werden beim Laden automatisch um die leeren Slots 16 bis 20 ergaenzt.</li>
+<li>Rechter VPN-Slot-Bereich von 5 auf 10 Slots erweitert; die neuen Slots 6 bis 10 werden in Originalgroesse unten angehaengt und verschieben nachfolgende Bereiche entsprechend nach unten.</li>
+<li>Bestehende VPN-Slot-Konfigurationen bleiben erhalten und werden beim Laden automatisch um die leeren Slots 6 bis 10 ergaenzt.</li>
+<li>Aktualisierter Paketbuild mit unveraenderter Versionsnummer <code>1.1.17</code> fuer die nachgezogenen VPN-, Status- und Tour-Korrekturen.</li>
+<li>VPN-Profile lassen sich im VPN-Tab wieder direkt aus der markierten Tabellenzeile loeschen, auch wenn das Profilfeld im Formular leer ist.</li>
+<li>Beim Loeschen eines WireGuard-Profils werden zugehoerige normale VPN-Slots, primaere VPN-Slots und die Privacy-VPN-Auswahl konsistent bereinigt.</li>
+<li>VPN-Slots starten vorhandene Profile auch dann, wenn die zwischengespeicherte Profilliste noch nicht aktualisiert wurde.</li>
+<li>Die VPN-Ampel aktualisiert nach einem erfolgreichen Profilwechsel die oeffentliche IP und das Exit-Land automatisch; der normale 60-Sekunden-Cache blockiert diesen Wechsel-Refresh nicht mehr.</li>
+<li>Der Secure-Browser-Tab ist als eigene deutsche und englische Tour im Setup verfuegbar und wird automatisch in die volle Tour aufgenommen.</li>
+<li>Die Secure-Browser-Tour erklaert Profiltrennung, Browser-Hardening, Domain-Whitelist, Cookie-Persistenz, Dry-Run und die Grenzen gegenueber IP-Sichtbarkeit, Fingerprinting und Kontoerkennung.</li>
+<li>Neue Secure-Browser-Instanzen werden XDG-konform unter <code>Dokumente/NetMon/Secure Browser</code> angelegt; der Zielordner entsteht bei Bedarf automatisch und harte benutzerspezifische Pfade wurden entfernt.</li>
+<li>Die nach abgeschlossener Browser-Migration nicht mehr benoetigte Legacy-Integration von <code>~/Programme</code> wurde aus Inventur, Verwaltung, Quellensuche und Deinstaller entfernt; Secure Browser verwenden ausschliesslich <code>Dokumente/NetMon/Secure Browser</code>.</li>
+<li>Der Deinstaller fragt Secure Browser separat mit der sicheren Vorgabe <code>[y/N]</code> ab und schuetzt sie bei <code>N</code> auch vor der allgemeinen NetMon-Dokumentenbereinigung.</li>
+<li>Secure-Browser-Menueeintraege zeigen nach Erstellung, Einbindung oder Aktualisierung nur noch den eigentlichen Namen wie <code>GitHub</code> oder <code>Sparkasse Ulm</code>; das stoerende Praefix <code>NetMon Secure Browser</code> bleibt auf technische Dateinamen und interne Kennungen beschraenkt.</li>
+<li>Die Secure-Browser-Aktualisierung behaelt vorhandene lokale PNG-/ICO-Symbole bei fehlgeschlagenem Favicon-Download und bevorzugt kompatible Raster-Icons vor SVG-Dateien; dadurch bleiben unter anderem Chad- und cPanel-Menueicons erhalten.</li>
+<li>Der mittlere Radio-/Uhrbereich im Kopf erhaelt eine groessere feste Hoehenreserve, damit die LCD-Uhr auch mit dem aktuellen Theme vollstaendig oberhalb der Haupttabs sichtbar bleibt.</li>
+<li>Mitgelieferte Log-Pics werden bei der Paketinstallation unter <code>Documents/NetMon/Log-Pics</code> beziehungsweise <code>Dokumente/NetMon/Log-Pics</code> vorbereitet.</li>
+<li>Debian-Paketlayout mit Lintian geprueft und auf <code>/usr/lib/netmon</code>, <code>/usr/share/netmon</code> sowie <code>/usr/share/doc/netmon</code> standardisiert.</li>
+<li>Paket um Debian-Copyright, komprimierten Changelog, Manpages und <code>md5sums</code> ergaenzt; Dateirechte, Icon-Groesse und Paketbeschreibung korrigiert.</li>
+<li>Deutsche und englische Sprachzuordnungen systematisch bereinigt; deutsche Presets zeigen in Firewall, PATH Guard, Lynis, Repository Guard und weiteren Security-Bereichen keine englischen Standardtexte mehr an.</li>
+<li>Security-Untertabs neu und kompakt benannt: <code>Devices</code>, <code>Firewall</code>, <code>Path</code>, <code>Prozesse</code>/<code>Processes</code>, <code>Repos</code>, <code>Roots</code>, <code>Autostart</code>, <code>Rootkithunter</code> und <code>Capture</code>.</li>
+<li>PATH Guard aus dem bisherigen Device-/Guard-Bereich in einen eigenen Security-Tab mit eigener Detailansicht verschoben; Ampel-, Menue-, Hilfe- und Tour-Navigation entsprechend angepasst.</li>
+<li>PATH-Guard-Berichte, Risiken, Schweregrade, Hinweise und Shell-Profilbefunde vollstaendig sprachabhaengig formatiert.</li>
+<li>Firewall-Bewertungen und Listener-Hinweise im deutschen Preset uebersetzt, englische Ausgaben bleiben ueber die englischen Sprachschluessel verfuegbar.</li>
+<li>Lynis-Status, Scanbezeichnungen, Abschlussmeldungen, Hinweise und Ergebnisplatzhalter fuer beide Sprachen konsistent zugeordnet.</li>
+<li>Repository-Guard-Oberflaeche, Berichte, Detailansichten, Filter, Vertrauensstatus und Befundtexte sprachabhaengig vereinheitlicht.</li>
+<li>D-Scan um <code>Pfad kopieren</code> erweitert; der Temp-Ordner-Pfad kann direkt in die Zwischenablage uebernommen werden. Die zugehoerigen Aktionen sind in zwei funktionale Button-Reihen gegliedert.</li>
+<li>Laufzeit- und Netzwerk-Debug-Logs verwenden jetzt vollstaendige Zeitstempel mit Datum, damit Eintraege ueber Tages- und Stundenwechsel chronologisch eindeutig bleiben.</li>
+<li>Sprach-, Controller-, Routing- und UI-Tests fuer die korrigierten Ausgaben und neuen Bedienwege erweitert.</li>
+<li>Paket-, App-, Dokumentations- und Downloadstand auf <code>1.1.17</code> angehoben.</li>
+</ul>
+<h2 id="2026-07-07-version-1-1-16">2026-07-07 - Version 1.1.16</h2>
+<ul>
+<li>Release-Artefakte fuer den aktuellen Stand erneut gebaut.</li>
+<li>Website- und Download-Verweise des Security-Audits auf Runde 6 aktualisiert.</li>
+<li>Site-Bundle erzeugt jetzt den aktuellen Audit-Alias <code>security-audit-r6.html</code> und liefert <code>netmon_security_audit_2026_r6.pdf</code> mit aus.</li>
+</ul>
+<h2 id="2026-07-05-version-1-1-16">2026-07-05 - Version 1.1.16</h2>
+<ul>
+<li>Debian-Paketversion auf <code>1.1.16</code> angehoben.</li>
+<li>Release-Skripte, Doku-Build und Website-Downloadverweise auf <code>1.1.16</code> aktualisiert.</li>
+<li>Secure-Browser-Integration und Sprachschluessel in den aktuellen Paket- und Dokumentationsstand uebernommen.</li>
+</ul>
+<h2 id="2026-06-29-version-1-1-15">2026-06-29 - Version 1.1.15</h2>
+<ul>
+<li>Debian-Paketversion auf <code>1.1.15</code> angehoben, um den stabilen Recovery-/Backup-Stand neu auszurollen.</li>
+<li>Website-, Download- und Build-Referenzen auf <code>1.1.15</code> umgestellt.</li>
+<li>Produktdoku und Downloadseiten verweisen jetzt auf das aktuelle Sicherheits-Audit Runde 4 fuer <code>1.1.15</code>.</li>
+<li>Defense-in-Depth nachgezogen: WireGuard-Import warnt jetzt vor Hook-Direktiven wie <code>PostUp</code>/<code>PreDown</code>.</li>
+</ul>
+<h2 id="2026-06-28-version-1-1-14">2026-06-28 - Version 1.1.14</h2>
+<ul>
+<li>rkhunter-<code>WEB_CMD</code> auf trusted Binary-Pfade begrenzt; PATH-Hijacking ueber user-kontrollierte <code>wget</code>/<code>curl</code>-Treffer wird verworfen.</li>
+<li>Agent-Runner begrenzt <code>black</code>-, <code>ruff</code>-, <code>pytest</code>- und <code>ls</code>-Pfadargumente jetzt auf das Repository.</li>
+<li>Fun-Launcher startet nur noch validierte Python-Launcher innerhalb des verwalteten Spieleordners.</li>
+<li>Radio-Station-URLs aus externen APIs auf erlaubte Stream-Schemas begrenzt (<code>http</code>, <code>https</code>, <code>rtsp</code>, <code>rtmp</code>).</li>
+<li>Unerlaubte Stations-URLs werden bereits bei der Normalisierung verworfen und nicht mehr an <code>mpv</code> oder ICY-Metadatenabrufe weitergereicht.</li>
+<li>Website-Branding auf <code>NetMonRoots</code> vereinheitlicht und Header mit Banner-Icon erweitert.</li>
+<li>Download-, SEO- und Release-Verweise auf Paketversion <code>1.1.14</code> angehoben.</li>
+<li>Website-Build erwartet jetzt <code>netmon_1.1.14_all.deb</code> und erzeugt passende Release-Hashes.</li>
+<li><code>Aktuelles</code> / <code>Updates</code> als zentrale Statusseiten fuer Freigaben, Testlabor-Hinweise und bekannte Themen eingefuehrt.</li>
+<li>About-Dialog prueft online gegen <code>latest-version.json</code> und verweist bei neueren Website-Releases auf die Downloadseite.</li>
+<li>LUKS-Mount-Pfad fuer Dev-Lab und installierte Pakete angeglichen; Paketabhaengigkeiten fuer <code>udisks2</code> und <code>cryptsetup</code> geschaerft.</li>
+<li>Support-Bereich um sichtbaren Datenschutzhinweis vor dem Versand von Diagnosepaketen erweitert.</li>
+</ul>
+<h2 id="2026-06-21-version-1-1-13">2026-06-21 - Version 1.1.13</h2>
+<ul>
+<li>Speedtest um konfigurierbare Server-ID erweitert.</li>
+<li>Speedtest zeigt jetzt zusätzlich Servername und Server-ID im Ergebnisbereich an.</li>
+<li>Speedtest-History und Debug-Ausgaben enthalten jetzt auch den verwendeten Server.</li>
+<li>WireGuard-Endpoint-Verarbeitung auf feste IP-Adressen verschärft.</li>
+<li>Hostnamen in WireGuard-Endpoints werden für Killswitch-/UFW-Handshake-Regeln nicht mehr stillschweigend übernommen.</li>
+<li>NetMon zeigt jetzt einen Hinweis, wenn ein WireGuard-Profil Hostnamen statt fester Endpoint-IP verwendet.</li>
+<li>ClamAV-Quarantäne- und Temp-Verzeichnisse gegen Symlink-Missbrauch gehärtet.</li>
+<li>AI-Bildimport (<code>image_to_data_url</code>) auf erlaubte Bildtypen und Pfade im Benutzer-Homeverzeichnis begrenzt.</li>
+<li>Deinstaller entschärft: Paket- und optionale Abhängigkeitsentfernung nutzt jetzt <code>apt remove</code> statt <code>apt purge</code>.</li>
+<li>Deinstaller-Texte und Rückmeldungen an die entschärfte Remove-Strategie angepasst.</li>
+</ul>
+<h2 id="2026-06-14-version-1-1-10">2026-06-14 - Version 1.1.10</h2>
+<ul>
+<li>Debian-Paketierung bis <code>1.1.10</code> konsolidiert.</li>
+<li>Paket enthaelt jetzt den aktuellen Deinstaller <code>netmon-uninstall</code> inklusive Desktop-Eintrag.</li>
+<li>Deinstaller bereinigt optional:</li>
+<li>NetMon-Paket</li>
+<li>Launcher-/Menue-Reste</li>
+<li>Benutzerdaten, Dokumente und Caches</li>
+<li>NetMon-VPN-/WireGuard-Reste</li>
+<li>referenzierte NetworkManager-WireGuard-Connections</li>
+<li>optional alle Profile unter <code>/etc/wireguard</code> fuer Testsysteme</li>
+<li>DNS-/DoT-/NetworkManager-Overrides</li>
+<li>optionale Test-Abhaengigkeiten</li>
+<li>Setup-Tab erweitert um Systemwartungsbuttons fuer:</li>
+<li><code>apt update</code></li>
+<li><code>apt upgrade -y</code></li>
+<li><code>apt autoremove -y</code></li>
+<li><code>apt clean</code></li>
+<li>Menue-Refresh</li>
+<li>Menue- und Icon-Cache-Refresh</li>
+<li>Security-Haertung nachgezogen:</li>
+<li>WireGuard-Profilpfade gegen Path-Traversal abgesichert</li>
+<li>Root-Datei-Helper in <code>app.py</code> und <code>rkhunter_manager.py</code> auf Allowlists begrenzt</li>
+<li>Repo-Pfadpruefung fuer Agent-Dateilesezugriffe</li>
+<li><code>agent/runner.py</code>-Allowlist fuer lokale Shell-Kommandos verengt</li>
+<li>Roots-Baseline-Guard-Root-Reads auf erlaubte Pfade begrenzt</li>
+<li>Startup-Guard robuster gemacht:</li>
+<li>Worker-Ausnahmen blockieren den Guard nicht mehr still</li>
+<li>Fehlerpfade setzen Status und UI sauber zurueck</li>
+<li>DNSSEC-Ausgabe bereinigt:</li>
+<li>konfigurierter Modus und echter Validierungstest werden getrennt dargestellt</li>
+<li>VPN-Profilliste korrigiert:</li>
+<li>NetMon mischt fuer WireGuard-Profile nicht mehr beliebige NM-<code>vpn</code>-Connections ein,</li>
+</ul>
+<p>sondern nur noch echte NM-<code>wireguard</code>-Connections.</p>
+<ul>
+<li><code>2026-03-07</code> <code>5ceb443e</code> Initial commit</li>
+<li><code>2026-03-07</code> <code>4429bb26</code> Set up dev container workspace</li>
+<li><code>2026-03-07</code> <code>f7b0619d</code> Format code with black</li>
+<li><code>2026-03-07</code> <code>82b539a0</code> Fix pytest import path and black target version</li>
+<li><code>2026-03-07</code> <code>6656618b</code> Add makefile and VS Code settings</li>
+<li><code>2026-03-07</code> <code>27a62cf4</code> Agent core: tools + runner + netmon integration</li>
+<li><code>2026-03-08</code> <code>725a74ba</code> netmon: fix layout-related indentation and traceroute helper structure</li>
+<li><code>2026-05-02</code> <code>e334324a</code> refactor(netmon): extract phase 1 startup and core helpers</li>
+<li><code>2026-05-02</code> <code>e9239f8f</code> refactor(netmon): extract phase 2 ui widget helpers</li>
+<li><code>2026-05-02</code> <code>85a56da6</code> refactor(netmon): continue phase 4 controller extraction</li>
+</ul></section>
+</body>
+</html>

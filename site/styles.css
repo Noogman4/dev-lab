@@ -525,6 +525,15 @@ h3 {
   text-align: center;
 }
 
+.changelog-page h1,
+.changelog-page .download-card h2 {
+  margin-inline: auto;
+}
+
+.changelog-page .download-card code {
+  overflow-wrap: anywhere;
+}
+
 .impressum-page .section-heading {
   text-align: center;
 }
@@ -1002,6 +1011,13 @@ h3 {
   .topbar,
   .footer {
     border-radius: 24px;
+  }
+}
+
+@media (max-width: 740px) {
+  .changelog-page .download-layout,
+  .changelog-page .faq-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

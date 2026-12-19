@@ -12,7 +12,8 @@ ROOT_DIR="$NETMON_RELEASE_SOURCE_DIR"
 source "$ROOT_DIR/scripts/netmon_release_common.sh"
 begin_release_build site-release-update
 
-PKG_VERSION="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py")"
+APP_VERSION="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py")"
+PKG_VERSION="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py" --website-payload)"
 DOCS_VERSION="$PKG_VERSION"
 PUBLIC_DIR="$BUILD_DIR/public_html"
 DIST_DIR="$PUBLIC_DIR/dist"
@@ -70,6 +71,20 @@ python3 "$ROOT_DIR/scripts/check_release_consistency.py"
 
 mkdir -p "$DIST_DOCS_DIR" "$VERIFY_DIR" "$EN_DIR"
 
+mkdir -p "$PUBLIC_DIR/packages" "$PUBLIC_DIR/videos"
+copy_release_file "$ROOT_DIR/site/products.css" "$PUBLIC_DIR/products.css"
+copy_release_file "$ROOT_DIR/site/packages/SHA256SUMS" "$PUBLIC_DIR/packages/SHA256SUMS"
+copy_release_file "$ROOT_DIR/site/packages/netmonroots-suite17-amd64.deb" "$PUBLIC_DIR/packages/netmonroots-suite17-amd64.deb"
+copy_release_file "$ROOT_DIR/site/packages/secure-browser-amd64.deb" "$PUBLIC_DIR/packages/secure-browser-amd64.deb"
+copy_release_file "$ROOT_DIR/site/packages/linux-command-reader-amd64.deb" "$PUBLIC_DIR/packages/linux-command-reader-amd64.deb"
+copy_release_file "$ROOT_DIR/site/videos/netmonroots.mp4" "$PUBLIC_DIR/videos/netmonroots.mp4"
+copy_release_file "$ROOT_DIR/site/videos/netmonroots.jpg" "$PUBLIC_DIR/videos/netmonroots.jpg"
+copy_release_file "$ROOT_DIR/site/videos/netmonroots-de.vtt" "$PUBLIC_DIR/videos/netmonroots-de.vtt"
+copy_release_file "$ROOT_DIR/site/videos/secure-browser.mp4" "$PUBLIC_DIR/videos/secure-browser.mp4"
+copy_release_file "$ROOT_DIR/site/videos/secure-browser.jpg" "$PUBLIC_DIR/videos/secure-browser.jpg"
+copy_release_file "$ROOT_DIR/site/videos/linux-command-reader.mp4" "$PUBLIC_DIR/videos/linux-command-reader.mp4"
+copy_release_file "$ROOT_DIR/site/videos/linux-command-reader.jpg" "$PUBLIC_DIR/videos/linux-command-reader.jpg"
+
 copy_release_file "$ROOT_DIR/site/latest-version.json" "$PUBLIC_DIR/latest-version.json"
 copy_release_file "$ROOT_DIR/site/download-config.php" "$PUBLIC_DIR/download-config.php"
 copy_release_file "$ROOT_DIR/site/downloads.html" "$PUBLIC_DIR/downloads.html"
@@ -86,15 +101,12 @@ copy_release_file "$ROOT_DIR/site/en/downloads.html" "$EN_DIR/downloads.html"
 copy_release_file "$ROOT_DIR/site/en/docs.html" "$EN_DIR/docs.html"
 copy_release_file "$ROOT_DIR/site/en/security-audit.html" "$EN_DIR/security-audit.html"
 
-build_release_deb "$DIST_DIR"
-stage_release_docs "$DIST_DOCS_DIR"
+stage_website_payload
 
 copy_release_file "$ROOT_DIR/scripts/verify_netmon_download.sh" "$VERIFY_DIR/"
 copy_release_file "$ROOT_DIR/scripts/verify_netmon_signature.sh" "$MINISIGN_VERIFY_SCRIPT"
 
-write_release_checksums
-
-sign_release
+sign_website_payload
 
 finish_release_build update netmonroots_release_update.zip
 

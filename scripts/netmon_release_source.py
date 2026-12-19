@@ -14,7 +14,7 @@ signed as an official release. This launcher:
 * adds the few large git-ignored package assets only if their SHA-256 matches
   the committed pin list ``packaging/release-assets.sha256``,
 * runs the bundle script from that snapshot. The bundle builds the
-  documentation and the DEB itself inside the snapshot and signs only those;
+  release from the snapshot or stages the pinned, signed stable release;
   nothing from the workspace ``dist/`` directory is trusted, it only receives
   the outputs.
 """
@@ -41,6 +41,8 @@ BUNDLE_SCRIPTS = (
 # Everything a production bundle signs or executes, relative to the repo.
 RELEASE_INPUTS = (
     "site",
+    "packaging/stable",
+    "packaging/release-assets.sha256",
     "tools/Favicon.png",
     "tools/bannericon.png",
     "tools/netmon.png",

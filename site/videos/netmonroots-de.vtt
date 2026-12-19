@@ -1,0 +1,226 @@
+WEBVTT
+
+00:01.487 --> 00:02.927
+Das ist NetMonRoots.
+
+00:02.927 --> 00:06.537
+Netzwerk, System und Sicherheit teilen sich einen Desktop.
+
+00:06.537 --> 00:10.113
+Was auf deinem Linux-Rechner passiert, hat hier einen festen Platz.
+
+00:14.500 --> 00:16.700
+Links steht der aktuelle Status.
+
+00:16.700 --> 00:18.119
+In der Mitte liegen die Tabs.
+
+00:18.119 --> 00:22.034
+Rechts finden Festplatten, eigene Links und Programme ihren Platz.
+
+00:25.650 --> 00:28.140
+Die Ampel zeigt den Verbindungsstatus.
+
+00:28.140 --> 00:30.780
+Grün steht bei der Firewall für aktiv.
+
+00:30.780 --> 00:34.205
+Beim VPN bedeutet Grün verbunden und Grau getrennt.
+
+00:36.217 --> 00:39.117
+Auch die Schutzfunktionen haben ihre eigene Ampel.
+
+00:39.117 --> 00:42.637
+So fällt eine Statusänderung schon im Hauptfenster auf.
+
+00:46.008 --> 00:49.038
+Im Log laufen die Meldungen von NetMon zusammen.
+
+00:49.038 --> 00:53.043
+Hier lässt sich nachlesen, welche Aktionen das Programm ausgeführt hat.
+
+00:55.981 --> 00:59.091
+Die Systemprotokolle ergänzen den Blick auf Linux.
+
+00:59.091 --> 01:03.097
+Ausgewählte Meldungen kann Chad in verständlicher Sprache erklären.
+
+01:06.088 --> 01:08.818
+Trace macht den Weg einer Verbindung sichtbar.
+
+01:08.818 --> 01:13.889
+Die Stationen zwischen dem eigenen Rechner und dem Ziel erscheinen in ihrer Reihenfolge.
+
+01:16.656 --> 01:19.916
+Die Laufzeiten stehen direkt neben den Stationen.
+
+01:19.916 --> 01:23.726
+So lassen sich die einzelnen Abschnitte einer Netzwerkstrecke überblicken.
+
+01:26.500 --> 01:32.781
+Der Tab Netz zeigt, welche Verbindungen auf dem Rechner bestehen und welche Gegenstellen daran beteiligt sind.
+
+01:37.500 --> 01:40.520
+Jede Verbindung lässt sich einem Prozess zuordnen.
+
+01:40.520 --> 01:45.742
+Filter grenzen die Ansicht auf ein Programm, eine Adresse oder einen Verbindungszustand ein.
+
+01:51.456 --> 01:55.426
+DNS verbindet die Namen von Internetseiten mit ihren Adressen.
+
+01:55.426 --> 02:00.174
+NetMon zeigt die verwendeten Namensdienste und verwaltet die passenden Profile.
+
+02:04.500 --> 02:08.890
+Der DNS Guard gleicht den aktiven Namensdienst mit den eigenen Vorgaben ab.
+
+02:08.890 --> 02:11.349
+Abweichungen werden im Programm sichtbar.
+
+02:16.500 --> 02:18.820
+Mit Chad bekommt NetMon einen Assistenten.
+
+02:18.820 --> 02:25.079
+Ausgewählte Meldungen und Prüfergebnisse lassen sich direkt aus der Oberfläche zur Analyse übergeben.
+
+02:30.500 --> 02:33.160
+Chad kann auch Fragen zum Programm beantworten.
+
+02:33.160 --> 02:38.928
+Bei aktivierter NetMon-Hilfe bezieht er die passende Stelle aus dem Handbuch in die Antwort ein.
+
+02:46.500 --> 02:49.630
+Im Chad Setup bestimmst du, wie der Assistent arbeitet.
+
+02:49.630 --> 02:54.220
+Hier wählst du den Zugang und das Modell und passt den Antwortstil an deine Wünsche an.
+
+03:01.307 --> 03:05.287
+Der Secure Browser hält Webseiten in getrennten Firefox-Profilen.
+
+03:05.287 --> 03:09.307
+Verlauf, Cookies und Anmeldungen bleiben beim jeweiligen Profil.
+
+03:09.307 --> 03:12.462
+Mehr zum Secure Browser gibt es im eigenen Video.
+
+03:16.480 --> 03:21.350
+Im Tab System stehen Prozessor, Arbeitsspeicher und Speicherplatz nebeneinander.
+
+03:21.350 --> 03:25.128
+Verfügbare Temperatursensoren ergänzen den Überblick über die Hardware.
+
+03:29.500 --> 03:33.450
+Die Festplatten-Slots bringen deine Laufwerke direkt auf den Desktop.
+
+03:33.450 --> 03:37.743
+Ein Klick auf den Namen öffnet eine eingehängte Festplatte im Dateimanager.
+
+03:43.187 --> 03:48.077
+Auch für VPN-Profile, Programme und Webseiten gibt es eigene Plätze.
+
+03:48.077 --> 03:52.695
+Du entscheidest, welche Schnellzugriffe auf deinem NetMon-Desktop bereitstehen.
+
+03:55.800 --> 03:59.560
+Unter Tools sind die Werkzeuge für Netzwerk und System versammelt.
+
+03:59.560 --> 04:05.447
+MTR misst den Netzwerkweg über mehrere Durchläufe und zeigt, wie die Antwortzeiten schwanken.
+
+04:07.673 --> 04:11.993
+Die Prozessübersicht zeigt, welche Programme Rechenzeit beanspruchen.
+
+04:11.993 --> 04:16.693
+Der Cleanup Assistant findet Bereiche, in denen sich Speicherplatz freigeben lässt.
+
+04:19.500 --> 04:21.827
+Das Radio bringt Musik in den Desktop.
+
+04:21.827 --> 04:25.080
+Sender lassen sich in Favoriten sammeln und aufnehmen.
+
+04:25.080 --> 04:28.868
+Mit projectM bekommt die Musik eine animierte Visualisierung.
+
+04:34.463 --> 04:38.223
+Der Linux Command Reader bündelt Befehle und ihre Beschreibungen.
+
+04:38.223 --> 04:42.160
+Die eigenständige Anwendung stellen wir in einem eigenen Video vor.
+
+04:46.172 --> 04:48.942
+Security bündelt die Sicherheitsfunktionen.
+
+04:48.942 --> 04:55.726
+Die Firewall-Ansicht zeigt geltende Regeln, freigegebene Ports und die Dienste, die auf eingehende Verbindungen warten.
+
+04:59.500 --> 05:02.240
+Die Guards beobachten, was sich am System ändert.
+
+05:02.240 --> 05:08.474
+Geräte, Prozesse, Paketquellen und Autostart lassen sich mit einem gespeicherten Zustand vergleichen.
+
+05:13.500 --> 05:16.160
+Für die Dateiprüfung ist ClamAV eingebunden.
+
+05:16.160 --> 05:20.060
+Einzelne Ordner und das System lassen sich untersuchen.
+
+05:20.060 --> 05:23.053
+Funde und Quarantäne haben eine eigene Übersicht.
+
+05:28.500 --> 05:31.780
+Lynis prüft die Sicherheitskonfiguration von Linux.
+
+05:31.780 --> 05:34.580
+Der Bericht bündelt Hinweise und Empfehlungen.
+
+05:34.580 --> 05:40.247
+Für die Systemhärtung zeigt NetMon vorab, welche Einstellungen eine Änderung betreffen würde.
+
+05:46.500 --> 05:49.780
+D-Scan gibt neuen Downloads einen eigenen Eingang.
+
+05:49.780 --> 05:54.986
+Dort lassen sich heruntergeladene Dateien sammeln und vor dem Öffnen mit ClamAV prüfen.
+
+05:59.218 --> 06:04.048
+Die Prüfung umfasst wahlweise eine einzelne Datei oder den ganzen Eingangsordner.
+
+06:04.048 --> 06:07.635
+Fortschritt und Ergebnis bleiben direkt in NetMon sichtbar.
+
+06:10.913 --> 06:13.913
+Im Setup passt du NetMon an deinen Desktop an.
+
+06:13.913 --> 06:18.227
+Hier findest du Startoptionen, Sprache und Einstellungen für die Oberfläche.
+
+06:20.650 --> 06:25.170
+Die Sicherungsverwaltung bündelt Einstellungen und persönliche NetMon-Daten.
+
+06:25.170 --> 06:27.963
+Gesicherte Inhalte lassen sich später wiederherstellen.
+
+06:30.500 --> 06:32.900
+Geführte Touren stellen die Oberfläche vor.
+
+06:32.900 --> 06:37.082
+Der User Guide ergänzt sie mit Menüpfaden und einem Schlagwortregister.
+
+06:40.650 --> 06:42.200
+Das ist NetMonRoots.
+
+06:42.200 --> 06:47.100
+Vom Verbindungsstatus bis zur Systemprüfung, von deinen Festplatten bis zum Radio.
+
+06:47.100 --> 06:49.007
+Alles auf deinem Linux-Desktop.
+
+06:50.819 --> 06:56.779
+Auf netmonroots.com findest du die Downloads und die Berichte zu unseren Sicherheitsprüfungen.
+
+06:56.779 --> 06:58.411
+Entdecke NetMonRoots.

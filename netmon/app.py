@@ -58,6 +58,8 @@ from netmon.core.release_metadata import (  # noqa: E402
 )
 from netmon.core.release_version import (  # noqa: E402
     compare_release_versions,
+    installed_suite_version,
+    suite_revision,
     display_version,
     is_prerelease,
     is_release_version,
@@ -2166,20 +2168,20 @@ class GuidedTourManager:
             self.app.update_idletasks()
         except Exception:
             pass
-        widget = self._resolve_target(step)
+        widget = self._reveal_target(step)
         target_missing = step.get("target") is not None and not self._target_ready(
             widget
         )
         if target_missing and self._step_retry_count < 8:
             self._ensure_popup()
             self._update_popup_content(step, waiting_for_target=True)
-            self._position_windows(step, widget=None)
+            self._position_windows(widget=None)
             self._step_retry_count += 1
             self._schedule_render(delay_ms=140)
             return
         self._ensure_popup()
         self._update_popup_content(step, target_missing=target_missing)
-        self._position_windows(step, widget=widget)
+        self._position_windows(widget=widget)
         self._step_retry_count = 0
 
     def _update_popup_content(
@@ -2187,7 +2189,11 @@ class GuidedTourManager:
     ):
         total = len(self.steps)
         current = self.index + 1
-        self.progress_var.set(f"{self.title}  |  Schritt {current} von {total}")
+        self.progress_var.set(
+            self.tr(
+                "tour_step_counter", "{title}  ·  Step {current} of {total}"
+            ).format(title=self.title, current=current, total=total)
+        )
         self.title_var.set(self._resolve_text(step.get("title")))
         self.body_var.set(self._resolve_text(step.get("body")))
         self.action_feedback_var.set("")
@@ -2296,12 +2302,47 @@ class GuidedTourManager:
         except Exception:
             pass
 
-    def _position_windows(self, step, *, widget=None):
-        if widget is None:
-            widget = self._resolve_target(step)
-        coords = self._widget_geometry(widget)
+    def _position_windows(self, *, widget=None):
+        coords = self._widget_geometry(widget) if self._target_ready(widget) else None
         self._position_marker(coords)
         self._position_popup(coords)
+
+    def _reveal_target(self, step):
+        """Show the target's nested pages and scroll forms from inside out."""
+        widget = self._resolve_target(step)
+        if not isinstance(widget, tk.Widget) or not widget.winfo_exists():
+            return None
+        pages = []
+        canvases = []
+        child = widget
+        while child is not self.app and child.master is not None:
+            parent = child.master
+            if isinstance(parent, ttk.Notebook):
+                if parent is self.app.nb:
+                    # The step's prepare callback owns main navigation and locks.
+                    if parent.select() != str(child):
+                        return None
+                else:
+                    pages.append((parent, child))
+            elif isinstance(parent, tk.Canvas):
+                canvases.append(parent)
+            child = parent
+        for notebook, page in reversed(pages):
+            if notebook.select() != str(page):
+                notebook.select(page)
+        self.app.update_idletasks()
+        for canvas in canvases:
+            first, last = canvas.yview()
+            if last - first >= 1:
+                continue
+            height = max(1, canvas.winfo_height())
+            top = widget.winfo_rooty() - canvas.winfo_rooty()
+            size = widget.winfo_height()
+            if top < 0 or top + size > height:
+                offset = top - max(0, (height - size) // 2)
+                canvas.yview_moveto(first + offset * (last - first) / height)
+                self.app.update_idletasks()
+        return widget
 
     def _resolve_target(self, step):
         target = step.get("target")
@@ -2409,8 +2450,8 @@ class GuidedTourManager:
             pass
         popup_width = max(320, int(self.popup.winfo_reqwidth() or 320))
         popup_height = max(180, int(self.popup.winfo_reqheight() or 180))
-        screen_width = max(int(self.app.winfo_screenwidth() or 1280), 1280)
-        screen_height = max(int(self.app.winfo_screenheight() or 900), 900)
+        screen_width = self.app.winfo_screenwidth()
+        screen_height = self.app.winfo_screenheight()
         if coords is None:
             x = max((screen_width - popup_width) // 2, 20)
             y = max((screen_height - popup_height) // 2, 20)
@@ -2443,7 +2484,7 @@ class GuidedTourManager:
         if not self.is_active():
             return
         try:
-            self._position_windows(self.steps[self.index])
+            self._position_windows(widget=self._resolve_target(self.steps[self.index]))
         except Exception:
             pass
 
@@ -6551,10 +6592,10 @@ class App(TkBase):
             download_url = fallback_url
         if not self._is_trusted_update_url(download_url):
             raise ValueError("Keine vertrauenswürdige Update-Seite konfiguriert.")
-        return {
-            "version": version,
-            "download_url": download_url,
-        }
+        info = {"version": version, "download_url": download_url}
+        if data is beta and suite_revision(data.get("package_version"), version):
+            info["package_version"] = data["package_version"]
+        return info
 
     @staticmethod
     def _is_trusted_update_url(url):
@@ -6593,13 +6634,25 @@ class App(TkBase):
                 cmp_result = self._compare_version_strings(
                     current_version, latest_version
                 )
+                current_label = display_version(current_version)
+                latest_label = display_version(latest_version)
+                if cmp_result == 0 and info.get("package_version"):
+                    local_suite = installed_suite_version()
+                    online_suite = info["package_version"]
+                    local_revision = suite_revision(local_suite, current_version)
+                    online_revision = suite_revision(online_suite, latest_version)
+                    if local_revision and online_revision:
+                        cmp_result = (local_revision > online_revision) - (
+                            local_revision < online_revision
+                        )
+                        current_label, latest_label = local_suite, online_suite
                 if cmp_result < 0:
                     status_text = self.tr(
                         "about_update_status_newer",
                         "Neue Version gefunden: {latest} (installiert: {current}).",
                     ).format(
-                        latest=display_version(latest_version),
-                        current=display_version(current_version),
+                        latest=latest_label,
+                        current=current_label,
                     )
 
                     def handle_newer():
@@ -6626,14 +6679,14 @@ class App(TkBase):
                     status_text = self.tr(
                         "about_update_status_current",
                         "NetMon ist aktuell. Installiert und online: {version}.",
-                    ).format(version=display_version(current_version))
+                    ).format(version=current_label)
                 else:
                     status_text = self.tr(
                         "about_update_status_local_newer",
                         "Lokale Version ist neuer als der Website-Hinweis ({current} > {latest}).",
                     ).format(
-                        current=display_version(current_version),
-                        latest=display_version(latest_version),
+                        current=current_label,
+                        latest=latest_label,
                     )
 
                 self.after(0, lambda: self._set_about_version_status(status_text))
@@ -7213,6 +7266,7 @@ class App(TkBase):
                     ),
                     ("tab-firewall", self.tr("tour_launcher_firewall", "Firewall")),
                     ("tab-guards", self.tr("tour_launcher_guards", "Guards")),
+                    ("tab-path-guard", self.tr("security_tab_path_guard", "Path")),
                     (
                         "tab-process-guard",
                         self.tr("tour_launcher_process_guard", "Process Guard"),
@@ -7362,12 +7416,11 @@ class App(TkBase):
         if not tour_id:
             return
         completed = self._guided_tour_completed_settings()
-        if completed.get(tour_id):
-            return
-        completed[tour_id] = True
-        self.settings["guided_tour_completed"] = completed
-        self.save_settings(log_success=False)
-        self.refresh_guided_tour_status()
+        if not completed.get(tour_id):
+            completed[tour_id] = True
+            self.settings["guided_tour_completed"] = completed
+            self.save_settings(log_success=False)
+            self.refresh_guided_tour_status()
         try:
             self.after(80, self.return_to_guided_tour_tab)
         except Exception:
@@ -7428,6 +7481,16 @@ class App(TkBase):
     def _guided_tour_tab_definitions(self):
         return build_guided_tour_tab_definitions(self)
 
+    def _visible_tour_target(self, widget, fallback):
+        """Use a related control when a narrow window clips the target."""
+        if (
+            widget.winfo_ismapped()
+            and widget.winfo_rootx() + widget.winfo_width()
+            <= self.winfo_rootx() + self.winfo_width()
+        ):
+            return widget
+        return fallback
+
     def _guided_tour_tab_specs(self):
         specs = [
             {
@@ -7476,28 +7539,19 @@ class App(TkBase):
                         ),
                     },
                     {
-                        "target": "system_cpu_bar",
-                        "title": "CPU load",
-                        "body": (
-                            "This block shows current CPU load with indicator assessment. "
-                            "It helps you quickly spot normal load, warnings, or peaks."
-                        ),
+                        "target": "system_cpu_bar_widget",
+                        "title": self.tr("tour_detail_system_cpu_bar_widget_title"),
+                        "body": self.tr("tour_detail_system_cpu_bar_widget_body"),
                     },
                     {
-                        "target": "system_temp_bar",
-                        "title": "CPU temperature",
-                        "body": (
-                            "Here NetMon assesses CPU temperature separately from load. "
-                            "That helps with overheating questions and performance loss."
-                        ),
+                        "target": "system_temp_bar_widget",
+                        "title": self.tr("tour_detail_system_temp_bar_widget_title"),
+                        "body": self.tr("tour_detail_system_temp_bar_widget_body"),
                     },
                     {
-                        "target": "sysinfo_vars",
-                        "title": "System information",
-                        "body": (
-                            "In the lower area, NetMon combines OS, hardware, and "
-                            "runtime data into a technical overview."
-                        ),
+                        "target": "system_sysinfo_group",
+                        "title": self.tr("tour_detail_system_sysinfo_group_title"),
+                        "body": self.tr("tour_detail_system_sysinfo_group_body"),
                     },
                 ],
             },
@@ -7544,18 +7598,24 @@ class App(TkBase):
                     },
                     {
                         "target": "hdd_table",
-                        "title": "Drive table",
-                        "body": (
-                            "The table combines device, filesystem, size, mountpoint, "
-                            "and slot in a compact device overview."
-                        ),
+                        "title": self.tr("tour_detail_hdd_table_title"),
+                        "body": self.tr("tour_detail_hdd_table_body"),
                     },
                     {
                         "target": "hdd_info_auto_mount_check",
-                        "title": "Mount automatically",
-                        "body": (
-                            "When this option is enabled, NetMon tries to mount assigned "
-                            "drives automatically at startup."
+                        "title": self.tr("tour_detail_hdd_info_auto_mount_check_title"),
+                        "body": self.tr("tour_detail_hdd_info_auto_mount_check_body"),
+                    },
+                    {
+                        "target": lambda: self._visible_tour_target(
+                            self.hdd_slot_name_buttons[0], self.hdd_slot_combo
+                        ),
+                        "title": self.tr(
+                            "tour_drive_name_title", "Open a drive from the sidebar"
+                        ),
+                        "body": self.tr(
+                            "tour_drive_name_body",
+                            "Click the name of a mounted drive to open it. Use Mount to mount it and Info to reach System → HDD. Close open files before Unmount.",
                         ),
                     },
                 ],
@@ -7594,28 +7654,23 @@ class App(TkBase):
                         ),
                     },
                     {
-                        "target": "link_target_entry",
-                        "title": "Target / path / URL",
-                        "body": (
-                            "Enter the actual target here if you do not want to use "
-                            "a system link from the program list."
+                        "target": lambda: (
+                            self.link_target_entry
+                            if self.link_target_entry.winfo_manager()
+                            else self.link_system_combo
                         ),
+                        "title": self.tr("tour_detail_link_choice_title"),
+                        "body": self.tr("tour_detail_link_choice_body"),
                     },
                     {
                         "target": "btn_link_apply",
-                        "title": "Save link assignment",
-                        "body": (
-                            "This button stores the current configuration in the "
-                            "selected slot and makes it available in quick access."
-                        ),
+                        "title": self.tr("tour_detail_btn_link_apply_title"),
+                        "body": self.tr("tour_detail_btn_link_apply_body"),
                     },
                     {
                         "target": "link_table",
-                        "title": "Link overview",
-                        "body": (
-                            "Here you see all configured slots with display name, "
-                            "type, and target at a glance."
-                        ),
+                        "title": self.tr("tour_detail_link_table_title"),
+                        "body": self.tr("tour_detail_link_table_body"),
                     },
                 ],
             },
@@ -7656,27 +7711,18 @@ class App(TkBase):
                     },
                     {
                         "target": "btn_vpn_apply",
-                        "title": "Apply slot assignment",
-                        "body": (
-                            "This button stores the display name and profile "
-                            "permanently in the selected VPN slot."
-                        ),
+                        "title": self.tr("tour_detail_btn_vpn_apply_title"),
+                        "body": self.tr("tour_detail_btn_vpn_apply_body"),
                     },
                     {
                         "target": "vpn_table",
-                        "title": "VPN slot table",
-                        "body": (
-                            "The table shows all slots with name, profile, and current "
-                            "status so you can quickly review the structure."
-                        ),
+                        "title": self.tr("tour_detail_vpn_table_title"),
+                        "body": self.tr("tour_detail_vpn_table_body"),
                     },
                     {
                         "target": "btn_manual_wg_apply",
-                        "title": "Apply manual WireGuard profile",
-                        "body": (
-                            "This area is meant for direct manual WG configuration "
-                            "if you do not want to create a profile externally first."
-                        ),
+                        "title": self.tr("tour_detail_btn_manual_wg_apply_title"),
+                        "body": self.tr("tour_detail_btn_manual_wg_apply_body"),
                     },
                 ],
             },
@@ -7685,15 +7731,11 @@ class App(TkBase):
                 "tour_title": self.tr(
                     "tour_tab_title_tools_overview", "NetMon Tools Übersicht"
                 ),
-                "tab_title": "Tools Hauptbereich",
+                "tab_title": self.tr("tour_group_tools", "Tools Hauptbereich"),
                 "tab_attr": "tab_tools",
                 "selector": "top",
-                "description": (
-                    "The Tools tab is NetMon's toolbox. It contains "
-                    "network analysis, convenience functions, radio, UI maintenance, "
-                    "and other helper areas."
-                ),
-                "hint": "Everything that checks, supports, or experimentally extends ends up here.",
+                "description": self.tr("tour_intro_tools_main"),
+                "hint": self.tr("tour_help_tools_main"),
             },
             {
                 "id": "tab-mtr",
@@ -7728,19 +7770,13 @@ class App(TkBase):
                     },
                     {
                         "target": "mtr_text",
-                        "title": "MTR assessment",
-                        "body": (
-                            "This area summarizes the most important results compactly "
-                            "so you do not have to read the raw data immediately."
-                        ),
+                        "title": self.tr("tour_detail_mtr_text_title"),
+                        "body": self.tr("tour_detail_mtr_text_body"),
                     },
                     {
                         "target": "btn_mtr_chad",
-                        "title": "Analyze MTR with Chad",
-                        "body": (
-                            "This sends the current MTR output to Chad "
-                            "to assess unstable hops or patterns faster."
-                        ),
+                        "title": self.tr("tour_detail_btn_mtr_chad_title"),
+                        "body": self.tr("tour_detail_btn_mtr_chad_body"),
                     },
                 ],
             },
@@ -7779,27 +7815,18 @@ class App(TkBase):
                     },
                     {
                         "target": "nmap_preset_tab_combo",
-                        "title": "Scan profile",
-                        "body": (
-                            "The profile determines scan depth and behavior, "
-                            "from quick checks to more aggressive tests."
-                        ),
+                        "title": self.tr("tour_detail_nmap_preset_tab_combo_title"),
+                        "body": self.tr("tour_detail_nmap_preset_tab_combo_body"),
                     },
                     {
                         "target": "btn_nmap_start",
-                        "title": "Start scan",
-                        "body": (
-                            "This button starts the current Nmap run with the selected "
-                            "target and profile."
-                        ),
+                        "title": self.tr("tour_detail_btn_nmap_start_title"),
+                        "body": self.tr("tour_detail_btn_nmap_start_body"),
                     },
                     {
                         "target": "btn_nmap_chad",
-                        "title": "Analyze Nmap with Chad",
-                        "body": (
-                            "This sends the scan report directly to Chad "
-                            "when ports, services, or patterns should be explained."
-                        ),
+                        "title": self.tr("tour_detail_btn_nmap_chad_title"),
+                        "body": self.tr("tour_detail_btn_nmap_chad_body"),
                     },
                 ],
             },
@@ -7809,11 +7836,8 @@ class App(TkBase):
                 "tab_title": "iftop",
                 "tab_attr": "tab_iftop",
                 "selector": "tools",
-                "description": (
-                    "iftop shows current network flows and bandwidth usage "
-                    "by source and target. This makes live load and traffic visible."
-                ),
-                "hint": "Useful for sudden load spikes or unexpected traffic.",
+                "description": self.tr("tour_intro_iftop"),
+                "hint": self.tr("tour_help_iftop"),
                 "detail_steps": [
                     {
                         "target": "iftop_interface_combo",
@@ -7826,36 +7850,30 @@ class App(TkBase):
                         ),
                     },
                     {
-                        "target": "iftop_duration_combo",
-                        "title": "Set duration",
-                        "body": (
-                            "The duration controls how long iftop collects data "
-                            "before NetMon summarizes the view."
+                        "target": lambda: self._visible_tour_target(
+                            self.iftop_duration_combo, self.iftop_duration_combo.master
                         ),
+                        "title": self.tr("tour_detail_iftop_duration_combo_title"),
+                        "body": self.tr("tour_detail_iftop_duration_combo_body"),
                     },
                     {
                         "target": "btn_iftop_snapshot",
-                        "title": "Live snapshot",
-                        "body": (
-                            "This button starts a short live recording of the "
-                            "current network flows."
-                        ),
+                        "title": self.tr("tour_detail_btn_iftop_snapshot_title"),
+                        "body": self.tr("tour_detail_btn_iftop_snapshot_body"),
                     },
                     {
                         "target": "btn_iftop_refresh_interfaces",
-                        "title": "Refresh interfaces",
-                        "body": (
-                            "This refreshes the currently available interfaces "
-                            "when your network state has changed."
+                        "title": self.tr(
+                            "tour_detail_btn_iftop_refresh_interfaces_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_iftop_refresh_interfaces_body"
                         ),
                     },
                     {
                         "target": "btn_iftop_chad",
-                        "title": "Analyze iftop with Chad",
-                        "body": (
-                            "This passes the snapshot output to Chad "
-                            "to interpret traffic anomalies faster."
-                        ),
+                        "title": self.tr("tour_detail_btn_iftop_chad_title"),
+                        "body": self.tr("tour_detail_btn_iftop_chad_body"),
                     },
                 ],
             },
@@ -7865,11 +7883,8 @@ class App(TkBase):
                 "tab_title": "htop",
                 "tab_attr": "tab_htop",
                 "selector": "tools",
-                "description": (
-                    "htop complements the system monitor with a direct process and "
-                    "load view. Here you can see more quickly what is consuming resources."
-                ),
-                "hint": "Useful when CPU or RAM load should be linked to concrete processes.",
+                "description": self.tr("tour_intro_htop"),
+                "hint": self.tr("tour_help_htop"),
                 "detail_steps": [
                     {
                         "target": "btn_htop_snapshot",
@@ -7883,35 +7898,23 @@ class App(TkBase):
                     },
                     {
                         "target": "htop_source_combo",
-                        "title": "Data source",
-                        "body": (
-                            "Here you choose whether NetMon should prefer data from htop, top, ps, "
-                            "or automatically use the best available source."
-                        ),
+                        "title": self.tr("tour_detail_htop_source_combo_title"),
+                        "body": self.tr("tour_detail_htop_source_combo_body"),
                     },
                     {
                         "target": "htop_name_filter_entry",
-                        "title": "Process filter",
-                        "body": (
-                            "Using the filter fields, you narrow the table down to relevant "
-                            "processes by name, user, or PID."
-                        ),
+                        "title": self.tr("tour_detail_htop_name_filter_entry_title"),
+                        "body": self.tr("tour_detail_htop_name_filter_entry_body"),
                     },
                     {
                         "target": "htop_table",
-                        "title": "Process overview",
-                        "body": (
-                            "Here you see processes with CPU, RAM, and status values "
-                            "in a filterable table view."
-                        ),
+                        "title": self.tr("tour_detail_htop_table_title"),
+                        "body": self.tr("tour_detail_htop_table_body"),
                     },
                     {
                         "target": "btn_htop_selected_chad",
-                        "title": "Send selection to Chad",
-                        "body": (
-                            "This analyzes the currently selected process specifically, "
-                            "instead of sending the entire snapshot output."
-                        ),
+                        "title": self.tr("tour_detail_btn_htop_selected_chad_title"),
+                        "body": self.tr("tour_detail_btn_htop_selected_chad_body"),
                     },
                 ],
             },
@@ -7923,50 +7926,37 @@ class App(TkBase):
                 "tab_title": "Theme Studio",
                 "tab_attr": "tab_theme_studio",
                 "selector": "tools",
-                "description": (
-                    "In Theme Studio, you adjust appearance, color profiles, and visual "
-                    "details of NetMon. This area belongs to UI maintenance."
-                ),
-                "hint": "Intentionally separated from operational and security functions.",
+                "description": self.tr("tour_intro_theme_studio"),
+                "hint": self.tr("tour_help_theme_studio"),
                 "detail_steps": [
                     {
                         "target": "theme_studio_profile_entry",
-                        "title": "Profile name",
-                        "body": (
-                            "Here you assign the name for your current Pop test profile."
+                        "title": self.tr(
+                            "tour_detail_theme_studio_profile_entry_title"
                         ),
+                        "body": self.tr("tour_detail_theme_studio_profile_entry_body"),
                     },
                     {
                         "target": "theme_studio_accent_entry",
-                        "title": "Primary color",
-                        "body": (
-                            "This field controls the main accent color of the Pop profile "
-                            "and updates the preview immediately."
-                        ),
+                        "title": self.tr("tour_detail_theme_studio_accent_entry_title"),
+                        "body": self.tr("tour_detail_theme_studio_accent_entry_body"),
                     },
                     {
                         "target": "btn_theme_studio_apply",
-                        "title": "Apply theme",
-                        "body": (
-                            "This action writes the current studio values "
-                            "into the edited Pop profile."
-                        ),
+                        "title": self.tr("tour_detail_btn_theme_studio_apply_title"),
+                        "body": self.tr("tour_detail_btn_theme_studio_apply_body"),
                     },
                     {
                         "target": "btn_theme_studio_save",
-                        "title": "Save theme",
-                        "body": (
-                            "Here you save your current Theme Studio profile as a file "
-                            "for later reuse."
-                        ),
+                        "title": self.tr("tour_detail_btn_theme_studio_save_title"),
+                        "body": self.tr("tour_detail_btn_theme_studio_save_body"),
                     },
                     {
                         "target": "theme_studio_preview_shell",
-                        "title": "Live preview",
-                        "body": (
-                            "The preview shows buttons, tabs, status colors, and "
-                            "log areas before you use the profile in practice."
+                        "title": self.tr(
+                            "tour_detail_theme_studio_preview_shell_title"
                         ),
+                        "body": self.tr("tour_detail_theme_studio_preview_shell_body"),
                     },
                 ],
             },
@@ -7976,39 +7966,34 @@ class App(TkBase):
                 "tab_title": "Radio",
                 "tab_attr": "tab_radio",
                 "selector": "tools",
-                "description": (
-                    "The Radio tab combines station controls, EQ, miniplayer, and "
-                    "optional detached operation."
+                "description": self.tr("tour_intro_radio"),
+                "hint": self.tr("tour_help_radio"),
+                "action_label": self.tr(
+                    "tour_quickstart_radio_action", "Open Radio tab"
                 ),
-                "hint": "For media functions without disturbing the rest of the workflow.",
-                "action_label": "Open Radio tab",
                 "action": lambda: self.open_radio_tab(),
-                "action_success": "Radio tab was focused.",
-                "action_failure": "Radio tab could not be opened.",
+                "action_success": self.tr(
+                    "tour_quickstart_radio_action_success", "Radio tab was focused."
+                ),
+                "action_failure": self.tr(
+                    "tour_quickstart_radio_action_failure",
+                    "Radio tab could not be opened.",
+                ),
                 "detail_steps": [
                     {
                         "target": "radio_tab_top_section",
-                        "title": "Radio main area",
-                        "body": (
-                            "This is where the embedded radio player lives or the "
-                            "notice about detached standalone operation appears."
-                        ),
+                        "title": self.tr("tour_detail_radio_tab_top_section_title"),
+                        "body": self.tr("tour_detail_radio_tab_top_section_body"),
                     },
                     {
                         "target": "radio_tab_host",
-                        "title": "Player or standalone notice",
-                        "body": (
-                            "Depending on the state, the full player runs here or "
-                            "a block for reattaching the external radio appears."
-                        ),
+                        "title": self.tr("tour_detail_radio_tab_host_title"),
+                        "body": self.tr("tour_detail_radio_tab_host_body"),
                     },
                     {
                         "target": "radio_tab_bottom_section",
-                        "title": "Playlists and files",
-                        "body": (
-                            "The lower area is reserved for playlists, local files, "
-                            "and later media extensions."
-                        ),
+                        "title": self.tr("tour_detail_radio_tab_bottom_section_title"),
+                        "body": self.tr("tour_detail_radio_tab_bottom_section_body"),
                     },
                 ],
             },
@@ -8018,43 +8003,28 @@ class App(TkBase):
                 "tab_title": "Fun",
                 "tab_attr": "tab_fun",
                 "selector": "tools",
-                "description": (
-                    "Fun intentionally contains non-critical lab extras and "
-                    "playful add-on functions outside the core operation."
-                ),
-                "hint": "Intentionally separated from the productive core area.",
+                "description": self.tr("tour_intro_fun"),
+                "hint": self.tr("tour_help_fun"),
                 "detail_steps": [
                     {
                         "target": "btn_fun_open_folder",
-                        "title": "Open games folder",
-                        "body": (
-                            "Here you open the local games folder and check "
-                            "which fun content NetMon provides at all."
-                        ),
+                        "title": self.tr("tour_detail_btn_fun_open_folder_title"),
+                        "body": self.tr("tour_detail_btn_fun_open_folder_body"),
                     },
                     {
                         "target": "btn_fun_refresh",
-                        "title": "Refresh games list",
-                        "body": (
-                            "After changes in the folder, this "
-                            "button reloads the game selection."
-                        ),
+                        "title": self.tr("tour_detail_btn_fun_refresh_title"),
+                        "body": self.tr("tour_detail_btn_fun_refresh_body"),
                     },
                     {
                         "target": "fun_games_table",
-                        "title": "Detected games",
-                        "body": (
-                            "The table shows name, source, and status of the "
-                            "available games. Double-click starts one directly."
-                        ),
+                        "title": self.tr("tour_detail_fun_games_table_title"),
+                        "body": self.tr("tour_detail_fun_games_table_body"),
                     },
                     {
                         "target": "btn_fun_start",
-                        "title": "Game controls",
-                        "body": (
-                            "With Start and Stop, you control the current "
-                            "fun process separately from the rest of the lab."
-                        ),
+                        "title": self.tr("tour_detail_btn_fun_start_title"),
+                        "body": self.tr("tour_detail_btn_fun_start_body"),
                     },
                 ],
             },
@@ -8063,48 +8033,12 @@ class App(TkBase):
                 "tour_title": self.tr(
                     "tour_tab_title_linux_help", "NetMon Linux Hilfe Tab"
                 ),
-                "tab_title": "Linux Help",
+                "tab_title": self.tr("tools_tab_linux", "Linux Help"),
                 "tab_attr": "tab_linux_help",
                 "selector": "tools",
-                "description": (
-                    "This is where Linux hints, command paths, and small "
-                    "support functions for typical workflows live."
+                "description": self.tr(
+                    "standalone_linux_reader_tour", "Open the standalone Linux Reader."
                 ),
-                "hint": "Useful as a reference and learning area directly in the lab.",
-                "detail_steps": [
-                    {
-                        "target": "linux_help_search_entry",
-                        "title": "Search commands",
-                        "body": (
-                            "The search filters the local command database by "
-                            "name, tags, description, or syntax."
-                        ),
-                    },
-                    {
-                        "target": "linux_help_category_combo",
-                        "title": "Filter category",
-                        "body": (
-                            "Here you narrow the list to one work area, "
-                            "for example network, system, or files."
-                        ),
-                    },
-                    {
-                        "target": "linux_help_tree",
-                        "title": "Command overview",
-                        "body": (
-                            "This table combines command, risk, root requirement, tags, "
-                            "and short description in a structured overview."
-                        ),
-                    },
-                    {
-                        "target": "linux_help_text",
-                        "title": "Explanation and notes",
-                        "body": (
-                            "In the lower area, NetMon explains the selected command "
-                            "and adds notes, risks, and context."
-                        ),
-                    },
-                ],
             },
             {
                 "id": "tab-cleanup-assistant",
@@ -8115,12 +8049,8 @@ class App(TkBase):
                 "tab_title": "Cleanup Assistant",
                 "tab_attr": "tab_cleanup_assistant",
                 "selector": "tools",
-                "description": (
-                    "This tab is reserved for guided maintenance and "
-                    "cleanup workflows and is meant to encourage safe steps "
-                    "instead of uncontrolled deletion actions."
-                ),
-                "hint": "Important for later safe cleanup paths with context and safety markers.",
+                "description": self.tr("tour_intro_cleanup_assistant"),
+                "hint": self.tr("tour_help_cleanup_assistant"),
                 "detail_steps": [
                     {
                         "target": lambda: getattr(
@@ -8128,11 +8058,8 @@ class App(TkBase):
                             "subtabs",
                             None,
                         ),
-                        "title": "Area layout",
-                        "body": (
-                            "The Cleanup Assistant separates overview, modules, and "
-                            "protocol so that analysis and action do not get mixed."
-                        ),
+                        "title": self.tr("tour_detail_cleanup_sections_title"),
+                        "body": self.tr("tour_detail_cleanup_sections_body"),
                     },
                     {
                         "target": lambda: getattr(
@@ -8140,11 +8067,8 @@ class App(TkBase):
                             "btn_analyze_system",
                             None,
                         ),
-                        "title": "Read-only system analysis",
-                        "body": (
-                            "This action starts a read-only analysis and "
-                            "does not delete any files."
-                        ),
+                        "title": self.tr("tour_detail_cleanup_analyze_title"),
+                        "body": self.tr("tour_detail_cleanup_analyze_body"),
                     },
                     {
                         "target": lambda: (
@@ -8155,23 +8079,39 @@ class App(TkBase):
                             )
                             or {}
                         ).get("user_cache"),
-                        "title": "Cleanup modules",
-                        "body": (
-                            "The modules keep analysis, details, open actions, and "
-                            "later cleanup separate by topic area."
-                        ),
+                        "title": self.tr("tour_detail_cleanup_modules_title"),
+                        "body": self.tr("tour_detail_cleanup_modules_body"),
                     },
+                    *(
+                        [
+                            {
+                                "target": lambda: self.cleanup_assistant_tab_ui.package_residue_tab.refresh_button,
+                                "title": self.tr(
+                                    "tour_residue_title",
+                                    "Cleanup Assistant → Package remnants",
+                                ),
+                                "body": self.tr(
+                                    "tour_residue_body",
+                                    "Refresh checks remaining package configurations. Review the details and preview before confirming removal.",
+                                ),
+                            },
+                        ]
+                        if getattr(
+                            self.__dict__.get("cleanup_assistant_tab_ui"),
+                            "package_residue_tab",
+                            None,
+                        )
+                        is not None
+                        else []
+                    ),
                     {
                         "target": lambda: getattr(
                             getattr(self, "cleanup_assistant_tab_ui", None),
                             "history_text",
                             None,
                         ),
-                        "title": "Cleanup history",
-                        "body": (
-                            "Successful cleanup runs remain traceable here "
-                            "so interventions stay reviewable later."
-                        ),
+                        "title": self.tr("tour_detail_cleanup_history_title"),
+                        "body": self.tr("tour_detail_cleanup_history_body"),
                     },
                     {
                         "target": lambda: getattr(
@@ -8179,11 +8119,8 @@ class App(TkBase):
                             "protocol_text",
                             None,
                         ),
-                        "title": "Protocol window",
-                        "body": (
-                            "Analysis notes, security context, "
-                            "and later cleanup details appear in the protocol."
-                        ),
+                        "title": self.tr("tour_detail_cleanup_protocol_title"),
+                        "body": self.tr("tour_detail_cleanup_protocol_body"),
                     },
                 ],
             },
@@ -8193,51 +8130,33 @@ class App(TkBase):
                 "tab_title": "Trace",
                 "tab_attr": "tab_trace",
                 "selector": "top",
-                "description": (
-                    "The Trace tab is used for path and hop analysis of "
-                    "network targets and for narrowing down reachability problems."
-                ),
-                "hint": "Well suited when targets are reachable but the path there remains unclear.",
+                "description": self.tr("tour_intro_trace"),
+                "hint": self.tr("tour_help_trace"),
                 "detail_steps": [
                     {
                         "target": "trace_tab_target_combo",
-                        "title": "Target selection",
-                        "body": (
-                            "Here you choose a prepared trace target. This is the "
-                            "fastest entry point for standard tests without free text input."
-                        ),
+                        "title": self.tr("tour_detail_trace_tab_target_combo_title"),
+                        "body": self.tr("tour_detail_trace_tab_target_combo_body"),
                     },
                     {
                         "target": "trace_manual_target_entry",
-                        "title": "Custom target",
-                        "body": (
-                            "With this field, you set your own target as a host or IP. "
-                            "This is useful when a suspected target is not in the list."
-                        ),
+                        "title": self.tr("tour_detail_trace_manual_target_entry_title"),
+                        "body": self.tr("tour_detail_trace_manual_target_entry_body"),
                     },
                     {
                         "target": "btn_trace_tab_start",
-                        "title": "Start trace",
-                        "body": (
-                            "This button starts hop analysis for the selected target "
-                            "and then fills the table and raw-data area."
-                        ),
+                        "title": self.tr("tour_detail_btn_trace_tab_start_title"),
+                        "body": self.tr("tour_detail_btn_trace_tab_start_body"),
                     },
                     {
                         "target": "trace_hop_lookup_check",
-                        "title": "Hop Lookup",
-                        "body": (
-                            "When this option is enabled, NetMon adds "
-                            "country and provider hints to hops. That helps with interpretation."
-                        ),
+                        "title": self.tr("tour_detail_trace_hop_lookup_check_title"),
+                        "body": self.tr("tour_detail_trace_hop_lookup_check_body"),
                     },
                     {
                         "target": "btn_trace_tab_chad",
-                        "title": "Evaluate trace with Chad",
-                        "body": (
-                            "Here you pass raw data and trace history directly to Chad "
-                            "to interpret anomalies or route problems faster."
-                        ),
+                        "title": self.tr("tour_detail_btn_trace_tab_chad_title"),
+                        "body": self.tr("tour_detail_btn_trace_tab_chad_body"),
                     },
                 ],
             },
@@ -8270,35 +8189,23 @@ class App(TkBase):
                     },
                     {
                         "target": "conn_only_external_check",
-                        "title": "External only",
-                        "body": (
-                            "This option hides local or internal entries and "
-                            "focuses the view on real external communication."
-                        ),
+                        "title": self.tr("tour_detail_conn_only_external_check_title"),
+                        "body": self.tr("tour_detail_conn_only_external_check_body"),
                     },
                     {
                         "target": "btn_conn_tab_refresh",
-                        "title": "Refresh connections",
-                        "body": (
-                            "This reloads the current socket and process state. "
-                            "It is the standard button for a fresh live view."
-                        ),
+                        "title": self.tr("tour_detail_btn_conn_tab_refresh_title"),
+                        "body": self.tr("tour_detail_btn_conn_tab_refresh_body"),
                     },
                     {
                         "target": "conn_table",
-                        "title": "Connection table",
-                        "body": (
-                            "Here NetMon directly relates protocol, state, local and remote "
-                            "side, as well as PID and process to each other."
-                        ),
+                        "title": self.tr("tour_detail_conn_table_title"),
+                        "body": self.tr("tour_detail_conn_table_body"),
                     },
                     {
                         "target": "btn_conn_tab_chad",
-                        "title": "Analyze with Chad",
-                        "body": (
-                            "This button sends the current connection view to Chad "
-                            "when you want suspicious patterns or entries evaluated."
-                        ),
+                        "title": self.tr("tour_detail_btn_conn_tab_chad_title"),
+                        "body": self.tr("tour_detail_btn_conn_tab_chad_body"),
                     },
                 ],
             },
@@ -8349,27 +8256,18 @@ class App(TkBase):
                     },
                     {
                         "target": "btn_dot_on",
-                        "title": "DoT aktivieren",
-                        "body": (
-                            "Hier schaltest du DNS over TLS ein. NetMon prüft dabei, "
-                            "ob die Aktivierung zum aktuellen VPN- und Resolverzustand passt."
-                        ),
+                        "title": self.tr("tour_detail_btn_dot_on_title"),
+                        "body": self.tr("tour_detail_btn_dot_on_body"),
                     },
                     {
                         "target": "btn_dot_test",
-                        "title": "DoT testen",
-                        "body": (
-                            "Mit diesem Test prüfst du, ob die DoT-Konfiguration und "
-                            "der TLS-Resolverpfad technisch sauber funktionieren."
-                        ),
+                        "title": self.tr("tour_detail_btn_dot_test_title"),
+                        "body": self.tr("tour_detail_btn_dot_test_body"),
                     },
                     {
                         "target": "btn_dns_analyze_with_chad",
-                        "title": "DNS mit Chad analysieren",
-                        "body": (
-                            "Das gibt den aktuellen DNS-Ausgabebereich an Chad weiter, "
-                            "wenn du Resolver- oder Leak-Fragen schneller einordnen willst."
-                        ),
+                        "title": self.tr("tour_detail_btn_dns_analyze_with_chad_title"),
+                        "body": self.tr("tour_detail_btn_dns_analyze_with_chad_body"),
                     },
                 ],
             },
@@ -8378,53 +8276,53 @@ class App(TkBase):
                 "tour_title": self.tr(
                     "tour_tab_title_chad_analysis", "NetMon Chad Analyse Tab"
                 ),
-                "tab_title": "Chad Analyse",
+                "tab_title": self.tr("tab_chad", "Chad Analyse"),
                 "tab_attr": "tab_chad_analysis",
                 "selector": "top",
-                "description": (
-                    "Hier werden vorbereitete Analysen und zusammengeführte "
-                    "Befunde zur weiteren Auswertung gesammelt."
-                ),
-                "hint": "Sinnvoll, wenn Funde aus mehreren Tabs gemeinsam bewertet werden sollen.",
+                "description": self.tr("tour_intro_chad_analysis"),
+                "hint": self.tr("tour_help_chad_analysis"),
                 "detail_steps": [
                     {
                         "target": "chad_enabled_check",
-                        "title": "Chad-Anbindung aktiv",
-                        "body": (
-                            "Hier schaltest du die Chad-Anbindung für Analysepfade zentral an "
-                            "oder aus. Ohne aktive Anbindung bleiben mehrere Auswertungen lokal."
-                        ),
+                        "title": self.tr("tour_detail_chad_enabled_check_title"),
+                        "body": self.tr("tour_detail_chad_enabled_check_body"),
                     },
                     {
                         "target": "btn_chad_import_file",
-                        "title": "Datei einfügen",
-                        "body": (
-                            "Damit bringst du externe Inhalte direkt in den Analysefluss, "
-                            "etwa Logs, Berichte oder exportierte Diagnoseausschnitte."
-                        ),
+                        "title": self.tr("tour_detail_btn_chad_import_file_title"),
+                        "body": self.tr("tour_detail_btn_chad_import_file_body"),
                     },
                     {
                         "target": "btn_chad_online",
-                        "title": "Online analysieren",
-                        "body": (
-                            "Dieser Button startet eine direkte Chad-Analyse des aktuellen "
-                            "Inhalts und ergänzt die Antwort im Ausgabebereich."
-                        ),
+                        "title": self.tr("tour_detail_btn_chad_online_title"),
+                        "body": self.tr("tour_detail_btn_chad_online_body"),
                     },
                     {
                         "target": "chad_chat_input",
-                        "title": "Analyse-Eingabe",
-                        "body": (
-                            "Hier formulierst du deine Frage oder fügst Kontext ein. "
-                            "Der Bereich eignet sich für konkrete Nachfragen zu Funden."
-                        ),
+                        "title": self.tr("tour_detail_chad_chat_input_title"),
+                        "body": self.tr("tour_detail_chad_chat_input_body"),
                     },
                     {
                         "target": "chad_output_filter_combo",
-                        "title": "Ausgabe filtern",
-                        "body": (
-                            "Mit diesem Filter blendest du die Analyseansicht gezielt auf "
-                            "Antworten, Ergebnisse oder den kompletten Verlauf ein."
+                        "title": self.tr("tour_detail_chad_output_filter_combo_title"),
+                        "body": self.tr("tour_detail_chad_output_filter_combo_body"),
+                    },
+                    {
+                        "target": "chad_help_toggle",
+                        "title": self.tr("tour_handbook_title", "Enable NetMon help"),
+                        "body": self.tr(
+                            "tour_handbook_body",
+                            "Tick the box and ask how to use NetMon, for example how to open a drive. When you send the question, NetMon includes relevant handbook excerpts for the selected AI service.",
+                        ),
+                    },
+                    {
+                        "target": "btn_chad_system_prompt",
+                        "title": self.tr(
+                            "tour_system_prompt_title", "Use existing results"
+                        ),
+                        "body": self.tr(
+                            "tour_system_prompt_body",
+                            "The system check prompt collects existing results without starting another scan. Review it before online analysis.",
                         ),
                     },
                 ],
@@ -8435,45 +8333,54 @@ class App(TkBase):
                     "tour_tab_title_chad_settings",
                     "NetMon Chad Einstellungen Tab",
                 ),
-                "tab_title": "Chad Einstellungen",
+                "tab_title": self.tr("tab_chad_settings", "Chad Einstellungen"),
                 "tab_attr": "tab_chad_settings",
                 "selector": "top",
-                "description": (
-                    "In diesem Tab steuerst du Modell, Fokus, Filter und "
-                    "Verhalten des Analyse-Assistenten."
-                ),
-                "hint": "Wichtig für Antwortstil, Detailgrad und Analysefokus.",
+                "description": self.tr("tour_intro_chad_settings"),
+                "hint": self.tr("tour_help_chad_settings"),
                 "detail_steps": [
                     {
-                        "target": "openai_api_key_entry",
-                        "title": "API-Key Feld",
-                        "body": (
-                            "Hier hinterlegst du den Zugang für Online-Analysen. "
-                            "Ohne gültigen Key bleiben externe Chad-Funktionen eingeschränkt."
+                        "target": "chad_connection_group",
+                        "title": self.tr("tour_provider_title", "Chad Setup → Access"),
+                        "body": self.tr(
+                            "tour_provider_body",
+                            "Choose a ChatGPT account or an API key. Sign in to the account or save your key in the API section. The tour keeps your current selection.",
                         ),
                     },
                     {
-                        "target": "btn_chad_api_save",
-                        "title": "API-Key speichern",
-                        "body": (
-                            "Damit speicherst du den eingetragenen Schlüssel für die "
-                            "spätere Wiederverwendung im lokalen Systemkontext."
+                        "target": lambda: (
+                            self.chad_connection_controls.account_models
+                            if "chad_connection_controls" in vars(self)
+                            and self.chad_connection_controls.provider.get()
+                            == "chatgpt"
+                            else self.chad_model_combo
+                        ),
+                        "title": self.tr(
+                            "tour_provider_model_title", "Connection model"
+                        ),
+                        "body": self.tr(
+                            "tour_provider_model_body",
+                            "The list belongs to the selected connection. Loading available models after account sign-in can take a moment.",
                         ),
                     },
                     {
-                        "target": "chad_model_combo",
-                        "title": "Modellauswahl",
-                        "body": (
-                            "Hier legst du fest, welches Modell Chad für Online-Analysen "
-                            "verwenden soll. Das beeinflusst Tempo, Tiefe und Ausgabecharakter."
+                        "target": "chad_profile_group",
+                        "title": self.tr(
+                            "tour_profile_title", "Profile and response style"
+                        ),
+                        "body": self.tr(
+                            "tour_profile_body",
+                            "Pick a profile suited to your experience. Adjust focus, filters and response length further down.",
                         ),
                     },
                     {
-                        "target": "btn_chad_api_load",
-                        "title": "Gespeicherten Key laden",
-                        "body": (
-                            "Mit diesem Button holst du einen bereits abgelegten Schlüssel "
-                            "zurück in die aktuelle Sitzung."
+                        "target": "chad_systemcheck_group",
+                        "title": self.tr(
+                            "tour_systemcheck_title", "Prepare a system check"
+                        ),
+                        "body": self.tr(
+                            "tour_systemcheck_body",
+                            "The profile selects checks in the right sidebar. Review the selection first. Running the system check performs the checks and sends the summary directly to Chad.",
                         ),
                     },
                 ],
@@ -8484,14 +8391,11 @@ class App(TkBase):
                     "tour_tab_title_security_overview",
                     "NetMon Security Übersicht",
                 ),
-                "tab_title": "Security Hauptbereich",
+                "tab_title": self.tr("tour_group_security", "Security Hauptbereich"),
                 "tab_attr": "tab_security_main",
                 "selector": "top",
-                "description": (
-                    "Der Security-Reiter bündelt Schutz, Überwachung, Audits, "
-                    "Scans, Guard-Logik und Paketmitschnitte."
-                ),
-                "hint": "Das ist der zentrale Schutz- und Prüfbereich von NetMon.",
+                "description": self.tr("tour_intro_security_main"),
+                "hint": self.tr("tour_help_security_main"),
             },
             {
                 "id": "tab-firewall",
@@ -8532,26 +8436,27 @@ class App(TkBase):
                     },
                     {
                         "target": "firewall_rules_table",
-                        "title": "Aktive Regeln",
-                        "body": (
-                            "Hier siehst du die geladenen Firewall-Regeln mit Aktion, "
-                            "Quelle, Ziel und Bewertung."
-                        ),
+                        "title": self.tr("tour_detail_firewall_rules_table_title"),
+                        "body": self.tr("tour_detail_firewall_rules_table_body"),
                     },
                     {
                         "target": "firewall_listeners_table",
-                        "title": "Offene Ports und Listener",
-                        "body": (
-                            "Diese Liste zeigt lokale Dienste und offene Ports. "
-                            "Damit erkennst du schnell, was tatsächlich lauscht."
-                        ),
+                        "title": self.tr("tour_detail_firewall_listeners_table_title"),
+                        "body": self.tr("tour_detail_firewall_listeners_table_body"),
                     },
                     {
                         "target": "btn_firewall_chad",
-                        "title": "Firewall mit Chad auswerten",
-                        "body": (
-                            "Die Chad-Auswertung fasst Regeln, Listener und "
-                            "Auffälligkeiten lesbarer zusammen."
+                        "title": self.tr("tour_detail_btn_firewall_chad_title"),
+                        "body": self.tr("tour_detail_btn_firewall_chad_body"),
+                    },
+                    {
+                        "target": "security_table",
+                        "title": self.tr(
+                            "tour_events_title", "Firewall → Guard events"
+                        ),
+                        "body": self.tr(
+                            "tour_events_body",
+                            "Select an event and check its time, source and details. See Security → Devices for devices and active input access.",
                         ),
                     },
                 ],
@@ -8559,12 +8464,12 @@ class App(TkBase):
             {
                 "id": "tab-guards",
                 "tour_title": self.tr("tour_tab_title_guards", "NetMon Guards Tab"),
-                "tab_title": "Guards",
+                "tab_title": self.tr("security_tab_guards", "Guards"),
                 "tab_attr": "tab_security",
                 "selector": "security",
                 "description": self.tr(
                     "tour_tab_desc_guards",
-                    "Der Guards-Tab bündelt Device Guard, Input-Zugriffe und andere lokale Veränderungs- und Vertrauenssichtweisen.",
+                    "Devices zeigt Geräte und aktive Eingabezugriffe. Ereignisse findest du unter Firewall → Guard-Ereignisse.",
                 ),
                 "hint": self.tr(
                     "tour_tab_hint_guards",
@@ -8594,19 +8499,8 @@ class App(TkBase):
                     },
                     {
                         "target": "input_access_table",
-                        "title": "Aktive Zugriffe",
-                        "body": (
-                            "Die Tabelle ordnet Gerät, Prozess, PID und Status zu "
-                            "und ist damit der wichtigste Blick auf Live-Zugriffe."
-                        ),
-                    },
-                    {
-                        "target": "security_table",
-                        "title": "Security-Ereignisse",
-                        "body": (
-                            "Hier laufen Guard-Funde und Sicherheitsereignisse "
-                            "für Detailprüfung und Kontextmenüs zusammen."
-                        ),
+                        "title": self.tr("tour_detail_input_access_table_title"),
+                        "body": self.tr("tour_detail_input_access_table_body"),
                     },
                 ],
             },
@@ -8615,7 +8509,7 @@ class App(TkBase):
                 "tour_title": self.tr(
                     "tour_tab_title_path_guard", "NetMon PATH-Guard-Tab"
                 ),
-                "tab_title": "PATH-Guard",
+                "tab_title": self.tr("security_tab_path_guard", "PATH-Guard"),
                 "tab_attr": "tab_path_guard",
                 "selector": "security",
                 "description": self.tr(
@@ -8629,27 +8523,18 @@ class App(TkBase):
                 "detail_steps": [
                     {
                         "target": "btn_path_guard_check",
-                        "title": "PATH Guard prüfen",
-                        "body": (
-                            "Dieser Check bewertet die aktuelle PATH-Struktur und "
-                            "prüft Shell-Profile auf auffällige Änderungen."
-                        ),
+                        "title": self.tr("tour_detail_btn_path_guard_check_title"),
+                        "body": self.tr("tour_detail_btn_path_guard_check_body"),
                     },
                     {
                         "target": "btn_path_guard_chad",
-                        "title": "Mit Chad analysieren",
-                        "body": (
-                            "Damit gibst du das letzte PATH-Guard-Ergebnis direkt "
-                            "an den Chad-Analysebereich weiter."
-                        ),
+                        "title": self.tr("tour_detail_btn_path_guard_chad_title"),
+                        "body": self.tr("tour_detail_btn_path_guard_chad_body"),
                     },
                     {
                         "target": "path_guard_detail",
-                        "title": "Ergebnisdetails",
-                        "body": (
-                            "Hier erscheint die vollständige PATH-Guard-Auswertung "
-                            "mit Risiko, PATH-Einträgen, Profilen und Hinweisen."
-                        ),
+                        "title": self.tr("tour_detail_path_guard_detail_title"),
+                        "body": self.tr("tour_detail_path_guard_detail_body"),
                     },
                 ],
             },
@@ -8658,7 +8543,7 @@ class App(TkBase):
                 "tour_title": self.tr(
                     "tour_tab_title_process_guard", "NetMon Process Guard Tab"
                 ),
-                "tab_title": "Process Guard",
+                "tab_title": self.tr("security_tab_process_guard", "Process Guard"),
                 "tab_attr": "tab_process_guard",
                 "selector": "security",
                 "description": self.tr(
@@ -8694,26 +8579,25 @@ class App(TkBase):
                     },
                     {
                         "target": "process_guard_tree",
-                        "title": "Prozessfunde",
-                        "body": (
-                            "In dieser Liste stehen verdächtige oder auffällige "
-                            "Prozesse mit Risiko- und Kontextdaten."
-                        ),
+                        "title": self.tr("tour_detail_process_guard_tree_title"),
+                        "body": self.tr("tour_detail_process_guard_tree_body"),
                     },
                     {
                         "target": "btn_process_guard_selected_chad",
-                        "title": "Auswahl erklären",
-                        "body": (
-                            "Für einzelne Treffer kannst du direkt eine "
-                            "zielgerichtete Chad-Erklärung anfordern."
+                        "title": self.tr(
+                            "tour_detail_btn_process_guard_selected_chad_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_process_guard_selected_chad_body"
                         ),
                     },
                     {
                         "target": "btn_process_guard_mark_trusted",
-                        "title": "Trust-Workflow",
-                        "body": (
-                            "Bekannte harmlose Prozesse lassen sich bewusst "
-                            "vertrauen, damit die Bewertung ruhiger wird."
+                        "title": self.tr(
+                            "tour_detail_btn_process_guard_mark_trusted_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_process_guard_mark_trusted_body"
                         ),
                     },
                 ],
@@ -8756,19 +8640,13 @@ class App(TkBase):
                     },
                     {
                         "target": "btn_clamav_show_findings",
-                        "title": "Findings and quarantine",
-                        "body": (
-                            "Here you open finding lists, export results, "
-                            "or work with quarantine."
-                        ),
+                        "title": self.tr("tour_detail_btn_clamav_show_findings_title"),
+                        "body": self.tr("tour_detail_btn_clamav_show_findings_body"),
                     },
                     {
                         "target": "clamav_output_text",
-                        "title": "Result window",
-                        "body": (
-                            "The output area shows scan history, finding lists, "
-                            "and quarantine history."
-                        ),
+                        "title": self.tr("tour_detail_clamav_output_text_title"),
+                        "body": self.tr("tour_detail_clamav_output_text_body"),
                     },
                 ],
             },
@@ -8787,6 +8665,32 @@ class App(TkBase):
                     "Sinnvoll für Sicherheitsbewertungen und Härtungshinweise.",
                 ),
                 "detail_steps": [
+                    {
+                        "target": "security_baseline_profile_combo",
+                        "title": self.tr("tour_baseline_title", "Lynis → Baseline"),
+                        "body": self.tr(
+                            "tour_baseline_body",
+                            "Select a profile. After checking, compare expected and actual values. Open a difference to review its cause and possible effects.",
+                        ),
+                    },
+                    {
+                        "target": "btn_security_baseline_timeshift",
+                        "title": self.tr("tour_hardening_title", "Lynis → Hardening"),
+                        "body": self.tr(
+                            "tour_hardening_body",
+                            "Plan how to restore the system before making changes. Timeshift opens the snapshot tool. Review the preview and rollback instructions before confirming changes.",
+                        ),
+                    },
+                    {
+                        "target": "btn_security_baseline_compare_transfer",
+                        "title": self.tr(
+                            "tour_transfer_title", "Compare transfer packages"
+                        ),
+                        "body": self.tr(
+                            "tour_transfer_body",
+                            "Compare an imported package with the local profile. Review the differences before choosing settings for this computer.",
+                        ),
+                    },
                     {
                         "target": "btn_lynis_quick",
                         "title": self.tr("tour_tab_lynis_quick_title", "Schnellaudit"),
@@ -8807,26 +8711,20 @@ class App(TkBase):
                     },
                     {
                         "target": "btn_lynis_chad_issues",
-                        "title": "Issues einordnen",
-                        "body": (
-                            "Die Chad-Auswertung hilft, Lynis-Funde in klare "
-                            "Prioritäten und nächste Schritte zu übersetzen."
-                        ),
+                        "title": self.tr("tour_detail_btn_lynis_chad_issues_title"),
+                        "body": self.tr("tour_detail_btn_lynis_chad_issues_body"),
                     },
                     {
                         "target": "lynis_text",
-                        "title": "Audit-Ausgabe",
-                        "body": (
-                            "Hier landen die Audit-Ergebnisse, Hinweise und "
-                            "später auch Detailansichten einzelner Findings."
-                        ),
+                        "title": self.tr("tour_detail_lynis_text_title"),
+                        "body": self.tr("tour_detail_lynis_text_body"),
                     },
                 ],
             },
             {
                 "id": "tab-rkhunter",
                 "tour_title": self.tr("tour_tab_title_rkhunter", "NetMon rkhunter Tab"),
-                "tab_title": "rkhunter",
+                "tab_title": self.tr("security_tab_rkhunter", "rkhunter"),
                 "tab_attr": "tab_rkhunter",
                 "selector": "security",
                 "description": self.tr(
@@ -8861,18 +8759,20 @@ class App(TkBase):
                     },
                     {
                         "target": "btn_rkhunter_repair",
-                        "title": "Empfohlene Reparaturschritte",
-                        "body": (
-                            "Die Reparaturfunktion richtet sich nach dem "
-                            "letzten Ergebnis und sollte bewusst verwendet werden."
-                        ),
+                        "title": self.tr("tour_detail_btn_rkhunter_repair_title"),
+                        "body": self.tr("tour_detail_btn_rkhunter_repair_body"),
                     },
                     {
                         "target": "rkhunter_text",
-                        "title": "rkhunter-Protokoll",
-                        "body": (
-                            "In diesem Bereich erscheinen Scan-Ausgaben, Hinweise "
-                            "und Rückmeldungen aus dem Prüfprozess."
+                        "title": self.tr("tour_detail_rkhunter_text_title"),
+                        "body": self.tr("tour_detail_rkhunter_text_body"),
+                    },
+                    {
+                        "target": "btn_rkhunter_propupd",
+                        "title": self.tr("tour_reference_title", "Trusted reference"),
+                        "body": self.tr(
+                            "tour_reference_body",
+                            "Accept only known changes after a completed low-risk scan and successful package verification. Investigate unresolved warnings first.",
                         ),
                     },
                 ],
@@ -8883,53 +8783,53 @@ class App(TkBase):
                     "tour_tab_title_repository_guard",
                     "NetMon Repository Guard Tab",
                 ),
-                "tab_title": "Repository Guard",
+                "tab_title": self.tr(
+                    "security_tab_repository_guard", "Repository Guard"
+                ),
                 "tab_attr": "tab_repository_guard",
                 "selector": "security",
-                "description": (
-                    "Der Repository Guard ist für Paketquellen, Signaturen und "
-                    "vertrauenskritische Updatequellen gedacht."
-                ),
-                "hint": "Teil der erweiterten Vertrauenskette des Systems.",
+                "description": self.tr("tour_intro_repository_guard"),
+                "hint": self.tr("tour_help_repository_guard"),
                 "detail_steps": [
                     {
                         "target": "btn_repository_guard_scan",
-                        "title": "Repository Scan",
-                        "body": (
-                            "Der Scan liest lokale Paketquellen aus und bewertet "
-                            "erste Vertrauens- und Herkunftssignale."
-                        ),
+                        "title": self.tr("tour_detail_btn_repository_guard_scan_title"),
+                        "body": self.tr("tour_detail_btn_repository_guard_scan_body"),
                     },
                     {
                         "target": "repository_guard_source_filter_combo",
-                        "title": "Quellen filtern",
-                        "body": (
-                            "Über die Filter reduzierst du die Anzeige auf "
-                            "bestimmte Quellenarten oder Risikogruppen."
+                        "title": self.tr(
+                            "tour_detail_repository_guard_source_filter_combo_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_repository_guard_source_filter_combo_body"
                         ),
                     },
                     {
                         "target": "repository_guard_sources_tree",
-                        "title": "Erkannte Quellen",
-                        "body": (
-                            "Oben stehen die erkannten Repositories mit Host, "
-                            "Suite, Komponenten und Trust-Status."
+                        "title": self.tr(
+                            "tour_detail_repository_guard_sources_tree_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_repository_guard_sources_tree_body"
                         ),
                     },
                     {
                         "target": "repository_guard_findings_tree",
-                        "title": "Findings",
-                        "body": (
-                            "Hier erscheinen bewertete Auffälligkeiten, etwa "
-                            "ungewohnte Hosts, Schlüssel- oder Baseline-Abweichungen."
+                        "title": self.tr(
+                            "tour_detail_repository_guard_findings_tree_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_repository_guard_findings_tree_body"
                         ),
                     },
                     {
                         "target": "btn_repository_guard_mark_trusted",
-                        "title": "Trust bewusst setzen",
-                        "body": (
-                            "Bekannte, gewollte Quellen kannst du hier als "
-                            "vertrauenswürdig markieren."
+                        "title": self.tr(
+                            "tour_detail_btn_repository_guard_mark_trusted_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_repository_guard_mark_trusted_body"
                         ),
                     },
                 ],
@@ -8940,53 +8840,57 @@ class App(TkBase):
                     "tour_tab_title_roots_baseline_guard",
                     "NetMon Roots Baseline Guard Tab",
                 ),
-                "tab_title": "Roots Baseline Guard",
+                "tab_title": self.tr(
+                    "security_tab_roots_baseline_guard", "Roots Baseline Guard"
+                ),
                 "tab_attr": "tab_roots_baseline_guard",
                 "selector": "security",
-                "description": (
-                    "Hier beobachtest du sensible Root- und Baseline-Bereiche "
-                    "auf kritische Veränderungen und Abweichungen."
-                ),
-                "hint": "Relevant, wenn sich sensible Pfade oder Baselines unerwartet ändern.",
+                "description": self.tr("tour_intro_roots_baseline_guard"),
+                "hint": self.tr("tour_help_roots_baseline_guard"),
                 "detail_steps": [
                     {
                         "target": "btn_roots_baseline_guard_read_current_state",
-                        "title": "Zustand einlesen",
-                        "body": (
-                            "Der erste Schritt ist das Einlesen des aktuellen "
-                            "Systemzustands für Vergleich oder Baseline."
+                        "title": self.tr(
+                            "tour_detail_btn_roots_baseline_guard_read_current_state_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_roots_baseline_guard_read_current_state_body"
                         ),
                     },
                     {
                         "target": "btn_roots_baseline_guard_create_baseline",
-                        "title": "Baseline anlegen",
-                        "body": (
-                            "Die Baseline speichert den erwarteten Zustand, "
-                            "gegen den spätere Änderungen geprüft werden."
+                        "title": self.tr(
+                            "tour_detail_btn_roots_baseline_guard_create_baseline_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_roots_baseline_guard_create_baseline_body"
                         ),
                     },
                     {
                         "target": "roots_baseline_guard_results_table",
-                        "title": "Änderungen im Blick",
-                        "body": (
-                            "Hier siehst du erkannte Abweichungen mit Bereich, "
-                            "Änderungsart, Risiko und Status."
+                        "title": self.tr(
+                            "tour_detail_roots_baseline_guard_results_table_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_roots_baseline_guard_results_table_body"
                         ),
                     },
                     {
                         "target": "btn_roots_baseline_guard_analyze_chad",
-                        "title": "Änderungen erklären",
-                        "body": (
-                            "Chad kann kritische oder unklare Änderungen "
-                            "verständlich einordnen."
+                        "title": self.tr(
+                            "tour_detail_btn_roots_baseline_guard_analyze_chad_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_roots_baseline_guard_analyze_chad_body"
                         ),
                     },
                     {
                         "target": "roots_baseline_guard_whitelist_list",
-                        "title": "Whitelist",
-                        "body": (
-                            "Bewusst akzeptierte Änderungen landen hier, damit "
-                            "wiederkehrende harmlose Abweichungen ruhiger bewertet werden."
+                        "title": self.tr(
+                            "tour_detail_roots_baseline_guard_whitelist_list_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_roots_baseline_guard_whitelist_list_body"
                         ),
                     },
                 ],
@@ -8997,53 +8901,45 @@ class App(TkBase):
                     "tour_tab_title_startup_guard",
                     "NetMon Startup Guard Tab",
                 ),
-                "tab_title": "Startup Guard",
+                "tab_title": self.tr("security_tab_startup_guard", "Startup Guard"),
                 "tab_attr": "tab_startup_guard",
                 "selector": "security",
-                "description": (
-                    "Der Startup Guard überwacht Autostart-, systemd- und "
-                    "Persistenzpfade auf neue oder veränderte Einträge."
-                ),
-                "hint": "Wichtig für Persistenz, Autostarts und unerwartete Startmechanismen.",
+                "description": self.tr("tour_intro_startup_guard"),
+                "hint": self.tr("tour_help_startup_guard"),
                 "detail_steps": [
                     {
                         "target": "btn_startup_guard_baseline",
-                        "title": "Autostart-Basis erfassen",
-                        "body": (
-                            "Mit der Baseline speicherst du den erwarteten "
-                            "Startzustand für spätere Vergleiche."
+                        "title": self.tr(
+                            "tour_detail_btn_startup_guard_baseline_title"
                         ),
+                        "body": self.tr("tour_detail_btn_startup_guard_baseline_body"),
                     },
                     {
                         "target": "btn_startup_guard_check",
-                        "title": "Autostarts prüfen",
-                        "body": (
-                            "Der Check sucht nach neuen, geänderten oder "
-                            "ungewöhnlichen Persistenz-Einträgen."
-                        ),
+                        "title": self.tr("tour_detail_btn_startup_guard_check_title"),
+                        "body": self.tr("tour_detail_btn_startup_guard_check_body"),
                     },
                     {
                         "target": "startup_guard_tree",
-                        "title": "Gefundene Startpunkte",
-                        "body": (
-                            "Die Tabelle zeigt Autostart-, systemd- und "
-                            "Persistenzfunde zur schnellen Sichtung."
-                        ),
+                        "title": self.tr("tour_detail_startup_guard_tree_title"),
+                        "body": self.tr("tour_detail_startup_guard_tree_body"),
                     },
                     {
                         "target": "btn_startup_guard_chad_selected",
-                        "title": "Einzelnen Fund analysieren",
-                        "body": (
-                            "Für ausgewählte Einträge bekommst du eine "
-                            "gezielte Erklärung statt nur Rohdaten."
+                        "title": self.tr(
+                            "tour_detail_btn_startup_guard_chad_selected_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_startup_guard_chad_selected_body"
                         ),
                     },
                     {
                         "target": "btn_startup_guard_mark_trusted",
-                        "title": "Trustlist",
-                        "body": (
-                            "Bekannte und gewollte Startmechanismen kannst du "
-                            "hier gezielt aus der Alarmwirkung nehmen."
+                        "title": self.tr(
+                            "tour_detail_btn_startup_guard_mark_trusted_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_startup_guard_mark_trusted_body"
                         ),
                     },
                 ],
@@ -9093,27 +8989,22 @@ class App(TkBase):
                     },
                     {
                         "target": "btn_packet_capture_start",
-                        "title": "Capture starten",
-                        "body": (
-                            "Startet den Mitschnitt und schreibt Pakete in "
-                            "eine Datei zur späteren Analyse."
-                        ),
+                        "title": self.tr("tour_detail_btn_packet_capture_start_title"),
+                        "body": self.tr("tour_detail_btn_packet_capture_start_body"),
                     },
                     {
                         "target": "btn_packet_capture_open_wireshark",
-                        "title": "Mit Wireshark öffnen",
-                        "body": (
-                            "Damit öffnest du die aufgezeichnete Datei direkt "
-                            "in Wireshark, sofern die Funktion nicht gesperrt ist."
+                        "title": self.tr(
+                            "tour_detail_btn_packet_capture_open_wireshark_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_btn_packet_capture_open_wireshark_body"
                         ),
                     },
                     {
                         "target": "packet_capture_text",
-                        "title": "Capture-Protokoll",
-                        "body": (
-                            "Im Ausgabefenster erscheinen Status, Dateiinfos "
-                            "und Rückmeldungen zum Mitschnitt."
-                        ),
+                        "title": self.tr("tour_detail_packet_capture_text_title"),
+                        "body": self.tr("tour_detail_packet_capture_text_body"),
                     },
                 ],
             },
@@ -9149,35 +9040,31 @@ class App(TkBase):
                     },
                     {
                         "target": "cb_download_scan_prequarantine_startup",
-                        "title": "Automatic at startup",
-                        "body": (
-                            "When enabled, NetMon automatically prepares the pre-quarantine folder "
-                            "after the main startup."
+                        "title": self.tr(
+                            "tour_detail_cb_download_scan_prequarantine_startup_title"
+                        ),
+                        "body": self.tr(
+                            "tour_detail_cb_download_scan_prequarantine_startup_body"
                         ),
                     },
                     {
                         "target": "btn_download_scan_scan_file",
-                        "title": "Check single file",
-                        "body": (
-                            "Selects a file and checks it directly through the "
-                            "D-Scan workflow."
+                        "title": self.tr(
+                            "tour_detail_btn_download_scan_scan_file_title"
                         ),
+                        "body": self.tr("tour_detail_btn_download_scan_scan_file_body"),
                     },
                     {
                         "target": "btn_download_scan_scan_temp",
-                        "title": "Check complete temporary folder",
-                        "body": (
-                            "Useful when several suspicious files are already "
-                            "in the pre-quarantine folder."
+                        "title": self.tr(
+                            "tour_detail_btn_download_scan_scan_temp_title"
                         ),
+                        "body": self.tr("tour_detail_btn_download_scan_scan_temp_body"),
                     },
                     {
                         "target": "download_scan_result_text",
-                        "title": "Result and history",
-                        "body": (
-                            "Hier protokolliert NetMon Scans, Funde, Berichte "
-                            "und mögliche Folgeaktionen wie Verschieben."
-                        ),
+                        "title": self.tr("tour_detail_download_scan_result_text_title"),
+                        "body": self.tr("tour_detail_download_scan_result_text_body"),
                     },
                 ],
             },
@@ -9190,97 +9077,9 @@ class App(TkBase):
                 "tab_attr": "tab_secure_browser",
                 "selector": "top",
                 "description": self.tr(
-                    "tour_tab_desc_secure_browser",
-                    "Der Secure Browser erstellt für ausgewählte Webseiten getrennte, gehärtete Firefox-Instanzen mit eigenem Profil. Dadurch bleiben Cookies, Website-Speicher, Verlauf, Logins und Einstellungen voneinander getrennt, statt im normalen Alltagsbrowser zu einer gemeinsamen Online-Identität zusammenzulaufen.",
+                    "standalone_secure_browser_tour",
+                    "Open the standalone profile manager.",
                 ),
-                "hint": self.tr(
-                    "tour_tab_hint_secure_browser",
-                    "Der größte Gewinn entsteht, wenn jede sensible oder stark verfolgte Webanwendung ausschließlich über ihre eigene Instanz geöffnet wird.",
-                ),
-                "detail_steps": [
-                    {
-                        "target": "tab_secure_browser",
-                        "title": self.tr(
-                            "tour_tab_secure_browser_gain_title",
-                            "Privatsphäregewinn durch die Installation",
-                        ),
-                        "body": self.tr(
-                            "tour_tab_secure_browser_gain_body",
-                            "Die Installation schafft eine technische Trennlinie zwischen Webdiensten. Eine Bank, ein Mailkonto, soziale Netzwerke oder andere sensible Seiten erhalten jeweils einen eigenen Browserzustand. Tracker und eingebettete Inhalte können dadurch nicht einfach auf den Cookie-, Login- und Speicherbestand deines normalen Browsers oder einer anderen Secure-Browser-Instanz zugreifen. Das reduziert vor allem dienstübergreifende Verknüpfung und unbeabsichtigte Vermischung von Identitäten.",
-                        ),
-                    },
-                    {
-                        "target": lambda: getattr(
-                            self.__dict__.get("tab_secure_browser"),
-                            "secure_browser_draft_security_profile",
-                            None,
-                        ),
-                        "title": self.tr(
-                            "tour_tab_secure_browser_hardening_title",
-                            "Gehärtete Browser-Einstellungen",
-                        ),
-                        "body": self.tr(
-                            "tour_tab_secure_browser_hardening_body",
-                            "Die erzeugte Instanz kann Telemetrie, Studies, Pocket, Sync, WebRTC, Formular- und Suchvorschläge sowie spekulative Netzwerkzugriffe deaktivieren. Strenger Inhalts- und Tracking-Schutz, HTTPS-Only und blockierte Drittanbieter-Cookies verkleinern zusätzliche Datenabflüsse. Sicherheitsprofile erlauben dabei eine bewusste Abstufung zwischen Kompatibilität und strenger Trennung.",
-                        ),
-                    },
-                    {
-                        "target": lambda: getattr(
-                            self.__dict__.get("tab_secure_browser"),
-                            "secure_browser_draft_enable_website_filter",
-                            None,
-                        ),
-                        "title": self.tr(
-                            "tour_tab_secure_browser_filter_title",
-                            "Website-Filter als enge Vertrauensgrenze",
-                        ),
-                        "body": self.tr(
-                            "tour_tab_secure_browser_filter_body",
-                            "Mit aktiviertem Website-Filter gilt grundsätzlich blockieren und nur konfigurierte Domains erlauben. Das erschwert versehentliche Navigation, fremde Login-Flows und unerwartete Weiterleitungen. Benötigte Anmelde-, Zahlungs- oder CDN-Domains müssen jedoch bewusst ergänzt werden; eine zu weite Whitelist schwächt den Effekt.",
-                        ),
-                    },
-                    {
-                        "target": lambda: getattr(
-                            self.__dict__.get("tab_secure_browser"),
-                            "secure_browser_draft_keep_cookies",
-                            None,
-                        ),
-                        "title": self.tr(
-                            "tour_tab_secure_browser_persistence_title",
-                            "Cookies und Logins bewusst abwägen",
-                        ),
-                        "body": self.tr(
-                            "tour_tab_secure_browser_persistence_body",
-                            "Wenn Cookies nicht behalten werden, entfernt die Instanz beim Beenden Sitzungen, Verlauf, Cache und weitere lokale Spuren konsequenter. Dauerhafte Cookies erhöhen den Komfort, erhalten aber auch wiedererkennbare Kennungen. Für Banking oder Mail kann ein eigener persistenter Login sinnvoll sein; für seltene oder besonders sensible Nutzung bietet ein vergänglicher Zustand mehr Privatsphäre.",
-                        ),
-                    },
-                    {
-                        "target": lambda: getattr(
-                            self.__dict__.get("tab_secure_browser"),
-                            "secure_browser_draft_dry_run_button",
-                            None,
-                        ),
-                        "title": self.tr(
-                            "tour_tab_secure_browser_dry_run_title",
-                            "Vor der Installation kontrollieren",
-                        ),
-                        "body": self.tr(
-                            "tour_tab_secure_browser_dry_run_body",
-                            "Der Dry-Run zeigt vorab Profil, erlaubte Domains, Richtlinien und geplante Dateien, ohne die Browser-Instanz anzulegen. Prüfe insbesondere Domain-Ausnahmen, Cookie-Verhalten, Passwortmanager und Sicherheitsprofil. Erst danach sollte „Anlegen“ die vorbereitete Konfiguration installieren.",
-                        ),
-                    },
-                    {
-                        "target": "tab_secure_browser",
-                        "title": self.tr(
-                            "tour_tab_secure_browser_limits_title",
-                            "Wichtige Schutzgrenzen",
-                        ),
-                        "body": self.tr(
-                            "tour_tab_secure_browser_limits_body",
-                            "Der Secure Browser verbessert Trennung und Datenminimierung, macht dich aber nicht anonym. Webseiten sehen weiterhin deine öffentliche IP, können Browser- und Gerätemerkmale auswerten und erkennen dich nach einer Anmeldung am Konto. Ein VPN oder Tor ist ein eigener Schutzbaustein; aktuelle Browser-Versionen, vorsichtige Freigaben und eine gepflegte Whitelist bleiben ebenfalls notwendig.",
-                        ),
-                    },
-                ],
             },
             {
                 "id": "tab-log",
@@ -9305,31 +9104,53 @@ class App(TkBase):
                         ),
                         "body": self.tr(
                             "tour_tab_log_chad_body",
-                            "Markierten Log-Text kannst du direkt in eine zielgerichtete Analyse übergeben.",
+                            "Markiere die gewünschten Zeilen und prüfe den Auftrag im Chad-Tab vor der Online-Analyse.",
                         ),
                     },
                     {
                         "target": "btn_preflight_recheck",
-                        "title": "Tool-Status neu prüfen",
-                        "body": (
-                            "Mit dem Preflight-Recheck werden erkannte Tools und "
-                            "Feature-Buttons sofort aktualisiert."
-                        ),
+                        "title": self.tr("tour_detail_btn_preflight_recheck_title"),
+                        "body": self.tr("tour_detail_btn_preflight_recheck_body"),
                     },
                     {
                         "target": "btn_dependency_installer",
-                        "title": "Fehlende Werkzeuge nachziehen",
-                        "body": (
-                            "Falls Funktionen fehlen, führt dich dieser Button "
-                            "in den Setup-Assistenten für Abhängigkeiten."
-                        ),
+                        "title": self.tr("tour_detail_btn_dependency_installer_title"),
+                        "body": self.tr("tour_detail_btn_dependency_installer_body"),
                     },
                     {
                         "target": "text",
-                        "title": "Laufendes NetMon-Log",
-                        "body": (
-                            "Das Log ist die zentrale Stelle für Debugging, "
-                            "Fehlerketten und technische Rückmeldungen."
+                        "title": self.tr("tour_detail_text_title"),
+                        "body": self.tr("tour_detail_text_body"),
+                    },
+                    {
+                        "target": lambda: self.system_logs_view.sources,
+                        "title": self.tr(
+                            "tour_system_logs_title", "Log → System Logs → Logs"
+                        ),
+                        "body": self.tr(
+                            "tour_system_logs_body",
+                            "Choose a source, time range and line count. Use Refresh to load entries. The tour does not read logs automatically.",
+                        ),
+                    },
+                    {
+                        "target": lambda: self.system_files_view.tree,
+                        "title": self.tr(
+                            "tour_system_files_title",
+                            "Log → System Logs → System files",
+                        ),
+                        "body": self.tr(
+                            "tour_system_files_body",
+                            "Select a file by category. Check its path and read its contents. Checks and editing are available for supported files only.",
+                        ),
+                    },
+                    {
+                        "target": lambda: self.system_files_view.search_entry,
+                        "title": self.tr(
+                            "tour_system_search_title", "Matches and preview"
+                        ),
+                        "body": self.tr(
+                            "tour_system_search_body",
+                            "Search the text and use the arrows to move between matches. Review the selection in the Chad preview and remove private information before sharing.",
                         ),
                     },
                 ],
@@ -9350,19 +9171,6 @@ class App(TkBase):
                     "tour_tab_hint_settings",
                     "Wichtiger Bereich für Support, Verhalten und spätere Feinanpassungen.",
                 ),
-                "target": "btn_create_support_package",
-                "action_label": self.tr(
-                    "tour_tab_settings_action", "Create support package"
-                ),
-                "action": self.create_support_package,
-                "action_success": self.tr(
-                    "tour_tab_settings_action_success",
-                    "Support package creation was started.",
-                ),
-                "action_failure": self.tr(
-                    "tour_tab_settings_action_failure",
-                    "Support package could not be created.",
-                ),
                 "detail_steps": [
                     {
                         "target": "settings_nb",
@@ -9372,21 +9180,46 @@ class App(TkBase):
                         ),
                         "body": self.tr(
                             "tour_tab_settings_sections_body",
-                            "Settings are split into General, Tour, and Support so NetMon does not end up as a single long form.",
+                            "Setup contains General, Backup, Tour and Support.",
+                        ),
+                    },
+                    {
+                        "target": "btn_backup_timeshift_start",
+                        "title": self.tr("tour_timeshift_title", "Setup → Backup"),
+                        "body": self.tr(
+                            "tour_timeshift_body",
+                            "Timeshift manages system snapshots. Personal file backup tools appear below. Check what will be restored before proceeding.",
+                        ),
+                    },
+                    {
+                        "target": "btn_backup_netmon_manager",
+                        "title": self.tr(
+                            "tour_manager_title", "Back up and restore NetMon"
+                        ),
+                        "body": self.tr(
+                            "tour_manager_body",
+                            "Open the NetMon manager to back up NetMon data. Review the source, scope and destination. Close NetMon, Radio and Secure Browser before running the operation.",
                         ),
                     },
                     {
                         "target": "btn_quickstart_tour",
-                        "title": self.tr(
-                            "tour_settings_restart_title", "Restart tours"
-                        ),
-                        "body": (
-                            "In the Tour subtab, you can reopen main and special tours "
-                            "at any time."
-                        ),
+                        "title": self.tr("tour_detail_btn_quickstart_tour_title"),
+                        "body": self.tr("tour_detail_btn_quickstart_tour_body"),
                     },
                     {
                         "target": "btn_create_support_package",
+                        "action_label": self.tr(
+                            "tour_tab_settings_action", "Create support package"
+                        ),
+                        "action": self.create_support_package,
+                        "action_success": self.tr(
+                            "tour_tab_settings_action_success",
+                            "Support package creation was started.",
+                        ),
+                        "action_failure": self.tr(
+                            "tour_tab_settings_action_failure",
+                            "Support package could not be created.",
+                        ),
                         "title": self.tr(
                             "tour_tab_settings_support_title",
                             "Create support package",
@@ -9411,21 +9244,6 @@ class App(TkBase):
             },
         ]
 
-        standalone_descriptions = {
-            "tab-secure-browser": self.tr(
-                "standalone_secure_browser_tour", "Open the standalone profile manager."
-            ),
-            "tab-linux-help": self.tr(
-                "standalone_linux_reader_tour", "Open the standalone Linux Reader."
-            ),
-        }
-        for spec in specs:
-            if spec["id"] in standalone_descriptions:
-                spec.update(
-                    description=standalone_descriptions[spec["id"]],
-                    hint=None,
-                    detail_steps=[],
-                )
         return specs
 
     def _build_guided_tab_tour_steps(self, spec):
@@ -9472,7 +9290,10 @@ class App(TkBase):
                 ),
             },
             {
-                "target": "right_button_space",
+                "target": lambda: self._visible_tour_target(
+                    self.right_button_space, self.link_slot_combo
+                ),
+                "prepare": lambda: self._select_system_tab(self.tab_links),
                 "title": self.tr(
                     "tour_quickstart_quickslots_title", "Quick slots on the right"
                 ),
@@ -9486,7 +9307,10 @@ class App(TkBase):
                 ),
             },
             {
-                "target": "right_bottom_wide_space",
+                "target": lambda: self._visible_tour_target(
+                    self.right_bottom_wide_space, self.chad_systemcheck_group
+                ),
+                "prepare": lambda: self.nb.select(self.tab_chad_settings),
                 "title": self.tr(
                     "tour_quickstart_side_modules_title",
                     "Companion modules on the right",
@@ -9572,6 +9396,15 @@ class App(TkBase):
                     "Gedacht für wiederkehrende Pfade statt für einmalige Ad-hoc-Aktionen.",
                 ),
                 "prepare": lambda: self._select_system_tab(self.tab_links),
+            },
+            {
+                "target": "tab_vpn_slots",
+                "title": self.tr("tour_quick_vpn_title", "System → VPN Slots"),
+                "body": self.tr(
+                    "tour_quick_vpn_body",
+                    "Assign a WireGuard profile and name to each slot. Check the profile on the right before connecting.",
+                ),
+                "prepare": lambda: self._select_system_tab(self.tab_vpn_slots),
             },
             {
                 "target": "tools_nb",
@@ -9733,20 +9566,13 @@ class App(TkBase):
                 "prepare": lambda: self.nb.select(self.tab_chad_settings),
             },
             {
-                "target": "security_nb",
-                "title": self.tr(
-                    "tour_quickstart_security_block_title",
-                    "Security als eigener Hauptblock",
-                ),
+                "target": "tab_secure_browser",
+                "title": self.tr("tour_quick_browser_title", "Secure Browser"),
                 "body": self.tr(
-                    "tour_quickstart_security_block_body",
-                    "Security ist in NetMon ein eigener Arbeitsraum für Schutz, Prüfungen und nachvollziehbare Diagnosewege.",
+                    "tour_quick_browser_body",
+                    "Open the standalone profile manager here. Choose a profile there before starting Firefox.",
                 ),
-                "hint": self.tr(
-                    "tour_quickstart_security_hint",
-                    "Die Tour öffnet jetzt den Security-Hauptbereich vor den einzelnen Schutzmodulen.",
-                ),
-                "prepare": lambda: self._select_security_tab(self.tab_firewall),
+                "prepare": lambda: self.nb.select(self.tab_secure_browser),
             },
             {
                 "target": "tab_radio",
@@ -9838,7 +9664,7 @@ class App(TkBase):
             },
             {
                 "target": "tab_security",
-                "title": "Guards",
+                "title": self.tr("security_tab_guards", "Guards"),
                 "body": self.tr(
                     "tour_quickstart_guards_body",
                     "Hier liegen Device Guard, Input-Zugriffe und weitere lokale Schutzsichtweisen. Dieser Bereich schaut eher auf Veränderungen und Vertrauensgrenzen als auf klassische Netzwerkdaten.",
@@ -9851,7 +9677,7 @@ class App(TkBase):
             },
             {
                 "target": "tab_path_guard",
-                "title": "PATH-Guard",
+                "title": self.tr("security_tab_path_guard", "PATH-Guard"),
                 "body": self.tr(
                     "tour_quickstart_path_guard_body",
                     "Der PATH-Guard prüft PATH-Einträge und Shell-Profile auf auffällige Suchpfade, Reihenfolgen und Manipulationen.",
@@ -9864,7 +9690,7 @@ class App(TkBase):
             },
             {
                 "target": "tab_process_guard",
-                "title": "Process Guard",
+                "title": self.tr("security_tab_process_guard", "Process Guard"),
                 "body": self.tr(
                     "tour_quickstart_process_guard_body",
                     "Der Process Guard hebt auffällige Prozesse, Startketten, Pfade und Ausführungsmuster hervor. Das ist einer der wichtigsten Bereiche für verdächtiges Verhalten.",
@@ -9903,7 +9729,7 @@ class App(TkBase):
             },
             {
                 "target": "tab_rkhunter",
-                "title": "rkhunter",
+                "title": self.tr("security_tab_rkhunter", "rkhunter"),
                 "body": self.tr(
                     "tour_quickstart_rkhunter_body",
                     "rkhunter deckt Rootkit- und Integritätsfragen ab. Hier prüfst du eher tiefergehende Manipulationsverdachte als alltägliche Betriebsauffälligkeiten.",
@@ -9916,7 +9742,7 @@ class App(TkBase):
             },
             {
                 "target": "tab_repository_guard",
-                "title": "Repository Guard",
+                "title": self.tr("security_tab_repository_guard", "Repository Guard"),
                 "body": self.tr(
                     "tour_quickstart_repository_guard_body",
                     "Dieser Bereich ist für Paketquellen, Signaturen und sicherheitsrelevante Source-Änderungen gedacht. Er gehört zur erweiterten Vertrauenskette des Systems.",
@@ -9929,7 +9755,9 @@ class App(TkBase):
             },
             {
                 "target": "tab_roots_baseline_guard",
-                "title": "Roots Baseline Guard",
+                "title": self.tr(
+                    "security_tab_roots_baseline_guard", "Roots Baseline Guard"
+                ),
                 "body": self.tr(
                     "tour_quickstart_roots_baseline_body",
                     "Hier beobachtest du sensible Root- und Baseline-Bereiche auf Veränderungen. Der Fokus liegt auf kritischen Dateisystemzuständen und Abweichungen.",
@@ -9944,7 +9772,7 @@ class App(TkBase):
             },
             {
                 "target": "tab_startup_guard",
-                "title": "Startup Guard",
+                "title": self.tr("security_tab_startup_guard", "Startup Guard"),
                 "body": self.tr(
                     "tour_quickstart_startup_guard_body",
                     "Der Startup Guard überwacht Autostart-, systemd- und Persistenzpfade. Damit erkennst du neue Startmechanismen oder unerwartete Boot-/Login-Einträge.",
@@ -10245,6 +10073,37 @@ class App(TkBase):
                 "prepare": lambda: self._select_security_tab(self.tab_lynis),
             },
             {
+                "target": "tab_rkhunter",
+                "title": self.tr("tour_security_rkhunter_title", "Rootkithunter"),
+                "body": self.tr(
+                    "tour_security_rkhunter_body",
+                    "Compare scan warnings with the package verification results.",
+                ),
+                "prepare": lambda: self._select_security_tab(self.tab_rkhunter),
+            },
+            {
+                "target": "tab_repository_guard",
+                "title": self.tr(
+                    "tour_security_repository_guard_title", "Repositories"
+                ),
+                "body": self.tr(
+                    "tour_security_repository_guard_body",
+                    "Review enabled package sources and changed entries.",
+                ),
+                "prepare": lambda: self._select_security_tab(self.tab_repository_guard),
+            },
+            {
+                "target": "tab_roots_baseline_guard",
+                "title": self.tr("tour_security_roots_baseline_guard_title", "Roots"),
+                "body": self.tr(
+                    "tour_security_roots_baseline_guard_body",
+                    "Compare critical files against the saved state. Review unexpected changes individually.",
+                ),
+                "prepare": lambda: self._select_security_tab(
+                    self.tab_roots_baseline_guard
+                ),
+            },
+            {
                 "target": "btn_packet_capture_start",
                 "title": "Packet Capture",
                 "body": self.tr(
@@ -10424,7 +10283,7 @@ class App(TkBase):
                 "prepare": lambda: self.nb.select(self.tab_download_scan),
             },
             {
-                "target": "download_scan_target_dir_var",
+                "target": "download_scan_target_group",
                 "title": self.tr(
                     "tour_dscan_target_dir_title", "Target folder overview"
                 ),
@@ -10498,7 +10357,7 @@ class App(TkBase):
                 "prepare": lambda: self.nb.select(self.tab_download_scan),
             },
             {
-                "target": "download_scan_status_var",
+                "target": "download_scan_status_group",
                 "title": self.tr(
                     "tour_dscan_status_title", "Indicator and result status"
                 ),

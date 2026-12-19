@@ -16,7 +16,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from read_netmon_version import ROOT, latest_metadata_error, read_netmon_version
+from read_netmon_version import ROOT, read_netmon_version, website_payload_version
 
 BUNDLE_NAMES = {
     "site": "netmonroots_public_html.zip",
@@ -100,6 +100,14 @@ def check_envelope(handle):
     return count
 
 
+def website_metadata():
+    return json.loads((ROOT / "site/latest-version.json").read_bytes())
+
+
+def payload_version():
+    return website_payload_version(website_metadata(), read_netmon_version())
+
+
 def expected_files(version, kind):
     payloads = {
         f"netmon_{version}_all.deb",
@@ -107,6 +115,18 @@ def expected_files(version, kind):
         f"docs/netmon_dokumentation_{version}.html",
     }
     files = {
+        "products.css",
+        "packages/SHA256SUMS",
+        "packages/netmonroots-suite17-amd64.deb",
+        "packages/secure-browser-amd64.deb",
+        "packages/linux-command-reader-amd64.deb",
+        "videos/netmonroots.mp4",
+        "videos/netmonroots.jpg",
+        "videos/netmonroots-de.vtt",
+        "videos/secure-browser.mp4",
+        "videos/secure-browser.jpg",
+        "videos/linux-command-reader.mp4",
+        "videos/linux-command-reader.jpg",
         "latest-version.json",
         "downloads.html",
         "docs.html",
@@ -136,6 +156,7 @@ def expected_files(version, kind):
                 "index.html",
                 "aktuelles.html",
                 "changelog.html",
+                "download1.html",
                 "tour.html",
                 "legal.html",
                 "impressum.html",
@@ -143,6 +164,10 @@ def expected_files(version, kind):
                 "theme-bright.css",
                 "theme-dark.css",
                 "app.js",
+                "christmas.css",
+                "christmas.js",
+                "christmas.svg",
+                "atlasaudio-merry-christmas-617590.mp3",
                 "robots.txt",
                 "sitemap.xml",
                 "favicon.png",
@@ -158,6 +183,7 @@ def expected_files(version, kind):
                 "en/index.html",
                 "en/updates.html",
                 "en/changelog.html",
+                "en/download1.html",
                 "en/tour.html",
                 "en/legal.html",
                 "en/impressum.html",
@@ -240,11 +266,43 @@ def check_release_deb(hashes, version, expected_sha256):
         raise ValueError("DEB differs from receipt-approved SHA-256")
 
 
+def check_channel_payloads(hashes, version):
+    """Match both channels against the authenticated inputs of this checkout."""
+    if version == read_netmon_version():
+        return
+    archive = ROOT / "packaging/stable" / version
+    _, payloads = expected_files(version, "site")
+    for name in ("SHA256SUMS", "SHA256SUMS.minisig"):
+        if (
+            hashes[f"dist/{name}"]
+            != hashlib.sha256((archive / name).read_bytes()).hexdigest()
+        ):
+            raise ValueError(f"Stable release {name} has changed")
+    check_sums(
+        (archive / "SHA256SUMS").read_bytes(),
+        {name: hashes[f"dist/{name}"] for name in payloads},
+    )
+    package_hashes = {
+        name.removeprefix("packages/"): digest
+        for name, digest in hashes.items()
+        if name.startswith("packages/") and name.endswith(".deb")
+    }
+    sums = (ROOT / "site/packages/SHA256SUMS").read_bytes()
+    if hashlib.sha256(sums).hexdigest() != hashes["packages/SHA256SUMS"]:
+        raise ValueError("Product checksums have changed")
+    check_sums(sums, package_hashes)
+    pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()
+    for name, digest in package_hashes.items():
+        if f"{digest}  site/packages/{name}" not in pins:
+            raise ValueError(f"Unpinned package: {name}")
+
+
 def write_manifest(directory, kind, release_deb_sha256=None):
-    version = read_netmon_version()
+    version = payload_version()
     required, _ = expected_files(version, kind)
     hashes = directory_hashes(directory, required - MANIFEST_FILES)
     check_release_deb(hashes, version, release_deb_sha256)
+    check_channel_payloads(hashes, version)
     message = "".join(f"{hashes[name]}  {name}\n" for name in sorted(hashes))
     if len(message.encode("ascii")) > SMALL_FILE_BYTES:
         raise ValueError("Release manifest byte budget exceeded")
@@ -273,7 +331,7 @@ def verify_bundle(
         if not stat.S_ISREG(before.st_mode):
             raise ValueError("Release ZIP must be a regular file")
         count = check_envelope(handle)
-        version = read_netmon_version()
+        version = payload_version()
         required, payloads = expected_files(version, kind)
         directories = {""} | {
             "/".join(name.split("/")[:depth])
@@ -369,6 +427,7 @@ def verify_bundle(
         if not required <= hashes.keys():
             raise ValueError("Missing expected production files")
         check_release_deb(hashes, version, release_deb_sha256)
+        check_channel_payloads(hashes, version)
         for script in ("verify_netmon_signature.sh", "verify_netmon_download.sh"):
             trusted = hashlib.sha256(
                 (ROOT / "scripts" / script).read_bytes()
@@ -380,7 +439,7 @@ def verify_bundle(
         } | {"dist/SHA256SUMS", "dist/SHA256SUMS.minisig"}:
             raise ValueError("Unexpected release payload identity")
         latest = json.loads(contents["latest-version.json"])
-        if latest_metadata_error(latest, version):
+        if latest != website_metadata():
             raise ValueError("Release version mismatch")
         with tempfile.TemporaryDirectory(prefix="netmon-release-verify-") as temporary:
             target = Path(temporary)

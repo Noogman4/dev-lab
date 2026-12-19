@@ -76,7 +76,14 @@ def guided_tour_title_text(app, tour_name, base_label) -> str:
 
 
 def guided_tour_status_text(app) -> str:
-    """Return the translated completion summary for primary guided tours."""
+    """Include tab tours whenever the full launcher list is available."""
+    launchers = getattr(app, "_guided_tour_launcher_specs", None)
+    if callable(launchers):
+        ids = {key for _, group in launchers() for key, _ in group}
+        done_count = sum(app.is_guided_tour_completed(key) for key in ids)
+        return app.tr(
+            "tour_progress_count", "Tours completed: {done} of {total}"
+        ).format(done=done_count, total=len(ids))
     labels = (
         ("full-tour", app.tr("tour_label_full", "Volle Tour")),
         ("quickstart", app.tr("tour_label_quickstart", "Schnellstart")),

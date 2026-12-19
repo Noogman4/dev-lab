@@ -17,6 +17,7 @@ tooling, which runs from a git snapshot without importing the app;
 
 from __future__ import annotations
 
+from pathlib import Path
 import re
 
 _VERSION = re.compile(
@@ -61,6 +62,17 @@ def compare_release_versions(left, right):
     return (left_key > right_key) - (left_key < right_key)
 
 
+def suite_revision(value, app_version):
+    """Numeric Debian revision within one public beta, or None for other builds."""
+    if not isinstance(value, str) or not is_prerelease(app_version):
+        return None
+    match = re.fullmatch(
+        re.escape(app_version) + r"\+projectm([1-9][0-9]{0,5})\+suite([1-9][0-9]{0,5})",
+        value,
+    )
+    return tuple(map(int, match.groups())) if match else None
+
+
 def display_version(value):
     """``1.1.22~beta1`` -> ``1.1.22 Public Beta 1``; other strings unchanged."""
     parsed = parse_release_version(value)
@@ -68,3 +80,16 @@ def display_version(value):
         return str(value or "")
     base, beta = parsed
     return f"{'.'.join(map(str, base))} Public Beta {beta}"
+
+
+def installed_suite_version():
+    """Only suite builds carry this file alongside the running app."""
+    try:
+        return (
+            Path(__file__)
+            .with_name("suite-version")
+            .read_text(encoding="ascii")
+            .strip()
+        )
+    except (OSError, UnicodeError):
+        return ""

@@ -31,6 +31,17 @@
   <style>
     .audit-hero { padding: 64px 0 48px; }
     .audit-hero .eyebrow { color: var(--accent); }
+
+    .audit-report-preview { margin-top: 20px; }
+    .audit-report-preview summary { cursor: pointer; }
+    .audit-report-preview iframe {
+      display: block;
+      width: 100%;
+      height: clamp(360px, 72vh, 840px);
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+    }
     .verdict-banner {
       display: flex;
       align-items: center;
@@ -143,9 +154,22 @@
 <h1>NetMon Security Audit 2026 — Round 13</h1>
 <p>Round 13, reviewed through 13 November 2026: 85 findings, 82 fixed and 3 accepted residual risks. Scope: NetMon 1.1.22 through commit 9f788603.</p>
 <p>Round 13 package candidate: NetMon Roots v1.1.22~beta1 (NetMon 1.1.22 Public Beta 1). Those results apply to the code snapshot reviewed at the time.</p>
+<a class="button button-primary" href="#vollbericht">Read the full audit report</a>
 <a class="button button-secondary" href="#daybreak-2026-11-22">22 November Daybreak scan</a>
-<a class="button button-primary" href="../netmon_security_audit_2026_r13.pdf" download>Download round 13 PDF</a>
 <a class="round-link" href="../security-audit-r12.html">Round 12 HTML archive (German)</a>
+</section>
+<section class="audit-section" id="vollbericht">
+  <h2>Round 13 · Full security audit report</h2>
+  <p>The original ten-page report, available in German, covers the audit scope, methodology, all 85 findings, the fixes and the accepted residual risks. It documents the code reviewed through commit <code>9f788603</code> on 13 November 2026.</p>
+  <p>The Daybreak scan of 22 November is documented separately below.</p>
+  <div class="inline-actions">
+    <a class="button button-secondary" href="../netmon_security_audit_2026_r13.pdf">Open PDF in browser</a>
+    <a class="button button-secondary" href="../netmon_security_audit_2026_r13.pdf" download>Download PDF</a>
+  </div>
+  <details class="audit-report-preview">
+    <summary>Show PDF on this page</summary>
+    <iframe src="../netmon_security_audit_2026_r13.pdf" loading="lazy" title="Round 13 · Full security audit report"></iframe>
+  </details>
 </section>
 <section class="audit-section" id="daybreak-2026-11-22">
   <h2>Daybreak scan of 22 November 2026</h2>

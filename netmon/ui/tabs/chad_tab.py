@@ -133,7 +133,7 @@ def build_chad_analysis_header_and_composer(app):
         text=app.tr("chad_input_hint", "Enter: senden · Shift+Enter: neue Zeile"),
     ).grid(row=3, column=0, sticky="w", pady=(2, 0))
     app.chad_netmon_help_var = tk.BooleanVar(master=composer_frame, value=False)
-    help_toggle = ttk.Checkbutton(
+    app.chad_help_toggle = help_toggle = ttk.Checkbutton(
         composer_frame,
         text=app.tr("chad_netmon_help_toggle", "NetMon-Hilfe einschalten"),
         variable=app.chad_netmon_help_var,
