@@ -212,6 +212,12 @@ Favoriten-Praxistest vom Benutzer als erledigt bestätigt.
   Vom Benutzer am 15.11.2026 als abgeschlossen bestätigt.
 - [ ] Beim späteren Installationstest den Zufallsmodus einschließlich
   Filterauswahl und Verlauf per Backup/Restore unter anderem Benutzer prüfen.
+- [ ] **Genau die heutige MilkDrop-Auswahl separat nachladen.** Die 9.037 Presets
+  und 137 Texturen aus `MilkDrop-Zufallsauswahl-100MB.zip` über den Preset-Import
+  nach dem Download von [`mdpresets.zip`](https://sourceforge.net/projects/mdpresetpack/files/mdpresets.zip/download)
+  bereitstellen. Die bytegenau geprüfte Auswahl anhand relativer Pfade und
+  SHA256-Prüfsummen aus `52kpresets` übernehmen. Nutzungsbedingungen mit
+  [ravermeister85, Maintainer des Milk Drop Preset Packs](https://sourceforge.net/projects/mdpresetpack/) klären.
 - [ ] **Vor Veröffentlichung: NetMon Radio einem Security-Scan unterziehen.**
   Die neuen Icon-/SVG-Abrufwege, den Zufallsmodus und die Schutzkapseln einbeziehen;
   außerdem die Mehrfachaufnahme einschließlich ICY-Metadatenkanal, Dateiveröffentlichung
