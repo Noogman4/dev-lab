@@ -237,11 +237,18 @@ def publish_state(directory, record):
         os.unlink(name, dir_fd=directory)
 
 
-# Local equivalents of the three product links in download-config.php.
+# Local equivalents of the product links in download-config.php.
 PREVIEW_PACKAGES = {
     "netmon-deb": "dist/netmon_1.1.22_amd64.deb",
     "secure-browser": "packages/secure-browser-amd64.deb",
     "linux-command-reader": "packages/linux-command-reader-amd64.deb",
+    "netmon-radio": "packages/netmon-radio-amd64.deb",
+}
+PREVIEW_CONTENT = {
+    "packages/secure-browser-amd64.deb": "dist/standalone-system/secure-browser-amd64.deb",
+    "packages/linux-command-reader-amd64.deb": "dist/standalone-system/linux-command-reader-amd64.deb",
+    "packages/netmon-radio-amd64.deb": "dist/radio-website/netmon-radio-amd64.deb",
+    "packages/SHA256SUMS": "packaging/standalone-downloads.sha256",
 }
 
 
@@ -305,14 +312,17 @@ class PublicSiteHandler(http.server.SimpleHTTPRequestHandler):
                 raise ValueError("Not a public static asset")
             # Open each component relative to its pinned parent. O_NOFOLLOW also
             # prevents symlink swaps between validation and the actual file open.
-            directory = open_directory(ROOT / "site")
+            source_parts = PREVIEW_CONTENT.get(
+                public_name, "site/" + public_name
+            ).split("/")
+            directory = open_directory(ROOT)
             try:
-                for part in parts[:-1]:
+                for part in source_parts[:-1]:
                     child = os.open(part, DIR_FLAGS, dir_fd=directory)
                     os.close(directory)
                     directory = child
                 fd = os.open(
-                    parts[-1],
+                    source_parts[-1],
                     os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
                     dir_fd=directory,
                 )

@@ -23,7 +23,7 @@ PUBLIC_PATH = (
     r"en/(?:index|downloads|download1|docs|tour|legal|impressum|updates|changelog|security-audit)\.html|"
     r"(?:styles|theme-bright|theme-dark)\.css|app\.js|"
     r"products\.css|"
-    r"packages/(?:(?:secure-browser|linux-command-reader)-amd64\.deb|SHA256SUMS)|"
+    r"packages/(?:(?:secure-browser|linux-command-reader|netmon-radio)-amd64\.deb|SHA256SUMS)|"
     r"videos/(?:netmonroots|secure-browser|linux-command-reader)\.(?:mp4|jpg)|videos/netmonroots-de\.vtt|"
     r"christmas\.(?:css|js|svg)|atlasaudio-merry-christmas-617590\.mp3|"
     r"(?:favicon|bannericon)\.png|"

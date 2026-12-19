@@ -641,7 +641,6 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
         "videos/netmonroots-de.vtt": "WEBVTT",
         "videos/secure-browser.mp4": "BROWSER-CLIP",
         "videos/linux-command-reader.mp4": "READER-CLIP",
-        "packages/SHA256SUMS": "CHECKSUMS",
         "latest-version.json": '{"version":"test"}',
         "robots.txt": "User-agent: *",
         "sitemap.xml": "<urlset/>",
@@ -656,6 +655,10 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
         asset.write_text(content)
         for prefix in ("/", "/site/"):
             assert http_request(port, prefix + name + "?v=1") == (200, content.encode())
+    sums = root / "packaging/standalone-downloads.sha256"
+    sums.parent.mkdir()
+    sums.write_text("CHECKSUMS")
+    assert http_request(port, "/packages/SHA256SUMS") == (200, b"CHECKSUMS")
     assert http_request(port, "/")[0] == 200
     assert http_request(port, "/site/")[0] == 200
     assert http_request(port, "/en/") == (200, b"ENGLISH-PREVIEW")
@@ -663,17 +666,28 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
         "netmon-deb": "dist/netmon_1.1.22_amd64.deb",
         "secure-browser": "packages/secure-browser-amd64.deb",
         "linux-command-reader": "packages/linux-command-reader-amd64.deb",
+        "netmon-radio": "packages/netmon-radio-amd64.deb",
     }.items():
-        target = root / "site" / path
+        if product == "netmon-deb":
+            target = root / "site" / path
+        else:
+            subdirectory = (
+                "radio-website" if product == "netmon-radio" else "standalone-system"
+            )
+            target = root / "dist" / subdirectory / Path(path).name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(product)
         assert http_request(port, "/download.php?id=" + product)[0] == 302
         assert http_request(port, "/" + path) == (200, product.encode())
+        if product != "netmon-deb":
+            assert http_request(port, "/" + str(target.relative_to(root)))[0] == 404
     for name in (
         "dist/netmon_1.1.21_all.deb",
         "packages/netmonroots-suite17-amd64.deb",
     ):
-        (root / "site" / name).write_text("withdrawn")
+        withdrawn = root / "site" / name
+        withdrawn.parent.mkdir(parents=True, exist_ok=True)
+        withdrawn.write_text("withdrawn")
         assert http_request(port, "/" + name)[0] == 404
     assert http_request(port, "/download.php?id=unknown")[0] == 404
     assert http_request(port, "/site/index.html", "HEAD") == (200, b"")

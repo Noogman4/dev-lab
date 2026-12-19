@@ -103,7 +103,6 @@ require_file "$ROOT_DIR/site/netmon_security_audit_2026_r12.pdf"
 require_file "$ROOT_DIR/site/netmon_security_audit_2026_r13.pdf"
 require_file "$ROOT_DIR/site/security-audit-r12.html"
 require_file "$ROOT_DIR/site/data/.htaccess"
-require_file "$ROOT_DIR/site/data/download-stats.json"
 require_file "$ROOT_DIR/site/en/index.html"
 require_file "$ROOT_DIR/site/en/updates.html"
 require_file "$ROOT_DIR/site/en/changelog.html"
@@ -141,12 +140,10 @@ mkdir -p "$DIST_DOCS_DIR" "$TOOLS_DIR" "$DOCS_DIR" "$VERIFY_DIR" "$EN_DIR" "$SCR
 
 mkdir -p "$PUBLIC_DIR/packages" "$PUBLIC_DIR/videos"
 copy_release_file "$ROOT_DIR/site/products.css" "$PUBLIC_DIR/products.css"
-copy_release_file "$ROOT_DIR/site/packages/SHA256SUMS" "$PUBLIC_DIR/packages/SHA256SUMS"
+stage_standalone_downloads
 if [[ "$RELEASE_DEB" == *_all.deb ]]; then
   copy_release_file "$ROOT_DIR/site/packages/netmonroots-suite17-amd64.deb" "$PUBLIC_DIR/packages/netmonroots-suite17-amd64.deb"
 fi
-copy_release_file "$ROOT_DIR/site/packages/secure-browser-amd64.deb" "$PUBLIC_DIR/packages/secure-browser-amd64.deb"
-copy_release_file "$ROOT_DIR/site/packages/linux-command-reader-amd64.deb" "$PUBLIC_DIR/packages/linux-command-reader-amd64.deb"
 copy_release_file "$ROOT_DIR/site/videos/netmonroots.mp4" "$PUBLIC_DIR/videos/netmonroots.mp4"
 copy_release_file "$ROOT_DIR/site/videos/netmonroots.jpg" "$PUBLIC_DIR/videos/netmonroots.jpg"
 copy_release_file "$ROOT_DIR/site/videos/netmonroots-de.vtt" "$PUBLIC_DIR/videos/netmonroots-de.vtt"
@@ -212,7 +209,6 @@ copy_release_file "$ROOT_DIR/site/netmon_security_audit_2026_r11.pdf" "$PUBLIC_D
 copy_release_file "$ROOT_DIR/site/netmon_security_audit_2026_r12.pdf" "$PUBLIC_DIR/netmon_security_audit_2026_r12.pdf"
 copy_release_file "$ROOT_DIR/site/netmon_security_audit_2026_r13.pdf" "$PUBLIC_DIR/netmon_security_audit_2026_r13.pdf"
 copy_release_file "$ROOT_DIR/site/data/.htaccess" "$DATA_DIR/.htaccess"
-copy_release_file "$ROOT_DIR/site/data/download-stats.json" "$DATA_DIR/download-stats.json"
 
 copy_release_file "$ROOT_DIR/site/en/index.html" "$EN_DIR/index.html"
 copy_release_file "$ROOT_DIR/site/en/updates.html" "$EN_DIR/updates.html"

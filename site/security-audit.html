@@ -329,8 +329,10 @@
 <div class="audit-meta-card"><div class="label">Akzeptierte Restrisiken</div><div class="value">3</div></div>
 <div class="audit-meta-card"><div class="label">Offen</div><div class="value">0</div></div></div>
 <section class="audit-section"><h2>Schweregrade und Entscheidungen</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Schweregrade und Entscheidungen">
 <table><thead><tr><th>Schweregrad</th><th>Gemeldet</th><th>Behoben</th><th>Akzeptiert</th><th>Offen</th></tr></thead><tbody>
-<tr><td>Hoch</td><td>11</td><td>11</td><td>0</td><td>0</td></tr><tr><td>Mittel</td><td>38</td><td>36</td><td>2</td><td>0</td></tr><tr><td>Niedrig</td><td>36</td><td>35</td><td>1</td><td>0</td></tr></tbody></table></section>
+<tr><td>Hoch</td><td>11</td><td>11</td><td>0</td><td>0</td></tr><tr><td>Mittel</td><td>38</td><td>36</td><td>2</td><td>0</td></tr><tr><td>Niedrig</td><td>36</td><td>35</td><td>1</td><td>0</td></tr></tbody></table>
+</div></section>
 <section class="audit-section"><h2>Umfang und Verifikation</h2><p>Repository-Scans mit Defense Factory, manuelle Nachpruefung, gezielte Reproduktionen und Regressionstests betreffen privilegierte Pfade, Importe, Netzwerkzugriffe, Diagnosen, Paketierung, Release-Kette und Website-Code.</p><p>Die vollstaendige Testsuite, Live-Hosting, ein externer Penetrationstest und Betriebssystem-Abhaengigkeiten waren nicht Teil dieser Audit-Runde.</p></section>
 <section class="audit-section"><h2>Akzeptierte Restrisiken</h2><ul><li>M-03: Loeschen eines VPN-Profils unter den dokumentierten Annahmen eines Angreifers mit demselben Benutzerkonto.</li><li>M-08: Allgemeine curl-Ausgaben ohne Byte-Grenze bei kurzer Laufzeit; automatische IP- und Laenderantworten sind gesondert auf 4 KiB begrenzt.</li><li>L-01: Kurze Statistik-Tokens; der Bericht dokumentiert einen zufaelligen produktiven Token mit 64 Zeichen und HTTP 503 ohne gueltigen Token.</li></ul><p>Details, Vorbedingungen und Fix-Referenzen stehen unveraendert im Originalbericht als PDF.</p></section>
 <section class="audit-section"><h2>Archiv</h2><a href="./netmon_security_audit_2026_r12.pdf">PDF Runde 12</a> · <a href="./netmon_security_audit_2026_r11.pdf">PDF Runde 11</a></section>

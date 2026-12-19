@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.netmonroots.Reader</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>NetMonRoots Linux Command Reader</name>
+  <pkgname>netmon-linux-reader-standalone</pkgname>
+  <summary>Look up Linux commands and practise with quizzes</summary>
+  <summary xml:lang="de">Linux-Befehle nachschlagen und mit Quizfragen üben</summary>
+  <description>
+    <p>Browse Linux command documentation and a glossary in German and English. Use quizzes and syntax exercises to practise offline.</p>
+    <p xml:lang="de">Schlage Linux-Befehle und Fachbegriffe auf Deutsch und Englisch nach. Übe offline mit Quizfragen und Syntaxübungen.</p>
+  </description>
+  <developer id="com.netmonroots">
+    <name>NetMon Roots</name>
+  </developer>
+  <launchable type="desktop-id">netmon-linux-reader-standalone.desktop</launchable>
+  <provides>
+    <binary>netmon-linux-reader-standalone</binary>
+  </provides>
+  <categories>
+    <category>Education</category>
+  </categories>
+  <url type="homepage">https://netmonroots.com/</url>
+</component>

@@ -43,6 +43,7 @@ RELEASE_INPUTS = (
     "site",
     "packaging/stable",
     "packaging/release-assets.sha256",
+    "packaging/standalone-downloads.sha256",
     "tools/Favicon.png",
     "tools/bannericon.png",
     "tools/netmon.png",

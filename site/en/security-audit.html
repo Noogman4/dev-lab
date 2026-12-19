@@ -191,8 +191,10 @@
 <div class="audit-meta-card"><div class="label">Accepted residual risks</div><div class="value">3</div></div>
 <div class="audit-meta-card"><div class="label">Open</div><div class="value">0</div></div></div>
 <section class="audit-section"><h2>Severity and disposition</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Severity and disposition">
 <table><thead><tr><th>Severity</th><th>Reported</th><th>Fixed</th><th>Accepted</th><th>Open</th></tr></thead><tbody>
-<tr><td>High</td><td>11</td><td>11</td><td>0</td><td>0</td></tr><tr><td>Medium</td><td>38</td><td>36</td><td>2</td><td>0</td></tr><tr><td>Low</td><td>36</td><td>35</td><td>1</td><td>0</td></tr></tbody></table></section>
+<tr><td>High</td><td>11</td><td>11</td><td>0</td><td>0</td></tr><tr><td>Medium</td><td>38</td><td>36</td><td>2</td><td>0</td></tr><tr><td>Low</td><td>36</td><td>35</td><td>1</td><td>0</td></tr></tbody></table>
+</div></section>
 <section class="audit-section"><h2>Scope and verification</h2><p>Repository scans with Defense Factory, manual validation, targeted reproductions and regression tests cover privileged paths, imports, network requests, diagnostics, package and release workflows, and website code.</p><p>The full test suite, live hosting, external penetration testing and operating-system dependencies were outside this audit's scope.</p></section>
 <section class="audit-section"><h2>Accepted residual risks</h2><ul><li>M-03: deletion of a VPN profile under the documented same-user attack assumptions.</li><li>M-08: unbounded general curl output under a short time limit; automatic IP and country responses are separately capped at 4 KiB.</li><li>L-01: short statistics tokens; the report documents a random 64-character production token and HTTP 503 without a valid token.</li></ul><p>Details, assumptions and fix references remain in the original round 13 PDF.</p></section>
 <section class="audit-section"><h2>Archive</h2><a href="../netmon_security_audit_2026_r12.pdf">Round 12 PDF</a> · <a href="../netmon_security_audit_2026_r11.pdf">Round 11 PDF</a></section>

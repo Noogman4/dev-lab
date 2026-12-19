@@ -125,6 +125,7 @@ def expected_files(version, kind, package=None):
         "packages/SHA256SUMS",
         "packages/secure-browser-amd64.deb",
         "packages/linux-command-reader-amd64.deb",
+        "packages/netmon-radio-amd64.deb",
         "videos/netmonroots.mp4",
         "videos/netmonroots.jpg",
         "videos/netmonroots-de.vtt",
@@ -184,7 +185,6 @@ def expected_files(version, kind, package=None):
                 "download-lib.php",
                 "download-stats.php",
                 "data/.htaccess",
-                "data/download-stats.json",
                 "LICENSE.txt",
                 "THIRD_PARTY_NOTICES.md",
                 "en/index.html",
@@ -295,13 +295,19 @@ def check_channel_payloads(hashes, version, package):
         for name, digest in hashes.items()
         if name.startswith("packages/") and name.endswith(".deb")
     }
-    sums = (ROOT / "site/packages/SHA256SUMS").read_bytes()
+    sums = (ROOT / "packaging/standalone-downloads.sha256").read_bytes()
     if hashlib.sha256(sums).hexdigest() != hashes["packages/SHA256SUMS"]:
         raise ValueError("Product checksums have changed")
-    check_sums(sums, package_hashes)
+    standalone = {
+        "linux-command-reader-amd64.deb": "dist/standalone-system",
+        "secure-browser-amd64.deb": "dist/standalone-system",
+        "netmon-radio-amd64.deb": "dist/radio-website",
+    }
+    check_sums(sums, {name: package_hashes[name] for name in standalone})
     pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()
     for name, digest in package_hashes.items():
-        if f"{digest}  site/packages/{name}" not in pins:
+        directory = standalone.get(name, "site/packages")
+        if f"{digest}  {directory}/{name}" not in pins:
             raise ValueError(f"Unpinned package: {name}")
 
 

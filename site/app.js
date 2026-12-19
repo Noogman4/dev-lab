@@ -1,3 +1,50 @@
+const siteHeader = document.querySelector(".topbar");
+const siteNav = siteHeader?.querySelector(".nav");
+
+if (siteNav) {
+  const menuToggle = document.createElement("button");
+  const menu = document.createElement("div");
+  const mobileViewport = window.matchMedia("(max-width: 1024px)");
+
+  menu.id = "site-menu";
+  menu.className = "site-menu";
+  menuToggle.type = "button";
+  menuToggle.className = "menu-toggle";
+  menuToggle.textContent = document.documentElement.lang === "en" ? "Menu" : "Menü";
+  menuToggle.setAttribute("aria-controls", menu.id);
+  menuToggle.setAttribute("aria-expanded", "false");
+  siteNav.before(menuToggle, menu);
+  menu.append(siteNav, ...siteHeader.querySelectorAll(".lang-switch, .theme-switch"));
+
+  const menuIsOpen = () => menuToggle.getAttribute("aria-expanded") === "true";
+  const setMenuOpen = (open) => {
+    menuToggle.setAttribute("aria-expanded", String(open));
+  };
+
+  menuToggle.addEventListener("click", () => setMenuOpen(!menuIsOpen()));
+  siteNav.addEventListener("click", (event) => {
+    if (mobileViewport.matches && event.target.closest("a")) {
+      menuToggle.focus({ preventScroll: true });
+      setMenuOpen(false);
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (menuIsOpen() && !siteHeader.contains(event.target)) setMenuOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuIsOpen()) {
+      setMenuOpen(false);
+      menuToggle.focus({ preventScroll: true });
+    }
+  });
+  mobileViewport.addEventListener("change", () => {
+    if (mobileViewport.matches && menu.contains(document.activeElement)) {
+      menuToggle.focus({ preventScroll: true });
+    }
+    setMenuOpen(false);
+  });
+}
+
 const themeStyle = document.querySelector("#theme-style");
 const themeButtons = document.querySelectorAll("[data-theme-option]");
 const themeStorageKey = "netmonroots-theme";
@@ -20,7 +67,11 @@ const setTheme = (theme) => {
   const nextTheme = theme === "dark" ? "dark" : "bright";
   themeStyle.setAttribute("href", getThemePath(nextTheme));
   document.documentElement.dataset.theme = nextTheme;
-  localStorage.setItem(themeStorageKey, nextTheme);
+  try {
+    localStorage.setItem(themeStorageKey, nextTheme);
+  } catch {
+    // The theme can still be changed for the current page.
+  }
 
   themeButtons.forEach((button) => {
     const isActive = button.dataset.themeOption === nextTheme;
@@ -30,7 +81,12 @@ const setTheme = (theme) => {
 };
 
 if (themeStyle) {
-  const savedTheme = localStorage.getItem(themeStorageKey);
+  let savedTheme;
+  try {
+    savedTheme = localStorage.getItem(themeStorageKey);
+  } catch {
+    // Use the default theme when browser storage is unavailable.
+  }
   setTheme(savedTheme || "bright");
 }
 

@@ -100,7 +100,7 @@ make site-print-htaccess
 ## Downloads und Produktvideos
 
 Die Downloadseite bietet **NetMonRoots 1.1.22 Stable** für Linux auf amd64
-sowie Secure Browser und Linux Command Reader als eigenständige Debian-Pakete.
+sowie Secure Browser, Linux Command Reader und NetMon Radio als eigenständige Debian-Pakete.
 Die Suite enthält beide Anwendungen und ihre Browser-Laufzeit. Der vollständige
 Auditbericht und die drei Produktvideos gehören zum Website-Paket. Die
 Prüfanleitung auf der Downloadseite gehört zum aktuellen stabilen Release.
@@ -146,7 +146,6 @@ Zusaetzlich enthalten:
 - `dist/site-build/public_html/favicon.png`
 - `dist/site-build/public_html/download.php`
 - `dist/site-build/public_html/download-stats.php`
-- `dist/site-build/public_html/data/download-stats.json`
 - `dist/site-build/public_html/robots.txt`
 - `dist/site-build/public_html/sitemap.xml`
 - `dist/site-build/public_html/en/`

@@ -293,6 +293,7 @@
     .footer-links { margin-top: 10px; display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
 
     /* ── Scope table ── */
+    .table-scroll { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
     .scope-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
     .scope-table th {
       background: #eef3f7;
@@ -310,6 +311,11 @@
     }
     .scope-table tr:nth-child(even) td { background: #f8fafc; }
     .scope-table td:first-child { font-family: var(--mono); font-size: .78rem; }
+
+    @media (max-width: 640px) {
+      .container { padding-inline: 16px; overflow-wrap: anywhere; }
+      .finding-card .card-head { flex-wrap: wrap; }
+    }
     .ok-cell  { color: var(--green); font-weight: 600; }
     .hit-cell { color: var(--red);   font-weight: 600; }
   </style>
@@ -432,6 +438,7 @@
   <!-- Scope -->
   <section class="section">
     <h2>Analysierte Module (Runde 3)</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Audit-Tabelle">
     <table class="scope-table">
       <thead>
         <tr><th>Datei / Modul</th><th>Fokus</th><th>Ergebnis</th></tr>
@@ -456,6 +463,7 @@
         <tr><td>netmon/netmon_security_parser.py + _store.py</td><td>In-Memory-Analyse</td><td class="ok-cell">Kein Finding</td></tr>
       </tbody>
     </table>
+    </div>
   </section>
 
   <!-- Bestätigte Findings -->

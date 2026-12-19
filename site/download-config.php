@@ -21,6 +21,10 @@ return [
             "label" => "Linux Command Reader Standalone (.deb)",
             "target" => "/packages/linux-command-reader-amd64.deb",
         ],
+        "netmon-radio" => [
+            "label" => "NetMon Radio Standalone (.deb)",
+            "target" => "/packages/netmon-radio-amd64.deb",
+        ],
         "netmon-deb" => [
             "label" => "NetMon 1.1.22 package (.deb)",
             "target" => "/dist/netmon_1.1.22_amd64.deb",

@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Prepare independently installable website downloads from the pinned DEBs."""
+
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGES = (
+    (
+        "linux-command-reader-amd64.deb",
+        "netmon-linux-reader",
+        "netmon-linux-reader",
+        "opt/netmon-linux-reader",
+        "com.netmonroots.Reader",
+    ),
+    (
+        "secure-browser-amd64.deb",
+        "netmon-secure-browser",
+        "secure-browser",
+        "usr/lib/netmon-secure-browser",
+        "com.netmonroots.SecureBrowser",
+    ),
+)
+SOURCE_DATE_EPOCH = "1797638400"
+
+
+def digest(path, algorithm="sha256"):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, algorithm).hexdigest()
+
+
+def stage(source, tree, package, launcher, runtime, component):
+    subprocess.run(["dpkg-deb", "--raw-extract", source, tree], check=True)
+    control_dir = tree / "DEBIAN"
+    if {entry.name for entry in control_dir.iterdir()} != {"control", "md5sums"}:
+        raise ValueError(f"Unexpected control files in {source.name}")
+    subprocess.run(["md5sum", "--quiet", "-c", "DEBIAN/md5sums"], cwd=tree, check=True)
+    standalone = f"{package}-standalone"
+    standalone_runtime = f"{runtime}-standalone"
+    (tree / runtime).rename(tree / standalone_runtime)
+
+    old_launcher = tree / "usr/bin" / launcher
+    new_launcher = old_launcher.with_name(standalone)
+    old_launcher.rename(new_launcher)
+    if new_launcher.is_symlink():
+        old_target = new_launcher.readlink()
+        if old_target != Path(f"../../{runtime}/{launcher}"):
+            raise ValueError(f"Unexpected launcher target in {source.name}")
+        new_launcher.unlink()
+        new_launcher.symlink_to(f"../../{standalone_runtime}/{launcher}")
+    else:
+        launcher_text = new_launcher.read_text(encoding="utf-8")
+        runtime_path = f"../lib/{package}"
+        if launcher_text.count(runtime_path) != 1:
+            raise ValueError(f"Unexpected launcher in {source.name}")
+        new_launcher.write_text(
+            launcher_text.replace(runtime_path, f"{runtime_path}-standalone"),
+            encoding="utf-8",
+        )
+
+    desktop = tree / "usr/share/applications" / f"{launcher}.desktop"
+    desktop = desktop.rename(desktop.with_name(f"{standalone}.desktop"))
+    replacements = {
+        "Exec": f"/usr/bin/{standalone}",
+        "TryExec": f"/usr/bin/{standalone}",
+        "Icon": standalone,
+    }
+    lines = []
+    for line in desktop.read_text(encoding="utf-8").splitlines():
+        key, _, _ = line.partition("=")
+        if key != "NoDisplay":
+            lines.append(f"{key}={replacements[key]}" if key in replacements else line)
+    desktop.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    icon = tree / "usr/share/icons/hicolor/256x256/apps" / f"{launcher}.png"
+    icon.rename(icon.with_name(f"{standalone}.png"))
+    documentation = tree / "usr/share/doc" / package
+    documentation.rename(documentation.with_name(standalone))
+    metadata = tree / "usr/share/metainfo" / f"{component}.metainfo.xml"
+    metadata.parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / "packaging" / metadata.name, metadata)
+
+    control = control_dir / "control"
+    lines = control.read_text(encoding="utf-8").splitlines()
+    if f"Package: {package}" not in lines:
+        raise ValueError(f"Unexpected package identity in {source.name}")
+    payload = [
+        path
+        for path in sorted(tree.rglob("*"))
+        if not path.is_relative_to(control_dir)
+        and not path.is_symlink()
+        and path.is_file()
+    ]
+    installed_size = (sum(path.stat().st_size for path in payload) + 1023) // 1024
+    control.write_text(
+        "\n".join(
+            (
+                f"Package: {standalone}"
+                if line.startswith("Package: ")
+                else (
+                    f"{line}+standalone1"
+                    if line.startswith("Version: ")
+                    else (
+                        f"Installed-Size: {installed_size}"
+                        if line.startswith("Installed-Size: ")
+                        else line
+                    )
+                )
+            )
+            for line in lines
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (control_dir / "md5sums").write_text(
+        "".join(
+            f"{digest(path, 'md5')}  {path.relative_to(tree)}\n" for path in payload
+        ),
+        encoding="utf-8",
+    )
+
+
+def build(output):
+    pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()
+    if os.path.lexists(output):
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    environment = dict(os.environ, SOURCE_DATE_EPOCH=SOURCE_DATE_EPOCH)
+    with TemporaryDirectory(prefix="netmon-standalone-", dir=output.parent) as work:
+        finished = Path(work)
+        checksums = []
+        for filename, *package in PACKAGES:
+            source = ROOT / "site/packages" / filename
+            if f"{digest(source)}  {source.relative_to(ROOT)}" not in pins:
+                raise ValueError(f"Unexpected source package: {filename}")
+            with TemporaryDirectory(prefix="package-tree-", dir=finished) as tree:
+                stage(source, Path(tree), *package)
+                subprocess.run(
+                    [
+                        "dpkg-deb",
+                        "--threads-max=2",
+                        "--root-owner-group",
+                        "--build",
+                        tree,
+                        finished / filename,
+                    ],
+                    env=environment,
+                    check=True,
+                )
+            checksums.append(f"{digest(finished / filename)}  {filename}\n")
+        (finished / "SHA256SUMS").write_text("".join(checksums), encoding="ascii")
+        output.mkdir()
+        for path in finished.iterdir():
+            path.rename(output / path.name)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "dist/standalone-system")
+    build(parser.parse_args().output.absolute())

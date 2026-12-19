@@ -97,6 +97,15 @@ copy_release_file() {
     "$BUILD_DIR" "$source" "$target"
 }
 
+stage_standalone_downloads() {
+  local name
+  for name in linux-command-reader-amd64.deb secure-browser-amd64.deb; do
+    copy_release_file "$ROOT_DIR/dist/standalone-system/$name" "$PUBLIC_DIR/packages/$name"
+  done
+  copy_release_file "$ROOT_DIR/dist/radio-website/netmon-radio-amd64.deb" "$PUBLIC_DIR/packages/netmon-radio-amd64.deb"
+  copy_release_file "$ROOT_DIR/packaging/standalone-downloads.sha256" "$PUBLIC_DIR/packages/SHA256SUMS"
+}
+
 build_release_deb() {
   # Build documentation and DEB inside the private snapshot of the pinned
   # commit and sign only that DEB. A DEB or receipt in the workspace dist/ is

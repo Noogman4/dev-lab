@@ -15,8 +15,19 @@
 .product-film video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; }
 .product-film video { display: block; background: #102522; }
 .product-film figcaption { margin-top: .45rem; color: var(--muted); font-size: .9rem; }
+.product-film-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  padding: 1rem;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
 .product-checksums { margin: 1.25rem auto 2rem; text-align: center; text-decoration: underline; }
-@media (max-width: 740px) {
+@media (max-width: 740px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
   .downloads-page .product-row, .downloads-page .download-layout, .downloads-page .faq-grid {
     grid-template-columns: minmax(0, 1fr);
   }

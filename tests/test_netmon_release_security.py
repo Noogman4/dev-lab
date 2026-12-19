@@ -159,8 +159,25 @@ def isolated_repo(root, sources=None):
     (root / "assets").mkdir()
     (root / "assets/pinned.bin").write_bytes(PINNED_ASSET)
     (root / "packaging").mkdir(exist_ok=True)
+    product_checksums = []
+    product_pins = []
+    for relative in (
+        "dist/standalone-system/linux-command-reader-amd64.deb",
+        "dist/standalone-system/secure-browser-amd64.deb",
+        "dist/radio-website/netmon-radio-amd64.deb",
+    ):
+        product = root / relative
+        product.parent.mkdir(parents=True, exist_ok=True)
+        product.write_bytes(f"synthetic standalone package {product.name}\n".encode())
+        digest = hashlib.sha256(product.read_bytes()).hexdigest()
+        product_checksums.append(f"{digest}  {product.name}\n")
+        product_pins.append(f"{digest}  {product.relative_to(root)}\n")
+    (root / "packaging/standalone-downloads.sha256").write_text(
+        "".join(product_checksums)
+    )
     (root / "packaging/release-assets.sha256").write_text(
         f"{hashlib.sha256(PINNED_ASSET).hexdigest()}  assets/pinned.bin\n"
+        + "".join(product_pins)
     )
     tools = root / "test-bin"
     tools.mkdir()
