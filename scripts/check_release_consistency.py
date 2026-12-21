@@ -52,7 +52,7 @@ def check_suite_package(beta, config):
             raise ValueError(f"{lang}downloads.html: Suite-Download fehlt")
 
 
-def check_standalone_downloads(public_key):
+def check_download_verification(package_filename, public_key):
     assets = {}
     for line in (ROOT / "packaging/release-assets.sha256").read_text().splitlines():
         _, _, path = line.partition("  ")
@@ -63,22 +63,26 @@ def check_standalone_downloads(public_key):
         for language in ("", "en/")
     }
 
-    for product in ("secure-browser", "linux-command-reader", "netmon-radio"):
-        filename = f"{product}-amd64.deb"
+    downloads = [("netmon-deb", package_filename, "dist")]
+    downloads.extend(
+        (product, f"{product}-amd64.deb", "packages")
+        for product in ("secure-browser", "linux-command-reader", "netmon-radio")
+    )
+    for product, filename, directory in downloads:
         package = assets.get(filename)
-        if package is None:
+        if directory == "packages" and package is None:
             raise ValueError(f"Release-Pin fehlt: {filename}")
         expected = [
             f"/download.php?id={product}&amp;",
             'class="product-verification"',
             "verify/RELEASE-SHA256SUMS",
             "verify/RELEASE-SHA256SUMS.minisig",
-            f'packages/{filename}"',
+            f'{directory}/{filename}"',
             f"-P '{public_key}'",
         ]
         # A source checkout need not contain the large ignored DEBs. The
         # production snapshot loader always requires the pinned inputs.
-        if package.is_file():
+        if package is not None and package.is_file():
             version = subprocess.check_output(
                 ["dpkg-deb", "-f", str(package), "Version"], text=True
             ).strip()
@@ -150,7 +154,7 @@ def main() -> int:
                 raise ValueError(
                     "Beta-Suite braucht einen eigenen Eintrag beta.package_version"
                 )
-            check_standalone_downloads(public_key)
+            check_download_verification(package_filename, public_key)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             errors.append(f"site/{exc}")
 

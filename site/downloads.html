@@ -71,13 +71,38 @@
       <section class="section" id="package">
         <div class="section-heading"><h1>Downloads für Linux</h1></div>
         <div class="product-list">
-          <article class="download-card product-row">
+          <article class="download-card product-row" id="netmon-deb">
             <div class="product-info">
               <p class="download-label">1.1.23 · Stable</p>
               <h2>NetMonRoots</h2>
               <p>Netzwerk überwachen, Firewall verwalten und Linux-Probleme untersuchen. Die Suite enthält auch den Secure Browser und den Linux Command Reader.</p>
               <a class="button button-primary" href="/download.php?id=netmon-deb&amp;src=downloads-de&amp;lang=de" aria-label="NetMonRoots – .deb herunterladen">.deb herunterladen</a>
               <small>Linux · amd64 · 429 MB</small>
+              <details class="product-verification" id="netmon-verify">
+                <summary>Download verifizieren</summary>
+                <p>Warte, bis die DEB vollständig im Downloadordner gespeichert ist. Öffne ein Terminal und kopiere nur den gesamten Befehlsblock hinein. Du brauchst <code>curl</code> und <code>minisign</code>.</p>
+                <p>Den im Befehl verwendeten Schlüssel findest du im <a href="https://github.com/Noogman4/dev-lab/blob/main/docs/security/netmonroots.minisign.pub">Projekt-Repository</a>.</p>
+                <p>Bei Erfolg steht in der letzten Zeile <code>netmon_1.1.23_amd64.deb: OK</code>.</p>
+                <pre><code>(
+  package="netmon_1.1.23_amd64.deb"
+  if [ ! -f "$package" ]; then
+    cd -- "$(xdg-user-dir DOWNLOAD 2&gt;/dev/null || printf '%s\n' "$HOME/Downloads")" || exit 1
+  fi
+  if [ ! -f "$package" ]; then
+    printf 'Datei fehlt: %s. Öffne den Ordner mit der DEB im Terminal und führe den Befehl dort aus.\n' "$package" &gt;&amp;2
+    exit 1
+  fi
+  verify_dir=$(mktemp -d) &amp;&amp;
+  curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS \
+    -o "$verify_dir/RELEASE-SHA256SUMS" &amp;&amp;
+  curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS.minisig \
+    -o "$verify_dir/RELEASE-SHA256SUMS.minisig" &amp;&amp;
+  minisign -Vm "$verify_dir/RELEASE-SHA256SUMS" \
+    -P 'RWQE0L1nGF+/VDIfeLCEp4x2UutfhhdCmPKSMTZY05kXJprqXyXfzo9R' &amp;&amp;
+  awk '$2 == "dist/netmon_1.1.23_amd64.deb" { print $1 "  netmon_1.1.23_amd64.deb" }' "$verify_dir/RELEASE-SHA256SUMS" |
+    sha256sum --strict -c -
+)</code></pre>
+              </details>
             </div>
             <figure class="product-film">
               <video controls playsinline preload="none" poster="./videos/netmonroots.jpg" aria-label="NetMonRoots – Produktvideo">
@@ -97,18 +122,28 @@
               <small>Linux · amd64 · 61 MB</small>
               <details class="product-verification">
                 <summary>Download verifizieren</summary>
-                <p>Öffne im Dateimanager den Ordner mit der heruntergeladenen DEB. Wähle per Rechtsklick „Im Terminal öffnen“ und kopiere den gesamten Block ins Terminal. Die Prüfdateien werden automatisch geladen.</p>
+                <p>Warte, bis die DEB vollständig im Downloadordner gespeichert ist. Öffne ein Terminal und kopiere nur den gesamten Befehlsblock hinein. Du brauchst <code>curl</code> und <code>minisign</code>.</p>
                 <p>Den im Befehl verwendeten Schlüssel findest du im <a href="https://github.com/Noogman4/dev-lab/blob/main/docs/security/netmonroots.minisign.pub">Projekt-Repository</a>.</p>
-                <pre><code>verify_dir=$(mktemp -d) &amp;&amp;
-curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS \
-  -o "$verify_dir/RELEASE-SHA256SUMS" &amp;&amp;
-curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS.minisig \
-  -o "$verify_dir/RELEASE-SHA256SUMS.minisig" &amp;&amp;
-minisign -Vm "$verify_dir/RELEASE-SHA256SUMS" \
-  -P 'RWQE0L1nGF+/VDIfeLCEp4x2UutfhhdCmPKSMTZY05kXJprqXyXfzo9R' &amp;&amp;
-awk '$2 == "packages/secure-browser-amd64.deb" { print $1 "  secure-browser-amd64.deb" }' "$verify_dir/RELEASE-SHA256SUMS" |
-  sha256sum --strict -c -</code></pre>
                 <p>Bei Erfolg steht in der letzten Zeile <code>secure-browser-amd64.deb: OK</code>.</p>
+                <pre><code>(
+  package="secure-browser-amd64.deb"
+  if [ ! -f "$package" ]; then
+    cd -- "$(xdg-user-dir DOWNLOAD 2&gt;/dev/null || printf '%s\n' "$HOME/Downloads")" || exit 1
+  fi
+  if [ ! -f "$package" ]; then
+    printf 'Datei fehlt: %s. Öffne den Ordner mit der DEB im Terminal und führe den Befehl dort aus.\n' "$package" &gt;&amp;2
+    exit 1
+  fi
+  verify_dir=$(mktemp -d) &amp;&amp;
+  curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS \
+    -o "$verify_dir/RELEASE-SHA256SUMS" &amp;&amp;
+  curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS.minisig \
+    -o "$verify_dir/RELEASE-SHA256SUMS.minisig" &amp;&amp;
+  minisign -Vm "$verify_dir/RELEASE-SHA256SUMS" \
+    -P 'RWQE0L1nGF+/VDIfeLCEp4x2UutfhhdCmPKSMTZY05kXJprqXyXfzo9R' &amp;&amp;
+  awk '$2 == "packages/secure-browser-amd64.deb" { print $1 "  secure-browser-amd64.deb" }' "$verify_dir/RELEASE-SHA256SUMS" |
+    sha256sum --strict -c -
+)</code></pre>
               </details>
             </div>
             <figure class="product-film">
@@ -128,18 +163,28 @@ awk '$2 == "packages/secure-browser-amd64.deb" { print $1 "  secure-browser-amd6
               <small>Linux · amd64 · 66 MB</small>
               <details class="product-verification">
                 <summary>Download verifizieren</summary>
-                <p>Öffne im Dateimanager den Ordner mit der heruntergeladenen DEB. Wähle per Rechtsklick „Im Terminal öffnen“ und kopiere den gesamten Block ins Terminal. Die Prüfdateien werden automatisch geladen.</p>
+                <p>Warte, bis die DEB vollständig im Downloadordner gespeichert ist. Öffne ein Terminal und kopiere nur den gesamten Befehlsblock hinein. Du brauchst <code>curl</code> und <code>minisign</code>.</p>
                 <p>Den im Befehl verwendeten Schlüssel findest du im <a href="https://github.com/Noogman4/dev-lab/blob/main/docs/security/netmonroots.minisign.pub">Projekt-Repository</a>.</p>
-                <pre><code>verify_dir=$(mktemp -d) &amp;&amp;
-curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS \
-  -o "$verify_dir/RELEASE-SHA256SUMS" &amp;&amp;
-curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS.minisig \
-  -o "$verify_dir/RELEASE-SHA256SUMS.minisig" &amp;&amp;
-minisign -Vm "$verify_dir/RELEASE-SHA256SUMS" \
-  -P 'RWQE0L1nGF+/VDIfeLCEp4x2UutfhhdCmPKSMTZY05kXJprqXyXfzo9R' &amp;&amp;
-awk '$2 == "packages/linux-command-reader-amd64.deb" { print $1 "  linux-command-reader-amd64.deb" }' "$verify_dir/RELEASE-SHA256SUMS" |
-  sha256sum --strict -c -</code></pre>
                 <p>Bei Erfolg steht in der letzten Zeile <code>linux-command-reader-amd64.deb: OK</code>.</p>
+                <pre><code>(
+  package="linux-command-reader-amd64.deb"
+  if [ ! -f "$package" ]; then
+    cd -- "$(xdg-user-dir DOWNLOAD 2&gt;/dev/null || printf '%s\n' "$HOME/Downloads")" || exit 1
+  fi
+  if [ ! -f "$package" ]; then
+    printf 'Datei fehlt: %s. Öffne den Ordner mit der DEB im Terminal und führe den Befehl dort aus.\n' "$package" &gt;&amp;2
+    exit 1
+  fi
+  verify_dir=$(mktemp -d) &amp;&amp;
+  curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS \
+    -o "$verify_dir/RELEASE-SHA256SUMS" &amp;&amp;
+  curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS.minisig \
+    -o "$verify_dir/RELEASE-SHA256SUMS.minisig" &amp;&amp;
+  minisign -Vm "$verify_dir/RELEASE-SHA256SUMS" \
+    -P 'RWQE0L1nGF+/VDIfeLCEp4x2UutfhhdCmPKSMTZY05kXJprqXyXfzo9R' &amp;&amp;
+  awk '$2 == "packages/linux-command-reader-amd64.deb" { print $1 "  linux-command-reader-amd64.deb" }' "$verify_dir/RELEASE-SHA256SUMS" |
+    sha256sum --strict -c -
+)</code></pre>
               </details>
             </div>
             <figure class="product-film">
@@ -159,18 +204,28 @@ awk '$2 == "packages/linux-command-reader-amd64.deb" { print $1 "  linux-command
               <small>Linux · amd64 · 5 MB</small>
               <details class="product-verification">
                 <summary>Download verifizieren</summary>
-                <p>Öffne im Dateimanager den Ordner mit der heruntergeladenen DEB. Wähle per Rechtsklick „Im Terminal öffnen“ und kopiere den gesamten Block ins Terminal. Die Prüfdateien werden automatisch geladen.</p>
+                <p>Warte, bis die DEB vollständig im Downloadordner gespeichert ist. Öffne ein Terminal und kopiere nur den gesamten Befehlsblock hinein. Du brauchst <code>curl</code> und <code>minisign</code>.</p>
                 <p>Den im Befehl verwendeten Schlüssel findest du im <a href="https://github.com/Noogman4/dev-lab/blob/main/docs/security/netmonroots.minisign.pub">Projekt-Repository</a>.</p>
-                <pre><code>verify_dir=$(mktemp -d) &amp;&amp;
-curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS \
-  -o "$verify_dir/RELEASE-SHA256SUMS" &amp;&amp;
-curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS.minisig \
-  -o "$verify_dir/RELEASE-SHA256SUMS.minisig" &amp;&amp;
-minisign -Vm "$verify_dir/RELEASE-SHA256SUMS" \
-  -P 'RWQE0L1nGF+/VDIfeLCEp4x2UutfhhdCmPKSMTZY05kXJprqXyXfzo9R' &amp;&amp;
-awk '$2 == "packages/netmon-radio-amd64.deb" { print $1 "  netmon-radio-amd64.deb" }' "$verify_dir/RELEASE-SHA256SUMS" |
-  sha256sum --strict -c -</code></pre>
                 <p>Bei Erfolg steht in der letzten Zeile <code>netmon-radio-amd64.deb: OK</code>.</p>
+                <pre><code>(
+  package="netmon-radio-amd64.deb"
+  if [ ! -f "$package" ]; then
+    cd -- "$(xdg-user-dir DOWNLOAD 2&gt;/dev/null || printf '%s\n' "$HOME/Downloads")" || exit 1
+  fi
+  if [ ! -f "$package" ]; then
+    printf 'Datei fehlt: %s. Öffne den Ordner mit der DEB im Terminal und führe den Befehl dort aus.\n' "$package" &gt;&amp;2
+    exit 1
+  fi
+  verify_dir=$(mktemp -d) &amp;&amp;
+  curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS \
+    -o "$verify_dir/RELEASE-SHA256SUMS" &amp;&amp;
+  curl -fsS https://netmonroots.com/verify/RELEASE-SHA256SUMS.minisig \
+    -o "$verify_dir/RELEASE-SHA256SUMS.minisig" &amp;&amp;
+  minisign -Vm "$verify_dir/RELEASE-SHA256SUMS" \
+    -P 'RWQE0L1nGF+/VDIfeLCEp4x2UutfhhdCmPKSMTZY05kXJprqXyXfzo9R' &amp;&amp;
+  awk '$2 == "packages/netmon-radio-amd64.deb" { print $1 "  netmon-radio-amd64.deb" }' "$verify_dir/RELEASE-SHA256SUMS" |
+    sha256sum --strict -c -
+)</code></pre>
               </details>
             </div>
             <figure class="product-film">
@@ -192,9 +247,7 @@ awk '$2 == "packages/netmon-radio-amd64.deb" { print $1 "  netmon-radio-amd64.de
           </article>
           <article class="download-card">
             <h3>Stabiles Paket prüfen</h3>
-
-            <p><a href="/download.php?id=sha256sums&amp;src=downloads-de-hash&amp;lang=de"><code>/dist/SHA256SUMS</code></a></p>
-            <pre><code>sha256sum -c SHA256SUMS</code></pre>
+            <p><a href="#netmon-verify">Zum Prüfbefehl für NetMonRoots</a></p>
           </article>
           <article class="download-card">
             <h3>Support</h3>
@@ -251,41 +304,36 @@ awk '$2 == "packages/netmon-radio-amd64.deb" { print $1 "  netmon-radio-amd64.de
         <div class="section-heading">
           <p class="eyebrow">Verifikation · NetMon 1.1.23</p>
         </div>
+        <p>Den Befehlsblock für eine bereits heruntergeladene DEB findest du <a href="#package">dort, wo du das Paket heruntergeladen hast</a>.</p>
         <div class="faq-grid">
           <article class="faq-card">
             <h3>Verifier-Skript</h3>
             <p><a href="/download.php?id=verify-download-script&amp;src=downloads-de-verify-script&amp;lang=de"><code>/verify/verify_netmon_download.sh</code></a></p>
           </article>
           <article class="faq-card">
-            <h3>Schnellpruefung Paket</h3>
-            <p>Prueft nur die Datei-Integritaet, nicht die Herkunft. Vor der Installation die Signaturpruefung unten verwenden.</p>
-            <pre><code>mkdir -p /tmp/netmon-check
-cd /tmp/netmon-check
-wget https://netmonroots.com/dist/netmon_1.1.23_amd64.deb
-wget https://netmonroots.com/dist/SHA256SUMS
-grep 'netmon_1.1.23_amd64.deb' SHA256SUMS | sha256sum -c</code></pre>
-          </article>
-          <article class="faq-card">
             <h3>Signierte Releases</h3>
             <p>Signierte Releases enthalten <code>SHA256SUMS.minisig</code>, <code>netmonroots.minisign.pub</code> und das Verifier-Skript. Repository-Pin: Key-ID <code>54BF5F1867BDD004</code>, Public Key <code>RWQE0L1nGF+/VDIfeLCEp4x2UutfhhdCmPKSMTZY05kXJprqXyXfzo9R</code>.</p>
           </article>
           <article class="faq-card">
-            <h3>Empfohlen: Signatur und Hashes</h3>
-            <p>Empfohlen: zuerst die Signatur, dann Paket und Doku pruefen. Den Verifier aus einem unabhaengig bezogenen, geprueften <a href="https://github.com/Noogman4/dev-lab">Repository-Checkout</a> mit H-01-Fix verwenden und unten dessen absoluten Pfad eintragen. Er erzwingt den NetMon-Key automatisch. Ein Skript vom Downloadserver ist kein unabhaengiger Vertrauensanker. Nur installieren, wenn beide Pruefungen erfolgreich sind. Die Pruefung selbst funktioniert offline.</p>
-            <pre><code>NETMON_REPO=/absoluter/pfad/zum/vertrauten/dev-lab
-mkdir -p /tmp/netmon-check/docs
-cd /tmp/netmon-check
-wget https://netmonroots.com/dist/netmon_1.1.23_amd64.deb
-wget https://netmonroots.com/dist/SHA256SUMS
-wget https://netmonroots.com/dist/SHA256SUMS.minisig
-wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.pdf -O docs/netmon_dokumentation_1.1.23.pdf
-wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.html -O docs/netmon_dokumentation_1.1.23.html
-wget https://netmonroots.com/verify/netmonroots.minisign.pub
-bash "$NETMON_REPO/scripts/verify_netmon_signature.sh" \
-  netmonroots.minisign.pub \
-  SHA256SUMS.minisig \
-  SHA256SUMS &amp;&amp;
-sha256sum -c SHA256SUMS</code></pre>
+            <h3>Erweiterte Prüfung für Paket und Handbücher</h3>
+            <p>Wenn du auch beide Handbücher prüfen willst, lädt dieser Befehlsblock Paket und Handbücher in einen separaten Ordner. Trage bei <code>NETMON_REPO</code> den absoluten Pfad zu einem unabhängig bezogenen, geprüften <a href="https://github.com/Noogman4/dev-lab">Repository-Checkout</a> mit H-01-Fix ein. Der Verifier prüft zuerst die Minisign-Signatur und nutzt dafür den festen NetMon-Schlüssel.</p>
+            <pre><code>(
+  NETMON_REPO=/absoluter/pfad/zum/vertrauten/dev-lab
+  verify_dir=$(mktemp -d) &amp;&amp;
+  mkdir -p "$verify_dir/docs" &amp;&amp;
+  cd "$verify_dir" &amp;&amp;
+  wget https://netmonroots.com/dist/netmon_1.1.23_amd64.deb &amp;&amp;
+  wget https://netmonroots.com/dist/SHA256SUMS &amp;&amp;
+  wget https://netmonroots.com/dist/SHA256SUMS.minisig &amp;&amp;
+  wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.pdf -O docs/netmon_dokumentation_1.1.23.pdf &amp;&amp;
+  wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.html -O docs/netmon_dokumentation_1.1.23.html &amp;&amp;
+  wget https://netmonroots.com/verify/netmonroots.minisign.pub &amp;&amp;
+  bash "$NETMON_REPO/scripts/verify_netmon_signature.sh" \
+    netmonroots.minisign.pub \
+    SHA256SUMS.minisig \
+    SHA256SUMS &amp;&amp;
+  sha256sum --strict -c SHA256SUMS
+)</code></pre>
           </article>
         </div>
       </section>

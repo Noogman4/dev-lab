@@ -234,9 +234,9 @@
         </div>
         <div class="trust-grid docs-trust-grid">
           <article class="trust-card trust-card-primary">
-            <p class="download-label">Vertrauensmodell</p>
-            <h3>Drei Ebenen</h3>
-            <p>Der Standard ist: Download, verbindliche Signaturpruefung, dann Hash-Pruefung. Nur nach erfolgreicher Signatur- und Hash-Pruefung installieren.</p>
+            <h3>Heruntergeladene DEB prüfen</h3>
+            <p>Öffne nach dem Download <strong>Download verifizieren</strong> beim jeweiligen Paket und kopiere den Befehlsblock ins Terminal. Bei Erfolg endet die Ausgabe mit dem Paketnamen und <code>OK</code>.</p>
+            <p><a href="./downloads.html#package">Zu den Downloads und Prüfbefehlen</a></p>
           </article>
           <article class="trust-card">
             <span class="trust-dot"></span>
@@ -268,18 +268,8 @@
             <p>Releases enthalten <code>SHA256SUMS.minisig</code> und den Public Key. Der vertrauenswuerdige Verifier prueft den eingebauten Pin ohne Umgebungsvariable und bricht bei abweichenden oder ungueltigen Schluesseln ab.</p>
           </article>
           <article class="faq-card">
-            <h3>Standardkommando?</h3>
-            <p>Die <a href="./downloads.html#verify">empfohlene Vollpruefung</a> verifiziert zuerst die Signatur und danach die Hashes.</p>
-          </article>
-          <article class="faq-card">
-            <h3>Signierte Releases?</h3>
-            <p>Im Downloadverzeichnis ausfuehren; den absoluten Pfad zum vertrauenswuerdigen Checkout anpassen.</p>
-            <pre><code>NETMON_REPO=/absoluter/pfad/zum/vertrauten/dev-lab
-bash "$NETMON_REPO/scripts/verify_netmon_signature.sh" \
-  netmonroots.minisign.pub \
-  SHA256SUMS.minisig \
-  SHA256SUMS &amp;&amp;
-sha256sum -c SHA256SUMS</code></pre>
+            <h3>Paket und Handbücher gemeinsam prüfen</h3>
+            <p>Für die <a href="./downloads.html#verify">erweiterte Prüfung</a> brauchst du auch die PDF- und HTML-Handbücher. Der dortige Befehlsblock lädt alle dafür nötigen Dateien in einen eigenen Ordner.</p>
           </article>
         </div>
       </section>

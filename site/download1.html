@@ -127,9 +127,7 @@
           </article>
           <article class="download-card">
             <h3>Stabiles Paket prüfen</h3>
-
-            <p><a href="/download.php?id=sha256sums&amp;src=downloads-de-hash&amp;lang=de"><code>/dist/SHA256SUMS</code></a></p>
-            <pre><code>sha256sum -c SHA256SUMS</code></pre>
+            <p><a href="./downloads.html#netmon-verify">Zum Prüfbefehl für NetMonRoots</a></p>
           </article>
         </div>
       </section>
@@ -179,43 +177,7 @@
         <div class="section-heading">
           <p class="eyebrow">Verifikation · NetMon 1.1.23</p>
         </div>
-        <div class="faq-grid">
-          <article class="faq-card">
-            <h3>Verifier-Skript</h3>
-            <p><a href="/download.php?id=verify-download-script&amp;src=downloads-de-verify-script&amp;lang=de"><code>/verify/verify_netmon_download.sh</code></a></p>
-          </article>
-          <article class="faq-card">
-            <h3>Schnellpruefung Paket</h3>
-            <p>Prueft nur die Datei-Integritaet, nicht die Herkunft. Vor der Installation die Signaturpruefung unten verwenden.</p>
-            <pre><code>mkdir -p /tmp/netmon-check
-cd /tmp/netmon-check
-wget https://netmonroots.com/dist/netmon_1.1.23_amd64.deb
-wget https://netmonroots.com/dist/SHA256SUMS
-grep 'netmon_1.1.23_amd64.deb' SHA256SUMS | sha256sum -c</code></pre>
-          </article>
-          <article class="faq-card">
-            <h3>Signierte Releases</h3>
-            <p>Wenn ein Release signiert ausgeliefert wird, liegen zusaetzlich <code>SHA256SUMS.minisig</code>, der Public Key <code>netmonroots.minisign.pub</code> und das Verifier-Skript im Release-Bereich.</p>
-          </article>
-          <article class="faq-card">
-            <h3>Empfohlen: Signatur und Hashes</h3>
-            <p>Empfohlen: zuerst die Signatur, dann Paket und Doku pruefen. Den Verifier aus einem unabhaengig bezogenen, geprueften <a href="https://github.com/Noogman4/dev-lab">Repository-Checkout</a> mit H-01-Fix verwenden und unten dessen absoluten Pfad eintragen. Er erzwingt den NetMon-Key automatisch. Ein Skript vom Downloadserver ist kein unabhaengiger Vertrauensanker. Nur installieren, wenn beide Pruefungen erfolgreich sind. Die Pruefung selbst funktioniert offline.</p>
-            <pre><code>NETMON_REPO=/absoluter/pfad/zum/vertrauten/dev-lab
-mkdir -p /tmp/netmon-check/docs
-cd /tmp/netmon-check
-wget https://netmonroots.com/dist/netmon_1.1.23_amd64.deb
-wget https://netmonroots.com/dist/SHA256SUMS
-wget https://netmonroots.com/dist/SHA256SUMS.minisig
-wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.pdf -O docs/netmon_dokumentation_1.1.23.pdf
-wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.html -O docs/netmon_dokumentation_1.1.23.html
-wget https://netmonroots.com/verify/netmonroots.minisign.pub
-bash "$NETMON_REPO/scripts/verify_netmon_signature.sh" \
-  netmonroots.minisign.pub \
-  SHA256SUMS.minisig \
-  SHA256SUMS &amp;&amp;
-sha256sum -c SHA256SUMS</code></pre>
-          </article>
-        </div>
+        <p><a href="./downloads.html#package">Prüfbefehle für die Downloads</a> · <a href="./downloads.html#verify">Paket und Handbücher gemeinsam prüfen</a></p>
       </section>
 
       <section class="section">

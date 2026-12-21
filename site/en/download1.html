@@ -127,9 +127,7 @@
           </article>
           <article class="download-card">
             <h3>Verify the stable package</h3>
-
-            <p><a href="/download.php?id=sha256sums&amp;src=downloads-en-hash&amp;lang=en"><code>/dist/SHA256SUMS</code></a></p>
-            <pre><code>sha256sum -c SHA256SUMS</code></pre>
+            <p><a href="./downloads.html#netmon-verify">Go to the NetMonRoots verification command</a></p>
           </article>
         </div>
       </section>
@@ -179,43 +177,7 @@
         <div class="section-heading">
           <p class="eyebrow">Verification · NetMon 1.1.23</p>
         </div>
-        <div class="faq-grid">
-          <article class="faq-card">
-            <h3>Verifier script</h3>
-            <p><a href="/download.php?id=verify-download-script&amp;src=downloads-en-verify-script&amp;lang=en"><code>/verify/verify_netmon_download.sh</code></a></p>
-          </article>
-          <article class="faq-card">
-            <h3>Quick package check</h3>
-            <p>Checks only file integrity; it does not prove provenance. Use the signature check below before installation.</p>
-<pre><code>mkdir -p /tmp/netmon-check
-cd /tmp/netmon-check
-wget https://netmonroots.com/dist/netmon_1.1.23_amd64.deb
-wget https://netmonroots.com/dist/SHA256SUMS
-grep 'netmon_1.1.23_amd64.deb' SHA256SUMS | sha256sum -c</code></pre>
-          </article>
-          <article class="faq-card">
-            <h3>Signed releases</h3>
-            <p>When a release is shipped with signatures, it also includes <code>SHA256SUMS.minisig</code>, the public key <code>netmonroots.minisign.pub</code>, and the verifier script in the release area.</p>
-          </article>
-          <article class="faq-card">
-            <h3>Recommended: signature and hashes</h3>
-            <p>Recommended: verify the signature first, then the package and docs. Use the verifier from an independently obtained, reviewed <a href="https://github.com/Noogman4/dev-lab">repository checkout</a> containing the H-01 fix; set its absolute path below. It enforces the NetMon key automatically. A script obtained from the download server cannot establish independent trust. Install only if both checks succeed. Verification itself works offline.</p>
-<pre><code>NETMON_REPO=/absolute/path/to/trusted/dev-lab
-mkdir -p /tmp/netmon-check/docs
-cd /tmp/netmon-check
-wget https://netmonroots.com/dist/netmon_1.1.23_amd64.deb
-wget https://netmonroots.com/dist/SHA256SUMS
-wget https://netmonroots.com/dist/SHA256SUMS.minisig
-wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.pdf -O docs/netmon_dokumentation_1.1.23.pdf
-wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.html -O docs/netmon_dokumentation_1.1.23.html
-wget https://netmonroots.com/verify/netmonroots.minisign.pub
-bash "$NETMON_REPO/scripts/verify_netmon_signature.sh" \
-  netmonroots.minisign.pub \
-  SHA256SUMS.minisig \
-  SHA256SUMS &amp;&amp;
-sha256sum -c SHA256SUMS</code></pre>
-          </article>
-        </div>
+        <p><a href="./downloads.html#package">Verification commands for downloads</a> · <a href="./downloads.html#verify">Verify the package and manuals together</a></p>
       </section>
 
       <section class="section">
