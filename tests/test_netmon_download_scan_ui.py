@@ -1,7 +1,13 @@
 import inspect
+from pathlib import Path
+import tkinter as tk
+from tkinter import filedialog, messagebox
+
+import pytest
 
 from netmon.app import App
 from netmon.ui.tabs.download_scan_tab import (
+    build_download_scan_actions,
     build_download_scan_content,
     build_download_scan_prequarantine_actions,
 )
@@ -42,6 +48,69 @@ def test_download_scan_tab_source_contains_startup_checkbox():
     assert "command=app.on_download_scan_prequarantine_startup_toggle" in actions_source
     assert "temp_manage_btns = ttk.Frame(temp_btns)" in actions_source
     assert "temp_access_btns = ttk.Frame(temp_btns)" in actions_source
+
+
+def test_browser_scan_button_imports_the_selected_download(tmp_path, monkeypatch):
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(str(exc))
+    root.withdraw()
+    try:
+        state = tmp_path / "state"
+        monkeypatch.setenv("XDG_STATE_HOME", str(state))
+        browser_folder = state / "netmon" / "web-browser" / "downloads"
+        for directory in (
+            state,
+            state / "netmon",
+            browser_folder.parent,
+            browser_folder,
+        ):
+            directory.mkdir(mode=0o700)
+        original = browser_folder / "example.zip"
+        original.write_bytes(b"synthetic download")
+        temporary = tmp_path / "pre-quarantine"
+        temporary.mkdir(mode=0o700)
+
+        app = App.__new__(App)
+        app.tr = lambda _key, fallback: fallback
+        app._normalized_download_scan_temp_dir = lambda: str(temporary)
+        app.prepare_download_scan_workspace = lambda **_kwargs: None
+        app._set_download_scan_status = lambda **_kwargs: None
+        app._update_download_scan_result_text = lambda _text: None
+        scans = []
+        app.scan_selected_download_scan_file = lambda: scans.append(
+            Path(app.download_scan_selected_file)
+        )
+        monkeypatch.setattr(
+            messagebox, "showerror", lambda _title, text, **_kwargs: pytest.fail(text)
+        )
+        selections = iter((str(original), "", ""))
+        initial_dirs = []
+
+        def select_file(**kwargs):
+            initial_dirs.append(Path(kwargs["initialdir"]))
+            return next(selections)
+
+        monkeypatch.setattr(filedialog, "askopenfilename", select_file)
+        build_download_scan_actions(app, root)
+        actions = root.winfo_children()[0]
+        browser_button = next(
+            widget
+            for widget in actions.winfo_children()
+            if widget.winfo_class() == "TButton"
+        )
+        assert browser_button.cget("text") == "Browser-Download prüfen …"
+        browser_button.invoke()
+        browser_button.invoke()
+        app.btn_download_scan_scan_file.invoke()
+
+        imported = temporary / original.name
+        assert initial_dirs == [browser_folder, browser_folder, temporary]
+        assert scans == [imported]
+        assert imported.read_bytes() == original.read_bytes() == b"synthetic download"
+    finally:
+        root.destroy()
 
 
 def test_prepare_download_scan_startup_state_only_prepares_when_enabled():

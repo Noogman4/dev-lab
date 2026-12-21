@@ -47,21 +47,9 @@ def _ensure_dir(path: str, *, mode=0o777) -> str:
     return path
 
 
-def _netmon_child_dir(base: str, *, private: bool = False) -> str:
-    path = os.path.join(base, "netmon")
-    return _ensure_private_dir(path) if private else _ensure_dir(path)
-
-
 def _ensure_private_dir(path: str) -> str:
     ensure_private_log_directory(path)
     return path
-
-
-def _xdg_dir(env_name: str, default_suffix: str, *, private: bool = False) -> str:
-    base = (os.environ.get(env_name) or "").strip()
-    if not base:
-        base = os.path.expanduser(default_suffix)
-    return _netmon_child_dir(base, private=private)
 
 
 def get_netmon_config_dir() -> str:
@@ -69,7 +57,13 @@ def get_netmon_config_dir() -> str:
 
 
 def get_netmon_state_dir() -> str:
-    return _xdg_dir("XDG_STATE_HOME", "~/.local/state", private=True)
+    return _ensure_private_dir(netmon_state_path())
+
+
+def netmon_state_path() -> str:
+    """Resolve NetMon state without creating or changing the directory."""
+    base = (os.environ.get("XDG_STATE_HOME") or "").strip()
+    return os.path.join(base or os.path.expanduser("~/.local/state"), "netmon")
 
 
 def netmon_documents_path() -> str:
@@ -127,4 +121,5 @@ __all__ = [
     "get_netmon_fun_dir",
     "get_netmon_wireguard_dir",
     "get_netmon_state_dir",
+    "netmon_state_path",
 ]

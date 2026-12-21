@@ -4380,15 +4380,16 @@ class App(TkBase):
         amp = ttk.LabelFrame(left, text=self.tr("group_ampel", "Indicator"), padding=10)
         amp.pack(fill="x")
 
-        amp_top_row = ttk.Frame(amp)
-        amp_top_row.pack(fill="x", pady=(0, 4))
+        amp_actions = ttk.Frame(amp)
+        amp_actions.pack(fill="x")
+        amp_actions.columnconfigure(0, weight=1)
 
         self.theme_header_button = ttk.Menubutton(
-            amp_top_row,
+            amp_actions,
             textvariable=self._theme_header_var,
             direction="below",
         )
-        self.theme_header_button.pack(side="left")
+        self.theme_header_button.grid(row=0, column=0, sticky="w", pady=(0, 4))
         self.theme_header_menu = tk.Menu(self.theme_header_button, tearoff=False)
         self.theme_header_button.configure(menu=self.theme_header_menu)
         for theme_name, label in (
@@ -4406,8 +4407,17 @@ class App(TkBase):
             "Wählt eines der festen NetMon-Themes. Pop bleibt das benutzerdefinierte Testprofil.",
         )
 
-        inet_row = ttk.Frame(amp)
-        inet_row.pack(fill="x", pady=4)
+        self.btn_browser_downloads = ttk.Button(
+            amp_actions,
+            text=self.tr("btn_browser_downloads", "Browser-Downloads öffnen"),
+            command=self.open_browser_downloads,
+        )
+        self.btn_browser_downloads.grid(
+            row=0, column=1, sticky="ew", padx=(0, 8), pady=(0, 4)
+        )
+
+        inet_row = ttk.Frame(amp_actions)
+        inet_row.grid(row=1, column=0, sticky="ew", pady=4)
         inet_canvas = tk.Canvas(inet_row, width=18, height=18, highlightthickness=0)
         inet_canvas.pack(side="left")
         inet_dot = inet_canvas.create_oval(2, 2, 16, 16, fill="gray")
@@ -4447,11 +4457,11 @@ class App(TkBase):
             ),
         )
         self.btn_sudo_auth = ttk.Button(
-            inet_row,
+            amp_actions,
             text=self.tr("btn_sudo_auth_unlock", "Systemrechte freischalten"),
             command=self.setup_sudo_auth,
         )
-        self.btn_sudo_auth.pack(side="right", padx=(0, 8))
+        self.btn_sudo_auth.grid(row=1, column=1, sticky="ew", padx=(0, 8), pady=4)
         self.add_tooltip(
             self.btn_sudo_auth,
             self.tr(
@@ -6479,6 +6489,30 @@ class App(TkBase):
             self.log_safe("Kein Diagnosebericht gefunden.")
             return False
         return self._open_path_with_xdg_open(path, label="Diagnosebericht")
+
+    def open_browser_downloads(self):
+        from netmon.features import web_browser_downloads
+
+        label = self.tr(
+            "settings_netmon_browser_open_downloads", "Browser-Downloadordner öffnen"
+        )
+        try:
+            folder = web_browser_downloads.download_directory(create=True)
+            if self._open_path_with_xdg_open(folder, label=label):
+                return
+        except (OSError, ValueError) as exc:
+            detail = "\n\n" + str(exc)
+        else:
+            detail = ""
+        messagebox.showerror(
+            label,
+            self.tr(
+                "settings_netmon_browser_open_downloads_error",
+                "Der Downloadordner konnte nicht geöffnet werden.",
+            )
+            + detail,
+            parent=self,
+        )
 
     def open_netmon_roots_homepage(self, _event=None):
         target = str(getattr(self, "netmon_roots_homepage", "") or "").strip()
@@ -22284,7 +22318,8 @@ class App(TkBase):
         )
         return True
 
-    def choose_download_scan_file(self):
+    def choose_download_scan_file(self, *, browser_download=False):
+        self.download_scan_selected_file = ""
         self.prepare_download_scan_workspace(startup=False)
         initial_dir = self._normalized_download_scan_temp_dir()
         if not self._download_scan_path_is_accessible(initial_dir):
@@ -22302,7 +22337,23 @@ class App(TkBase):
                 parent=self,
             )
             return
-        self.download_scan_selected_file = ""
+        if browser_download:
+            from netmon.features import web_browser_downloads
+
+            try:
+                initial_dir = str(web_browser_downloads.download_directory(create=True))
+            except (OSError, ValueError) as exc:
+                messagebox.showerror(
+                    self.tr("download_scan_dialog_title", "ClamAV download scan"),
+                    self.tr(
+                        "settings_netmon_browser_open_downloads_error",
+                        "Der Downloadordner konnte nicht geöffnet werden.",
+                    )
+                    + "\n\n"
+                    + str(exc),
+                    parent=self,
+                )
+                return
         try:
             file_path = filedialog.askopenfilename(
                 title=self.tr(
@@ -22316,7 +22367,7 @@ class App(TkBase):
                 self.tr("download_scan_dialog_title", "ClamAV download scan"),
                 self.tr(
                     "download_scan_file_dialog_error",
-                    "The file dialog could not open the current pre-quarantine path.\n\n"
+                    "The file dialog could not open the folder.\n\n"
                     "Path: {path}\n"
                     "Error: {error}",
                 ).format(path=initial_dir, error=exc),
@@ -22397,8 +22448,8 @@ class App(TkBase):
         )
         self._update_download_scan_result_text("\n".join(result_lines))
 
-    def choose_and_scan_download_scan_file(self):
-        self.choose_download_scan_file()
+    def choose_and_scan_download_scan_file(self, *, browser_download=False):
+        self.choose_download_scan_file(browser_download=browser_download)
         selected = str(self.download_scan_selected_file or "").strip()
         if selected:
             self.scan_selected_download_scan_file()

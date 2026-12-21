@@ -1,7 +1,9 @@
 """The opt-in routes reviewed links and leaves the standard route available."""
 
+import os
 from pathlib import Path
 import stat
+import subprocess
 from types import SimpleNamespace
 import tkinter as tk
 from tkinter import ttk
@@ -11,8 +13,12 @@ import pytest
 from netmon.app import App
 from netmon.core import standalone_menu
 from netmon.features import links_controller, web_browser_controller as routing
-from netmon.features import web_browser_launcher
-from netmon.main import main
+from netmon.features import web_browser_downloads, web_browser_launcher
+from netmon.main import (
+    _cancel_pending_after_callbacks,
+    _temporary_app_smoke_patches,
+    main,
+)
 from netmon.modules.secure_browser import session
 from netmon.ui.linux_help_reader import LinuxHelpReader
 from netmon.ui.tabs.settings_tab import build_settings_general_system
@@ -31,12 +37,60 @@ def tk_root():
         root.destroy()
 
 
-def test_setup_checkbox_is_default_off_and_saves_from_confirmed_row(tk_root):
+@pytest.fixture
+def download_settings(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "Config"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "Browser state"))
+    folder = tmp_path / "Browser state" / "netmon" / "web-browser" / "downloads"
+    bookmarks = tmp_path / "Config" / "gtk-3.0" / "bookmarks"
+    return folder, bookmarks
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_download_bookmark_preserves_other_locations(download_settings, legacy):
+    folder, bookmarks = download_settings
+    original = b"file:///somewhere Other\nsmb://server/share Share\n"
+    original_path = Path.home() / ".gtk-bookmarks" if legacy else bookmarks
+    original_path.parent.mkdir(parents=True, exist_ok=True)
+    original_path.write_bytes(original)
+    original_path.chmod(0o660)
+
+    assert web_browser_downloads.bookmark_enabled() is False
+    assert not folder.exists()
+    web_browser_downloads.set_bookmark_enabled(True)
+    web_browser_downloads.set_bookmark_enabled(True)
+    assert bookmarks.read_text() == (
+        original.decode() + folder.as_uri() + " NetMon-Downloads\n"
+    )
+    assert stat.S_IMODE(bookmarks.stat().st_mode) == (0o600 if legacy else 0o660)
+    assert web_browser_downloads.bookmark_enabled() is True
+    assert stat.S_IMODE(folder.stat().st_mode) == 0o700
+    download = folder / "example.zip"
+    download.touch()
+
+    web_browser_downloads.set_bookmark_enabled(False)
+    assert web_browser_downloads.bookmark_enabled() is False
+    assert bookmarks.read_bytes() == original
+    assert original_path.read_bytes() == original
+    assert download.is_file()
+
+
+def test_existing_download_bookmark_is_not_duplicated(download_settings):
+    folder, bookmarks = download_settings
+    existing = f"{folder.as_uri()}/ My downloads\n".encode()
+    bookmarks.parent.mkdir(parents=True)
+    bookmarks.write_bytes(existing)
+
+    assert web_browser_downloads.bookmark_enabled() is True
+    web_browser_downloads.set_bookmark_enabled(True)
+    assert bookmarks.read_bytes() == existing
+
+
+@pytest.fixture
+def browser_setup_app(tk_root):
     app = App.__new__(App)
     app.tr = lambda key, default=None: default or key
-    app.settings = app._default_settings_payload()
-    saved = []
-    app.save_settings = lambda **_kwargs: saved.append(dict(app.settings))
     for name in (
         "autostart_var",
         "radio_desktop_launcher_var",
@@ -48,6 +102,16 @@ def test_setup_checkbox_is_default_off_and_saves_from_confirmed_row(tk_root):
     for name in ("var_language", "var_theme_choice", "var_isp_dns_fallback_profile"):
         setattr(app, name, tk.StringVar(tk_root))
     app._language_choice_values = lambda: ("Deutsch",)
+    return app
+
+
+def test_setup_checkbox_is_default_off_and_saves_from_confirmed_row(
+    tk_root, browser_setup_app, download_settings
+):
+    app = browser_setup_app
+    app.settings = app._default_settings_payload()
+    saved = []
+    app.save_settings = lambda **_kwargs: saved.append(dict(app.settings))
     build_settings_general_system(app, tk_root, {"dark": "Dark"}, [])
     group = tk_root.winfo_children()[0]
     checks = {
@@ -62,6 +126,86 @@ def test_setup_checkbox_is_default_off_and_saves_from_confirmed_row(tk_root):
     browser.invoke()
     browser.invoke()
     assert [payload[routing.SETTING] for payload in saved] == [True, False]
+
+
+def test_setup_controls_bookmark_and_open_download_folder(
+    tk_root, browser_setup_app, download_settings, monkeypatch
+):
+    folder, bookmarks = download_settings
+    app = browser_setup_app
+    monkeypatch.setattr(
+        routing.messagebox,
+        "showerror",
+        lambda _title, text, **_kwargs: pytest.fail(text),
+    )
+    opened = []
+
+    def open_path(path, **_kwargs):
+        opened.append(path)
+        return path.is_dir()
+
+    app._open_path_with_xdg_open = open_path
+    build_settings_general_system(app, tk_root, {"dark": "Dark"}, [])
+    group = tk_root.winfo_children()[0]
+    bookmark, button = [
+        widget
+        for widget in group.winfo_children()
+        if int(widget.grid_info()["row"]) in (10, 11)
+    ]
+    assert isinstance(bookmark, ttk.Checkbutton)
+    assert isinstance(button, ttk.Button)
+    assert not bookmark.instate(["selected"])
+    assert not bookmarks.exists()
+
+    button.invoke()
+    assert opened == [folder]
+    assert folder.is_dir()
+    bookmark.invoke()
+    assert bookmark.instate(["selected"])
+    assert web_browser_downloads.bookmark_enabled()
+    bookmark.invoke()
+    assert not bookmark.instate(["selected"])
+    assert not web_browser_downloads.bookmark_enabled()
+
+
+@pytest.mark.skipif(
+    os.environ.get("NETMON_TEST_ISOLATED") != "1",
+    reason="Requires private isolated desktop",
+)
+def test_download_button_above_system_rights(download_settings, monkeypatch):
+    folder, _bookmarks = download_settings
+    opened = []
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda args, **_kw: subprocess.CompletedProcess(args, 1, stdout="", stderr=""),
+    )
+    monkeypatch.setattr(App, "security_build_baseline", lambda *_args: None)
+    monkeypatch.setattr(
+        App,
+        "_open_path_with_xdg_open",
+        lambda _self, path, **_kw: opened.append(path) or True,
+    )
+
+    with _temporary_app_smoke_patches(App):
+        app = App(start_theme="pop")
+        try:
+            app.update_idletasks()
+            downloads = app.btn_browser_downloads
+            system_rights = app.btn_sudo_auth
+            assert downloads.winfo_ismapped()
+            assert downloads.winfo_x() == system_rights.winfo_x()
+            assert downloads.winfo_width() == system_rights.winfo_width()
+            assert (
+                downloads.winfo_y() + downloads.winfo_height()
+                <= system_rights.winfo_y()
+            )
+            downloads.invoke()
+            assert opened == [folder]
+            assert folder.is_dir()
+        finally:
+            _cancel_pending_after_callbacks(app)
+            app.destroy()
 
 
 def test_web_openers_never_use_the_default_browser_after_protected_error(
@@ -149,7 +293,9 @@ def test_native_wayland_lookup_requires_a_display_name(tmp_path, monkeypatch):
         session._wayland_socket()
 
 
-def test_missing_provisioned_runtime_is_reported_without_starting(tmp_path, monkeypatch):
+def test_missing_provisioned_runtime_is_reported_without_starting(
+    tmp_path, monkeypatch
+):
     missing = Path("/netmon-test-missing-browser/firefox")
     lstat = Path.lstat
 

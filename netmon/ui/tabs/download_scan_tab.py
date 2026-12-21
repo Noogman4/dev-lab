@@ -208,6 +208,13 @@ def build_download_scan_actions(app, frame) -> None:
         command=app.scan_download_scan_temp_folder,
     )
     app.btn_download_scan_scan_temp.pack(side="left", padx=(8, 0))
+    ttk.Button(
+        scan_actions,
+        text=app.tr(
+            "download_scan_btn_scan_browser_download", "Browser-Download prüfen …"
+        ),
+        command=lambda: app.choose_and_scan_download_scan_file(browser_download=True),
+    ).pack(anchor="w", pady=(8, 0))
 
 
 def build_download_scan_post_scan_options(app, frame) -> None:

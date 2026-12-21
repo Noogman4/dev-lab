@@ -8,6 +8,7 @@ from tkinter import messagebox, ttk
 
 from ...config.constants import NETMON_SUPPORT_EMAIL
 from ...core import standalone_menu
+from ...features import web_browser_downloads
 from ..widgets.scrollable_form import ScrollableForm
 from .standalone_module_tab import linux_reader_command, secure_browser_command
 
@@ -178,6 +179,7 @@ def build_settings_general_system(
         ttk.Checkbutton(
             system_group, text=label, variable=menu_var, command=toggle_browser_menu
         ).grid(row=9, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        _build_browser_download_controls(app, system_group)
     for row, key, fallback, variable, values, width in (
         (
             3,
@@ -214,6 +216,48 @@ def build_settings_general_system(
             state="readonly",
             width=width,
         ).grid(row=row, column=1, sticky="w", padx=(8, 0), pady=(8, 0))
+
+
+def _build_browser_download_controls(app, system_group):
+    bookmark_label = app.tr(
+        "settings_netmon_browser_download_bookmark",
+        "Browser-Downloads als Lesezeichen im Dateimanager anzeigen",
+    )
+    open_label = app.tr(
+        "settings_netmon_browser_open_downloads", "Browser-Downloadordner öffnen"
+    )
+    try:
+        bookmarked = web_browser_downloads.bookmark_enabled()
+    except (OSError, ValueError):
+        bookmarked = False
+    bookmark_var = tk.BooleanVar(master=system_group, value=bookmarked)
+
+    def toggle_bookmark():
+        enable = bookmark_var.get()
+        try:
+            web_browser_downloads.set_bookmark_enabled(enable)
+        except (OSError, ValueError) as exc:
+            bookmark_var.set(not enable)
+            messagebox.showerror(
+                bookmark_label,
+                app.tr(
+                    "settings_netmon_browser_download_bookmark_error",
+                    "Das Lesezeichen konnte nicht aktualisiert werden.",
+                )
+                + "\n\n"
+                + str(exc),
+                parent=system_group,
+            )
+
+    ttk.Checkbutton(
+        system_group,
+        text=bookmark_label,
+        variable=bookmark_var,
+        command=toggle_bookmark,
+    ).grid(row=10, column=0, columnspan=2, sticky="w", pady=(4, 0))
+    ttk.Button(system_group, text=open_label, command=app.open_browser_downloads).grid(
+        row=11, column=0, columnspan=2, sticky="w", pady=(4, 0)
+    )
 
 
 def build_settings_standalone_menu(app, general_tab) -> None:
