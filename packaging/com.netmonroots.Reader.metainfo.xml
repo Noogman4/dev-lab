@@ -2,8 +2,8 @@
 <component type="desktop-application">
   <id>com.netmonroots.Reader</id>
   <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <name>NetMonRoots Linux Command Reader</name>
-  <pkgname>netmon-linux-reader-standalone</pkgname>
   <summary>Look up Linux commands and practise with quizzes</summary>
   <summary xml:lang="de">Linux-Befehle nachschlagen und mit Quizfragen üben</summary>
   <description>

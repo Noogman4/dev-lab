@@ -9,6 +9,8 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
+from netmon_appstream import stage_catalog
+
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (
     (
@@ -47,21 +49,35 @@ def stage(source, tree, package, launcher, runtime, component):
     old_launcher = tree / "usr/bin" / launcher
     new_launcher = old_launcher.with_name(standalone)
     old_launcher.rename(new_launcher)
+    helper = tree / "usr/lib" / standalone / "standalone_instance.py"
+    helper.parent.mkdir(parents=True, exist_ok=True)
+    helper.parent.chmod(0o755)
+    shutil.copyfile(ROOT / "packaging/standalone_instance.py", helper)
+    helper.chmod(0o644)
     if new_launcher.is_symlink():
         old_target = new_launcher.readlink()
         if old_target != Path(f"../../{runtime}/{launcher}"):
             raise ValueError(f"Unexpected launcher target in {source.name}")
         new_launcher.unlink()
-        new_launcher.symlink_to(f"../../{standalone_runtime}/{launcher}")
+        program = f"/{standalone_runtime}/{launcher}"
     else:
         launcher_text = new_launcher.read_text(encoding="utf-8")
         runtime_path = f"../lib/{package}"
         if launcher_text.count(runtime_path) != 1:
             raise ValueError(f"Unexpected launcher in {source.name}")
-        new_launcher.write_text(
-            launcher_text.replace(runtime_path, f"{runtime_path}-standalone"),
+        runtime_launcher = tree / standalone_runtime / "launch-browser"
+        runtime_launcher.write_text(
+            launcher_text.replace(runtime_path, "."),
             encoding="utf-8",
         )
+        runtime_launcher.chmod(0o755)
+        program = f"/{standalone_runtime}/{runtime_launcher.name}"
+    new_launcher.write_text(
+        "#!/bin/sh\n"
+        f'exec /usr/bin/python3 -IB /{helper.relative_to(tree)} {program} "$@"\n',
+        encoding="utf-8",
+    )
+    new_launcher.chmod(0o755)
 
     desktop = tree / "usr/share/applications" / f"{launcher}.desktop"
     desktop = desktop.rename(desktop.with_name(f"{standalone}.desktop"))
@@ -81,9 +97,31 @@ def stage(source, tree, package, launcher, runtime, component):
     icon.rename(icon.with_name(f"{standalone}.png"))
     documentation = tree / "usr/share/doc" / package
     documentation.rename(documentation.with_name(standalone))
+    documentation = documentation.with_name(standalone)
+    copyright_file = documentation / "copyright"
+    if copyright_file.exists():
+        copyright_file.rename(documentation / "copyright.original")
+    copyright_file.write_text(
+        f"{standalone} is distributed by NetMonRoots under GPL-3.0-or-later.\n"
+        "See /usr/share/common-licenses/GPL-3 for the full text.\n"
+        "Bundled third-party components retain the terms provided with them.\n"
+        + (
+            "The original MIT notice is included in copyright.original.\n"
+            if (documentation / "copyright.original").exists()
+            else ""
+        ),
+        encoding="utf-8",
+    )
+    copyright_file.chmod(0o644)
+    license_file = documentation / "LICENSE"
+    shutil.copyfile(ROOT / "LICENSE", license_file)
+    license_file.chmod(0o644)
     metadata = tree / "usr/share/metainfo" / f"{component}.metainfo.xml"
     metadata.parent.mkdir(parents=True)
+    metadata.parent.chmod(0o755)
     shutil.copyfile(ROOT / "packaging" / metadata.name, metadata)
+    metadata.chmod(0o644)
+    stage_catalog(tree / "usr/share", metadata, standalone, standalone)
 
     control = control_dir / "control"
     lines = control.read_text(encoding="utf-8").splitlines()
@@ -103,7 +141,7 @@ def stage(source, tree, package, launcher, runtime, component):
                 f"Package: {standalone}"
                 if line.startswith("Package: ")
                 else (
-                    f"{line}+standalone1"
+                    f"{line}+standalone2"
                     if line.startswith("Version: ")
                     else (
                         f"Installed-Size: {installed_size}"

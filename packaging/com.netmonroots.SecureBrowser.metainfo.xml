@@ -2,9 +2,8 @@
 <component type="desktop-application">
   <id>com.netmonroots.SecureBrowser</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <name>Secure Browser</name>
-  <pkgname>netmon-secure-browser-standalone</pkgname>
   <summary>Manage separate Firefox profiles</summary>
   <summary xml:lang="de">Getrennte Firefox-Profile verwalten</summary>
   <description>

@@ -164,6 +164,7 @@ def build(output):
         docs = tree / "usr/share/doc" / PACKAGE
         docs.mkdir(parents=True)
         shutil.copyfile(BROWSER / "LICENSE", docs / "copyright")
+        shutil.copyfile(BROWSER / "LICENSE-MIT", docs / "copyright.original")
         control = tree / "DEBIAN"
         control.mkdir()
         (control / "control").write_text(

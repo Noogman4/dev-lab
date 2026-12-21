@@ -5,6 +5,8 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -189,6 +191,66 @@ def test_main_deb_policy_sources_exist():
         "packaging/netmon.lintian-overrides",
     ):
         assert (PROJECT_ROOT / relative_path).is_file()
+
+
+def test_stable_suite_keeps_uninstall_manual_owned_by_manager(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import promote_netmon_suite_deb as promotion
+
+    root = tmp_path / "source"
+    monkeypatch.setattr(promotion, "ROOT", root)
+    for relative in (
+        "docs/USER_GUIDE.md",
+        "dist/docs/netmon_dokumentation_1.1.22.html",
+        "dist/docs/netmon_dokumentation_1.1.22.pdf",
+        "packaging/changelog",
+        "packaging/netmon.1",
+        "packaging/netmon-uninstall.1",
+    ):
+        file_path = root / relative
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        file_path.write_text(relative, encoding="utf-8")
+
+    stage = tmp_path / "suite"
+    constants = stage / "usr/lib/netmon/netmon/config/constants.py"
+    constants.parent.mkdir(parents=True)
+    constants.write_text(f'NETMON_APP_VERSION = "{promotion.SUITE_APP_VERSION}"\n')
+    (stage / "usr/lib/netmon/docs").mkdir()
+    published = stage / "usr/share/doc/netmon"
+    published.mkdir(parents=True)
+    (published / f"netmon_dokumentation_{promotion.SUITE_APP_VERSION}.html").touch()
+    manual = stage / "usr/share/man/man1"
+    manual.mkdir(parents=True)
+
+    promotion.stage_release_files(stage, "1.1.22")
+
+    assert sorted(path.name for path in manual.iterdir()) == ["netmon.1.gz"]
+
+
+def test_suite_rejects_runtime_file_unreadable_by_normal_users(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import promote_netmon_suite_deb as promotion
+
+    control = tmp_path / "DEBIAN/control"
+    control.parent.mkdir()
+    control.write_text(f"Version: {promotion.SUITE_VERSION}\nInstalled-Size: 1\n")
+    module = tmp_path / "usr/lib/netmon/netmon/core/projectm_pack_files.py"
+    module.parent.mkdir(parents=True)
+    module.write_text("# Preset import\n")
+    module.chmod(0o660)
+
+    with pytest.raises(
+        ValueError, match=r"Paketdateirechte: .*projectm_pack_files\.py"
+    ):
+        promotion.update_control(tmp_path, "1.1.22")
+    assert not control.with_name("md5sums").exists()
+
+    module.chmod(0o644)
+    promotion.update_control(tmp_path, "1.1.22")
+    assert (
+        "usr/lib/netmon/netmon/core/projectm_pack_files.py"
+        in control.with_name("md5sums").read_text()
+    )
 
 
 def test_deb_builders_do_not_duplicate_code_the_classics_archive():

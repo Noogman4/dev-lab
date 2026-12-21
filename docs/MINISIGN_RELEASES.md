@@ -14,6 +14,9 @@ Das Ziel:
 
 - `minisign` ist lokal installiert
 - der geheime Signaturschluessel liegt ausserhalb des Repos
+- fuer den amd64-Suite-Build sind `g++`, die Entwicklungsbibliotheken fuer OpenGL,
+  EGL und X11 sowie die von `scripts/build_projectm_pcm.py` gepinnte
+  projectM-Bibliothek aus der systemweiten Flatpak-Installation erforderlich
 - der kanonische oeffentliche Schluessel liegt unter `docs/security/netmonroots.minisign.pub`
 - die Public-Key-Zeile ist unabhaengig von `netmonroots.com` in `SECURITY.md`
   und unter `docs/security/netmonroots.minisign.pub` gepinnt

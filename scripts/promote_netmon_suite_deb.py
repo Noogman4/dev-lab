@@ -9,8 +9,10 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
+from netmon_appstream import stage_catalog
 from read_netmon_version import (
     ROOT,
     is_prerelease,
@@ -21,6 +23,18 @@ from read_netmon_version import (
 SUITE_SOURCE = "site/packages/netmonroots-suite17-amd64.deb"
 SUITE_VERSION = "1.1.22~beta4+projectm1+suite17"
 SUITE_APP_VERSION = "1.1.22~beta4"
+RUNTIME_UPDATES = (
+    "core/projectm_frontend.py",
+    "core/projectm_import_plan.py",
+    "core/projectm_pack_files.py",
+    "core/user_backup.py",
+    "lang/de.json",
+    "lang/en.json",
+    "netmon_projectm_sidecar.py",
+    "netmon_radio_app.py",
+    "netmon_radio_core.py",
+    "ui/radio_preset_progress.py",
+)
 
 
 def checked_source():
@@ -71,16 +85,47 @@ def stage_release_files(stage, version):
         shutil.copyfile(ROOT / "dist/docs" / name, published / name)
         (published / name).chmod(0o644)
     write_gzip(published / "changelog.gz", ROOT / "packaging/changelog")
-    for name in ("netmon.1", "netmon-uninstall.1"):
-        write_gzip(
-            stage / "usr/share/man/man1" / f"{name}.gz", ROOT / "packaging" / name
-        )
+    write_gzip(stage / "usr/share/man/man1/netmon.1.gz", ROOT / "packaging/netmon.1")
 
 
-def update_control(stage, version):
+def stage_desktop_catalog(stage):
+    share = stage / "usr/share"
+    metainfo = share / "metainfo/com.netmonroots.NetMon.metainfo.xml"
+    legacy = metainfo.with_name("netmon.metainfo.xml")
+    if legacy.is_file():
+        legacy.rename(metainfo)
+    stage_catalog(share, metainfo, "netmon", "netmon")
+
+
+def stage_runtime_updates(stage):
+    source = ROOT / "netmon"
+    runtime = stage / "usr/lib/netmon/netmon"
+    for relative in RUNTIME_UPDATES:
+        target = runtime / relative
+        shutil.copyfile(source / relative, target)
+        target.chmod(0o644)
+
+    # Both renderers must use the same preset limits as the committed frontend.
+    builder = ROOT / "scripts/build_projectm_pcm.py"
+    for flags in ([], ["--gpu"]):
+        subprocess.run([sys.executable, "-I", str(builder), *flags], check=True)
+    native = "native/projectm_pcm"
+    for relative in (
+        "pcm_renderer.cpp",
+        "build/build.json",
+        "build/egl-build.json",
+        "build/pcm-renderer",
+        "build/egl-renderer",
+    ):
+        target = runtime / native / relative
+        shutil.copyfile(source / native / relative, target)
+        target.chmod(0o755 if relative.endswith("-renderer") else 0o644)
+
+
+def update_control(stage, version, previous_version=SUITE_VERSION):
     control = stage / "DEBIAN/control"
     new, count = re.subn(
-        rf"^Version: {re.escape(SUITE_VERSION)}$",
+        rf"^Version: {re.escape(previous_version)}$",
         f"Version: {version}",
         control.read_text(),
         flags=re.MULTILINE,
@@ -95,6 +140,8 @@ def update_control(stage, version):
         info = path.lstat()
         if not stat.S_ISREG(info.st_mode):
             continue
+        if stat.S_IMODE(info.st_mode) not in {0o644, 0o755}:
+            raise ValueError(f"Unerwartete Paketdateirechte: {path.relative_to(stage)}")
         total += info.st_size
         with path.open("rb") as stream:
             digest = hashlib.file_digest(stream, "md5").hexdigest()
@@ -127,7 +174,9 @@ def build(output):
         subprocess.run(
             ["dpkg-deb", "--raw-extract", str(source), str(stage)], check=True
         )
+        stage_runtime_updates(stage)
         stage_release_files(stage, version)
+        stage_desktop_catalog(stage)
         update_control(stage, version)
         result = Path(temp) / output.name
         subprocess.run(
