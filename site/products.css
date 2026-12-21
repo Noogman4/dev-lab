@@ -9,8 +9,11 @@
   text-align: start;
 }
 .product-info h2 { margin: .6rem 0; font-size: clamp(1.65rem, 3vw, 2.8rem); }
-.product-info .download-label { margin: 0; }
+.product-info .download-label { margin: 0; text-transform: none; overflow-wrap: anywhere; }
 .product-info small { display: block; color: var(--muted); margin-top: .55rem; }
+.product-verification { margin-top: .75rem; min-width: 0; }
+.product-verification summary { cursor: pointer; font-weight: 600; }
+.product-verification li a { text-decoration: underline; }
 .product-film { margin: 0; min-width: 0; }
 .product-film video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; }
 .product-film video { display: block; background: #102522; }

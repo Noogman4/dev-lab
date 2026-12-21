@@ -70,7 +70,7 @@ require_file "$ROOT_DIR/scripts/verify_netmon_signature.sh"
 ensure_no_embedded_stats_token
 python3 "$ROOT_DIR/scripts/check_release_consistency.py"
 
-mkdir -p "$DIST_DOCS_DIR" "$VERIFY_DIR" "$EN_DIR"
+mkdir -p "$DIST_DOCS_DIR" "$VERIFY_DIR" "$EN_DIR" "$PUBLIC_DIR/docs"
 
 mkdir -p "$PUBLIC_DIR/packages" "$PUBLIC_DIR/videos"
 copy_release_file "$ROOT_DIR/site/products.css" "$PUBLIC_DIR/products.css"
@@ -85,6 +85,11 @@ copy_release_file "$ROOT_DIR/site/videos/secure-browser.mp4" "$PUBLIC_DIR/videos
 copy_release_file "$ROOT_DIR/site/videos/secure-browser.jpg" "$PUBLIC_DIR/videos/secure-browser.jpg"
 copy_release_file "$ROOT_DIR/site/videos/linux-command-reader.mp4" "$PUBLIC_DIR/videos/linux-command-reader.mp4"
 copy_release_file "$ROOT_DIR/site/videos/linux-command-reader.jpg" "$PUBLIC_DIR/videos/linux-command-reader.jpg"
+copy_release_file "$ROOT_DIR/site/videos/netmon-radio.mp4" "$PUBLIC_DIR/videos/netmon-radio.mp4"
+copy_release_file "$ROOT_DIR/site/videos/netmon-radio.jpg" "$PUBLIC_DIR/videos/netmon-radio.jpg"
+copy_release_file "$ROOT_DIR/site/videos/netmon-radio-de.vtt" "$PUBLIC_DIR/videos/netmon-radio-de.vtt"
+copy_release_file "$ROOT_DIR/docs/NETMON-RADIO-STANDALONE.md" "$PUBLIC_DIR/docs/"
+copy_release_file "$ROOT_DIR/docs/SECURE-BROWSER-STANDALONE.md" "$PUBLIC_DIR/docs/"
 
 copy_release_file "$ROOT_DIR/site/latest-version.json" "$PUBLIC_DIR/latest-version.json"
 copy_release_file "$ROOT_DIR/site/download-config.php" "$PUBLIC_DIR/download-config.php"

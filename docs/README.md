@@ -29,6 +29,13 @@ NetMon kombiniert klassische Netzwerk-Werkzeuge, DNS-/DoT-Steuerung, Firewall- u
 - Paketierter Deinstaller mit optionaler Bereinigung von NetMon-, WireGuard-, NetworkManager- und Testsystem-Resten.
 - Aktueller Security-Audit-Stand fuer die Produktdoku: [Runde 13](SECURITY_AUDIT_2026_R13.md) auf Basis von `1.1.22` bis Commit `9f788603` (13. November 2026); 82 Findings behoben, 3 Restrisiken akzeptiert. Spaetere Beta-Aenderungen sind gesondert zu pruefen. R12 und R11 bleiben als Archiv erhalten.
 
+## Anleitungen für die Standalone-Programme
+
+- [NetMon Radio](NETMON-RADIO-STANDALONE.md) führt durch Senderverwaltung,
+  Aufnahmen, Playlists und den projectM-Preset-Manager.
+- [Secure Browser](SECURE-BROWSER-STANDALONE.md) führt durch die Firefox-Basis,
+  getrennte Profile, Website-Regeln, Sicherung und Wiederherstellung.
+
 ## Screenshots
 
 > Screenshot-Platzhalter: Hauptfenster mit Haupttabs.

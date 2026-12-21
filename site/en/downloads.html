@@ -88,13 +88,25 @@
               <figcaption>NetMonRoots · 7:00 min · German audio and captions</figcaption>
             </figure>
           </article>
-          <article class="download-card product-row">
+          <article class="download-card product-row" id="secure-browser">
             <div class="product-info">
-              <p class="download-label">Standalone · 0.1.0~local2</p>
+              <p class="download-label">Standalone · 0.1.0~local2+standalone2</p>
               <h2>Secure Browser</h2>
               <p>Create separate Firefox profiles and choose which sites each profile can open. Launch the standalone app with <code>netmon-secure-browser-standalone</code>.</p>
               <a class="button button-primary" href="/download.php?id=secure-browser&amp;src=downloads-en&amp;lang=en" aria-label="Secure Browser – Download .deb">Download .deb</a>
               <small>Linux · amd64 · 61 MB</small>
+              <details class="product-verification">
+                <summary>Verify download</summary>
+                <p>Save the release checksum list, its signature and the public key from a trusted copy of the project repository. Run these commands in the folder containing those files and the DEB.</p>
+                <ul>
+                  <li><a href="../verify/RELEASE-SHA256SUMS" download>Release checksums</a></li>
+                  <li><a href="../verify/RELEASE-SHA256SUMS.minisig" download>Minisign signature</a></li>
+                  <li><a href="https://github.com/Noogman4/dev-lab/blob/main/docs/security/netmonroots.minisign.pub">Public key in the project repository</a></li>
+                </ul>
+                <pre><code>minisign -Vm RELEASE-SHA256SUMS -p netmonroots.minisign.pub &amp;&amp;
+awk '$2 == "packages/secure-browser-amd64.deb" { print $1 "  secure-browser-amd64.deb" }' RELEASE-SHA256SUMS |
+  sha256sum --strict -c -</code></pre>
+              </details>
             </div>
             <figure class="product-film">
                 <video controls playsinline preload="none" poster="../videos/secure-browser.jpg" aria-label="Secure Browser – Product video">
@@ -104,13 +116,25 @@
                 <figcaption>Secure Browser · 1:29 min</figcaption>
               </figure>
           </article>
-          <article class="download-card product-row">
+          <article class="download-card product-row" id="linux-command-reader">
             <div class="product-info">
-              <p class="download-label">Standalone · 0.1.0~dev0</p>
+              <p class="download-label">Standalone · 0.1.0~dev0+git.20261213.cd61ac2+standalone2</p>
               <h2>Linux Command Reader</h2>
               <p>Look up Linux commands, explore examples and practise with the built-in quizzes.</p>
               <a class="button button-primary" href="/download.php?id=linux-command-reader&amp;src=downloads-en&amp;lang=en" aria-label="Linux Command Reader – Download .deb">Download .deb</a>
               <small>Linux · amd64 · 66 MB</small>
+              <details class="product-verification">
+                <summary>Verify download</summary>
+                <p>Save the release checksum list, its signature and the public key from a trusted copy of the project repository. Run these commands in the folder containing those files and the DEB.</p>
+                <ul>
+                  <li><a href="../verify/RELEASE-SHA256SUMS" download>Release checksums</a></li>
+                  <li><a href="../verify/RELEASE-SHA256SUMS.minisig" download>Minisign signature</a></li>
+                  <li><a href="https://github.com/Noogman4/dev-lab/blob/main/docs/security/netmonroots.minisign.pub">Public key in the project repository</a></li>
+                </ul>
+                <pre><code>minisign -Vm RELEASE-SHA256SUMS -p netmonroots.minisign.pub &amp;&amp;
+awk '$2 == "packages/linux-command-reader-amd64.deb" { print $1 "  linux-command-reader-amd64.deb" }' RELEASE-SHA256SUMS |
+  sha256sum --strict -c -</code></pre>
+              </details>
             </div>
             <figure class="product-film">
                 <video controls playsinline preload="none" poster="../videos/linux-command-reader.jpg" aria-label="Linux Command Reader – Product video">
@@ -122,13 +146,30 @@
           </article>
           <article class="download-card product-row" id="netmon-radio">
             <div class="product-info">
-              <p class="download-label">Standalone · 1.1.22+radio2</p>
+              <p class="download-label">Standalone · 1.1.22+radio10</p>
               <h2>NetMon Radio</h2>
               <p>Listen to internet radio, search your recordings and play local music with MilkDrop visualisations.</p>
               <a class="button button-primary" href="/download.php?id=netmon-radio&amp;src=downloads-en&amp;lang=en" aria-label="NetMon Radio – download .deb">Download .deb</a>
-              <small>Linux · amd64 · 15 MB</small>
+              <small>Linux · amd64 · 5 MB</small>
+              <details class="product-verification">
+                <summary>Verify download</summary>
+                <p>Save the release checksum list, its signature and the public key from a trusted copy of the project repository. Run these commands in the folder containing those files and the DEB.</p>
+                <ul>
+                  <li><a href="../verify/RELEASE-SHA256SUMS" download>Release checksums</a></li>
+                  <li><a href="../verify/RELEASE-SHA256SUMS.minisig" download>Minisign signature</a></li>
+                  <li><a href="https://github.com/Noogman4/dev-lab/blob/main/docs/security/netmonroots.minisign.pub">Public key in the project repository</a></li>
+                </ul>
+                <pre><code>minisign -Vm RELEASE-SHA256SUMS -p netmonroots.minisign.pub &amp;&amp;
+awk '$2 == "packages/netmon-radio-amd64.deb" { print $1 "  netmon-radio-amd64.deb" }' RELEASE-SHA256SUMS |
+  sha256sum --strict -c -</code></pre>
+              </details>
             </div>
-            <div class="product-film product-film-placeholder">Product video coming soon</div>
+            <figure class="product-film">
+              <video controls playsinline preload="none" poster="../videos/netmon-radio.jpg" aria-label="NetMon Radio – Product video in German">
+                <source src="../videos/netmon-radio.mp4" type="video/mp4">
+                <track kind="captions" src="../videos/netmon-radio-de.vtt" srclang="de" label="Deutsch">
+              </video>
+            </figure>
           </article>
         </div>
         <p class="product-checksums"><a href="../packages/SHA256SUMS">SHA256 checksums for the standalone downloads</a></p>

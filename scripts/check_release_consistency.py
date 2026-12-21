@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from pathlib import Path
 import re
 import subprocess
 
@@ -49,6 +50,52 @@ def check_suite_package(beta, config):
         page = (ROOT / "site" / lang / "downloads.html").read_text()
         if f"/download.php?id={product_id}&amp;" not in page:
             raise ValueError(f"{lang}downloads.html: Suite-Download fehlt")
+
+
+def check_standalone_downloads():
+    assets = {}
+    for line in (ROOT / "packaging/release-assets.sha256").read_text().splitlines():
+        _, _, path = line.partition("  ")
+        if path.startswith(("dist/standalone-system/", "dist/radio-website/")):
+            assets[Path(path).name] = ROOT / path
+    pages = {
+        language: (ROOT / "site" / language / "downloads.html").read_text()
+        for language in ("", "en/")
+    }
+
+    for product in ("secure-browser", "linux-command-reader", "netmon-radio"):
+        filename = f"{product}-amd64.deb"
+        package = assets.get(filename)
+        if package is None:
+            raise ValueError(f"Release-Pin fehlt: {filename}")
+        expected = [
+            f"/download.php?id={product}&amp;",
+            'class="product-verification"',
+            "verify/RELEASE-SHA256SUMS",
+            "verify/RELEASE-SHA256SUMS.minisig",
+            f'packages/{filename}"',
+        ]
+        # A source checkout need not contain the large ignored DEBs. The
+        # production snapshot loader always requires the pinned inputs.
+        if package.is_file():
+            version = subprocess.check_output(
+                ["dpkg-deb", "-f", str(package), "Version"], text=True
+            ).strip()
+            size = round(package.stat().st_size / 1_000_000)
+            expected.extend(
+                [
+                    f'<p class="download-label">Standalone · {version}</p>',
+                    f"<small>Linux · amd64 · {size} MB</small>",
+                ]
+            )
+        for language, page in pages.items():
+            marker = f'<article class="download-card product-row" id="{product}">'
+            card = page.partition(marker)[2].partition("</article>")[0]
+            for snippet in expected:
+                if snippet not in card:
+                    raise ValueError(
+                        f"{language}downloads.html: {product}: fehlt {snippet!r}"
+                    )
 
 
 def main() -> int:
@@ -102,6 +149,7 @@ def main() -> int:
                 raise ValueError(
                     "Beta-Suite braucht einen eigenen Eintrag beta.package_version"
                 )
+            check_standalone_downloads()
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             errors.append(f"site/{exc}")
 

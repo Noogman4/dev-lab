@@ -49,6 +49,8 @@ RELEASE_INPUTS = (
     "tools/netmon.png",
     "tools/netmon-radio.png",
     "docs/CHANGELOG.md",
+    "docs/NETMON-RADIO-STANDALONE.md",
+    "docs/SECURE-BROWSER-STANDALONE.md",
     "docs/security/netmonroots.minisign.pub",
     "netmon/config/constants.py",
     # Read by check_release_consistency.py for version consistency.

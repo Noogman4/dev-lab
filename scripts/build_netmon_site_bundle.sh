@@ -151,6 +151,9 @@ copy_release_file "$ROOT_DIR/site/videos/secure-browser.mp4" "$PUBLIC_DIR/videos
 copy_release_file "$ROOT_DIR/site/videos/secure-browser.jpg" "$PUBLIC_DIR/videos/secure-browser.jpg"
 copy_release_file "$ROOT_DIR/site/videos/linux-command-reader.mp4" "$PUBLIC_DIR/videos/linux-command-reader.mp4"
 copy_release_file "$ROOT_DIR/site/videos/linux-command-reader.jpg" "$PUBLIC_DIR/videos/linux-command-reader.jpg"
+copy_release_file "$ROOT_DIR/site/videos/netmon-radio.mp4" "$PUBLIC_DIR/videos/netmon-radio.mp4"
+copy_release_file "$ROOT_DIR/site/videos/netmon-radio.jpg" "$PUBLIC_DIR/videos/netmon-radio.jpg"
+copy_release_file "$ROOT_DIR/site/videos/netmon-radio-de.vtt" "$PUBLIC_DIR/videos/netmon-radio-de.vtt"
 
 copy_release_file "$ROOT_DIR/site/index.html" "$PUBLIC_DIR/index.html"
 copy_release_file "$ROOT_DIR/site/latest-version.json" "$PUBLIC_DIR/latest-version.json"
@@ -244,6 +247,8 @@ stage_website_payload
 copy_release_file "$ROOT_DIR/tools/netmon.png" "$TOOLS_DIR/"
 copy_release_file "$ROOT_DIR/tools/netmon-radio.png" "$TOOLS_DIR/"
 copy_release_file "$ROOT_DIR/docs/CHANGELOG.md" "$DOCS_DIR/"
+copy_release_file "$ROOT_DIR/docs/NETMON-RADIO-STANDALONE.md" "$DOCS_DIR/"
+copy_release_file "$ROOT_DIR/docs/SECURE-BROWSER-STANDALONE.md" "$DOCS_DIR/"
 copy_release_file "$ROOT_DIR/scripts/verify_netmon_download.sh" "$VERIFY_DIR/"
 copy_release_file "$ROOT_DIR/scripts/verify_netmon_signature.sh" "$MINISIGN_VERIFY_SCRIPT"
 chmod 755 "$VERIFY_DIR/verify_netmon_download.sh" "$MINISIGN_VERIFY_SCRIPT"
