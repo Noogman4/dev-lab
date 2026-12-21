@@ -299,7 +299,7 @@ Verfolge den Fortschritt im Chad-Tab. Vergleiche nach Abschluss die Zahl der Erg
 
 Ist der Starter während der Sitzung deaktiviert, prüfe das bereits geöffnete Fenster. Meldet NetMon eine fehlende Anwendung, benötigst du das eigenständige Modul. **Setup → Allgemein → Standalone-Apps im Startmenü → Secure Browser im Startmenü anzeigen** steuert den Menüeintrag.
 
-Für NetMons eigenen Browser gibt es unter **Setup → Allgemein → Start & System** separate Schalter. Siehe [Browser und Starter](#browser-und-starter).
+Für NetMons eigenen Browser gibt es unter **Setup → Browser** einen eigenen Reiter. Siehe [Browser und Starter](#browser-und-starter).
 
 ## System
 
@@ -740,9 +740,15 @@ Für einen Sprachwechsel ist ein Neustart sinnvoll. **NetMon neu starten** start
 
 ### Browser und Starter
 
-**Setup → Allgemein → Start & System → Eigenen Browser aktivieren** steuert die Verwendung des eigenen Browsers. **Eigenen Browser im Menü anzeigen** regelt dessen Menüeintrag. **Radio-Desktopstarter aktivieren** legt den Zugang zum separaten Radio fest.
+**Setup → Browser** bündelt die Einstellungen für den NetMonRoots Browser. Dort kannst du ihn für Links aus NetMon aktivieren, den Menüeintrag anzeigen und den Browser-Downloadordner öffnen oder im Dateimanager als Lesezeichen anzeigen.
 
-Unter **Setup → Allgemein → Standalone-Apps im Startmenü** kannst du **Linux Reader im Startmenü anzeigen** und **Secure Browser im Startmenü anzeigen** einzeln umschalten. Diese Optionen setzen die entsprechende Anwendung voraus. Bei einem fehlenden Eintrag prüfe zuerst, ob der Start über [Tools → Linux](#linux-reader-starten) oder [Secure Browser](#secure-browser-starten) funktioniert. Aktualisiere bei Bedarf unter **System & Updates** das Menü.
+**Auf Firefox-Update prüfen** vergleicht die beim Browserstart gewählte Firefox-ESR-Version mit der aktuellen Mozilla-Version. Liegt eine neuere Version vor, zeigt NetMon an, ob seine lokale APT-Paketliste ein passendes Laufzeitpaket kennt. Die Prüfung installiert nichts.
+
+**Passwörter im Browser speichern erlauben** ist standardmäßig aus. Änderungen wirken beim nächsten Browserstart. Gespeicherte Einträge bleiben beim Ausschalten erhalten.
+
+Der eigene Browser erzwingt HTTPS-Only und installiert uBlock Origin automatisch aus dem Mozilla-Add-on-Katalog. Über das Lesezeichen **NoScript (optional)** kannst du NoScript zusätzlich für diesen Browser installieren und Skripte pro Website freigeben. Neue Anfragen für Kamera, Mikrofon und Standort sind gesperrt.
+
+Unter **Setup → Allgemein → Start & System** kannst du weiterhin den **Radio-Desktopstarter aktivieren**. Unter **Standalone-Apps im Startmenü** kannst du **Linux Reader im Startmenü anzeigen** und **Secure Browser im Startmenü anzeigen** einzeln umschalten. Diese Optionen setzen die entsprechende Anwendung voraus. Bei einem fehlenden Eintrag prüfe zuerst, ob der Start über [Tools → Linux](#linux-reader-starten) oder [Secure Browser](#secure-browser-starten) funktioniert. Aktualisiere bei Bedarf unter **System & Updates** das Menü.
 
 ### Tooltips und Spendenhinweis
 

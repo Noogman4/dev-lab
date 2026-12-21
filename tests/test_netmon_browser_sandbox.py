@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from netmon.modules.secure_browser import (
+    browser_audio,
     container_launcher,
     container_migration,
     sandbox,
@@ -65,6 +66,7 @@ def test_plan_uses_private_paths_and_starts_firefox_without_capabilities():
         "DISPLAY",
         "XAUTHORITY",
         "/tmp/.X11-unix",
+        "PULSE_SERVER",
     }.intersection(command)
     assert command[command.index("/run/browser/wayland-0") - 2 :][:3] == [
         "--ro-bind",
@@ -79,6 +81,100 @@ def test_plan_uses_private_paths_and_starts_firefox_without_capabilities():
         "--new-tab",
         url,
     ]
+
+
+@pytest.mark.parametrize("with_audio", [False, True])
+def test_browser_launch_passes_only_the_private_audio_socket(
+    tmp_path, monkeypatch, with_audio
+):
+    browser = tmp_path / "firefox"
+    browser.mkdir()
+    for binary in ("firefox", "firefox-bin"):
+        (browser / binary).touch(mode=0o700)
+    bus_dir = tmp_path / "bus"
+    bus_dir.mkdir(mode=0o700)
+    state = tmp_path / "state"
+    state.mkdir(mode=0o700)
+    bus = bus_dir / "private-bus"
+    wayland = tmp_path / "wayland"
+    monkeypatch.setattr(sandbox, "_require_network_tools", lambda: None)
+    monkeypatch.setattr(sandbox, "_owned_socket", str)
+
+    @contextmanager
+    def fake_launch(_stack, command, descriptors):
+        assert ("PULSE_SERVER" in command) == with_audio
+        assert (browser_audio.CLIENT_SOCKET in command) == with_audio
+        assert "/run/user" not in " ".join(command)
+        assert "/dev/snd" not in command
+        if with_audio:
+            socket_index = command.index(browser_audio.CLIENT_SOCKET)
+            assert command[socket_index - 2 : socket_index] == [
+                "--ro-bind-fd",
+                str(audio_fd),
+            ]
+            assert command[command.index("PULSE_SERVER") + 1] == (
+                f"unix:{browser_audio.CLIENT_SOCKET}"
+            )
+            config_index = command.index("/etc/pulse/client.conf")
+            config_fd = int(command[config_index - 1])
+            assert config_fd in descriptors
+            assert audio_fd in descriptors
+            assert os.pread(config_fd, 4096, 0).decode() == browser_audio.CLIENT_CONFIG
+        else:
+            assert "/etc/pulse/client.conf" not in command
+        yield object()
+
+    monkeypatch.setattr(sandbox, "_networked_browser", fake_launch)
+    with socket.socket(socket.AF_UNIX) as private_audio:
+        audio_fd = private_audio.fileno() if with_audio else None
+        with sandbox._launch_link(
+            browser, state, wayland, bus, "https://example.test/", audio_fd=audio_fd
+        ):
+            pass
+
+
+@pytest.mark.parametrize("available", [True, False])
+def test_session_uses_desktop_runtime_for_playback(
+    tmp_path, monkeypatch, caplog, available
+):
+    desktop_runtime = tmp_path / "desktop"
+    desktop_runtime.mkdir(mode=0o700)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(desktop_runtime))
+
+    @contextmanager
+    def fake_playback(bwrap, runtime):
+        assert bwrap == Path(sandbox._BWRAP)
+        assert runtime == desktop_runtime
+        if not available:
+            raise FileNotFoundError("Audio socket missing")
+        yield 123
+
+    monkeypatch.setattr(browser_audio, "playback_socket", fake_playback)
+    with session._playback_socket() as audio_fd:
+        assert audio_fd == (123 if available else None)
+    assert ("startet ohne Ton" in caplog.text) == (not available)
+
+
+@pytest.mark.parametrize(
+    ("update_version", "use_update"),
+    [(None, False), ("153.8.0", False), ("153.10.0", True)],
+)
+def test_internal_browser_uses_only_a_current_managed_esr_update(
+    tmp_path, monkeypatch, update_version, use_update
+):
+    bundled = tmp_path / "bundled"
+    update = tmp_path / "update"
+    bundled.mkdir()
+    (bundled / "platform.ini").write_text("[Build]\nMilestone=153.9.0\n")
+    if update_version:
+        update.mkdir()
+        (update / "platform.ini").write_text(f"[Build]\nMilestone={update_version}\n")
+    monkeypatch.setattr(session, "FIREFOX_DIR", bundled)
+    monkeypatch.setattr(session, "FIREFOX_UPDATE_DIR", update)
+    monkeypatch.setattr(session, "_managed_runtime", lambda path: path)
+    assert session._internal_browser_runtime(bundled) == (
+        update if use_update else bundled
+    )
 
 
 def test_browser_branding_is_mounted_read_only_inside_the_sandbox():

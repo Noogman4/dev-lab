@@ -20739,6 +20739,7 @@ class App(TkBase):
             "tooltips_enabled": True,
             "button_sound_enabled": True,
             "netmon_browser_enabled": False,
+            "netmon_browser_passwords_enabled": False,
             "auto_log_clear": False,
             "debug_network_logging": False,
             "strict_protection": True,
@@ -20874,6 +20875,9 @@ class App(TkBase):
             "tooltips_enabled": bool(self.settings.get("tooltips_enabled", True)),
             "var_button_sound": bool(self.settings.get("button_sound_enabled", True)),
             "var_netmon_browser": self.settings.get("netmon_browser_enabled") is True,
+            "var_netmon_browser_passwords": (
+                self.settings.get("netmon_browser_passwords_enabled") is True
+            ),
             "var_auto_log_clear": bool(self.settings.get("auto_log_clear", False)),
             "var_debug_network_logging": bool(
                 self.settings.get("debug_network_logging", False)
@@ -21141,9 +21145,9 @@ class App(TkBase):
             except Exception:
                 pass
 
-    def save_settings(self, log_success: bool = True):
+    def save_settings(self, log_success: bool = True) -> bool:
         if self.__dict__.get("_initializing_preferences", False):
-            return
+            return False
         try:
             os.makedirs(self.netmon_config_dir, exist_ok=True)
 
@@ -21161,9 +21165,11 @@ class App(TkBase):
                 self.log(
                     f"[WARN] Einstellungen konnten nicht gespeichert werden: {err}"
                 )
+            return ok
 
         except Exception as e:
             self.log(f"[WARN] Einstellungen konnten nicht gespeichert werden: {e}")
+            return False
 
     def apply_settings_from_ui(self):
         previous_language = str(self.settings.get("language", "de") or "de")

@@ -1,0 +1,75 @@
+--- a/usr/lib/netmon/netmon/app.py
++++ b/usr/lib/netmon/netmon/app.py
+@@ -6478,6 +6478,30 @@
+             return False
+         return self._open_path_with_xdg_open(path, label="Diagnosebericht")
+ 
++    def open_browser_downloads(self):
++        from netmon.features import web_browser_downloads
++
++        label = self.tr(
++            "settings_netmon_browser_open_downloads", "Browser-Downloadordner öffnen"
++        )
++        try:
++            folder = web_browser_downloads.download_directory(create=True)
++            if self._open_path_with_xdg_open(folder, label=label):
++                return
++        except (OSError, ValueError) as exc:
++            detail = "\n\n" + str(exc)
++        else:
++            detail = ""
++        messagebox.showerror(
++            label,
++            self.tr(
++                "settings_netmon_browser_open_downloads_error",
++                "Der Downloadordner konnte nicht geöffnet werden.",
++            )
++            + detail,
++            parent=self,
++        )
++
+     def open_netmon_roots_homepage(self, _event=None):
+         target = str(getattr(self, "netmon_roots_homepage", "") or "").strip()
+         return self._open_url_with_xdg_open(target, label="NetMonRoots")
+@@ -20691,6 +20715,7 @@
+             "tooltips_enabled": True,
+             "button_sound_enabled": True,
+             "netmon_browser_enabled": False,
++            "netmon_browser_passwords_enabled": False,
+             "auto_log_clear": False,
+             "debug_network_logging": False,
+             "strict_protection": True,
+@@ -20826,6 +20851,9 @@
+             "tooltips_enabled": bool(self.settings.get("tooltips_enabled", True)),
+             "var_button_sound": bool(self.settings.get("button_sound_enabled", True)),
+             "var_netmon_browser": self.settings.get("netmon_browser_enabled") is True,
++            "var_netmon_browser_passwords": (
++                self.settings.get("netmon_browser_passwords_enabled") is True
++            ),
+             "var_auto_log_clear": bool(self.settings.get("auto_log_clear", False)),
+             "var_debug_network_logging": bool(
+                 self.settings.get("debug_network_logging", False)
+@@ -21093,9 +21121,9 @@
+             except Exception:
+                 pass
+ 
+-    def save_settings(self, log_success: bool = True):
++    def save_settings(self, log_success: bool = True) -> bool:
+         if self.__dict__.get("_initializing_preferences", False):
+-            return
++            return False
+         try:
+             os.makedirs(self.netmon_config_dir, exist_ok=True)
+ 
+@@ -21113,9 +21141,11 @@
+                 self.log(
+                     f"[WARN] Einstellungen konnten nicht gespeichert werden: {err}"
+                 )
++            return ok
+ 
+         except Exception as e:
+             self.log(f"[WARN] Einstellungen konnten nicht gespeichert werden: {e}")
++            return False
+ 
+     def apply_settings_from_ui(self):
+         previous_language = str(self.settings.get("language", "de") or "de")

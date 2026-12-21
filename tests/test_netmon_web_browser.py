@@ -1,5 +1,7 @@
 """The opt-in routes reviewed links and leaves the standard route available."""
 
+from io import BytesIO
+import json
 import os
 from pathlib import Path
 import stat
@@ -14,6 +16,7 @@ from netmon.app import App
 from netmon.core import standalone_menu
 from netmon.features import links_controller, web_browser_controller as routing
 from netmon.features import web_browser_downloads, web_browser_launcher
+from netmon.features import web_browser_updates
 from netmon.main import (
     _cancel_pending_after_callbacks,
     _temporary_app_smoke_patches,
@@ -21,6 +24,7 @@ from netmon.main import (
 )
 from netmon.modules.secure_browser import session
 from netmon.ui.linux_help_reader import LinuxHelpReader
+from netmon.ui.tabs.settings_browser import build_settings_browser
 from netmon.ui.tabs.settings_tab import build_settings_general_system
 
 
@@ -91,6 +95,8 @@ def test_existing_download_bookmark_is_not_duplicated(download_settings):
 def browser_setup_app(tk_root):
     app = App.__new__(App)
     app.tr = lambda key, default=None: default or key
+    app.add_tooltip = lambda *_args: None
+    app.settings = app._default_settings_payload()
     for name in (
         "autostart_var",
         "radio_desktop_launcher_var",
@@ -109,11 +115,18 @@ def test_setup_checkbox_is_default_off_and_saves_from_confirmed_row(
     tk_root, browser_setup_app, download_settings
 ):
     app = browser_setup_app
-    app.settings = app._default_settings_payload()
     saved = []
     app.save_settings = lambda **_kwargs: saved.append(dict(app.settings))
-    build_settings_general_system(app, tk_root, {"dark": "Dark"}, [])
-    group = tk_root.winfo_children()[0]
+    general = ttk.Frame(tk_root)
+    build_settings_general_system(app, general, {"dark": "Dark"}, [])
+    assert not any(
+        widget.cget("text") == "Eigenen Browser aktivieren"
+        for widget in general.winfo_children()[0].winfo_children()
+        if isinstance(widget, ttk.Checkbutton)
+    )
+    browser_tab = ttk.Frame(tk_root)
+    build_settings_browser(app, browser_tab)
+    group = browser_tab.winfo_children()[0]
     checks = {
         str(widget.cget("variable")): widget
         for widget in group.winfo_children()
@@ -145,12 +158,12 @@ def test_setup_controls_bookmark_and_open_download_folder(
         return path.is_dir()
 
     app._open_path_with_xdg_open = open_path
-    build_settings_general_system(app, tk_root, {"dark": "Dark"}, [])
+    build_settings_browser(app, tk_root)
     group = tk_root.winfo_children()[0]
     bookmark, button = [
         widget
         for widget in group.winfo_children()
-        if int(widget.grid_info()["row"]) in (10, 11)
+        if int(widget.grid_info()["row"]) in (5, 6)
     ]
     assert isinstance(bookmark, ttk.Checkbutton)
     assert isinstance(button, ttk.Button)
@@ -166,6 +179,133 @@ def test_setup_controls_bookmark_and_open_download_folder(
     bookmark.invoke()
     assert not bookmark.instate(["selected"])
     assert not web_browser_downloads.bookmark_enabled()
+
+
+def test_setup_password_checkbox_saves_and_reverts_failed_writes(
+    tk_root, browser_setup_app, download_settings, monkeypatch
+):
+    app = browser_setup_app
+    monkeypatch.setattr(routing.messagebox, "showerror", lambda *_args, **_kw: None)
+    saved = []
+
+    def save(**_kwargs):
+        saved.append(app.settings[session.PASSWORD_SETTING])
+        return len(saved) != 2
+
+    app.save_settings = save
+    build_settings_browser(app, tk_root)
+    password = next(
+        widget
+        for widget in tk_root.winfo_children()[0].winfo_children()
+        if isinstance(widget, ttk.Checkbutton)
+        and str(widget.cget("variable")) == str(app.var_netmon_browser_passwords)
+    )
+    assert not password.instate(["selected"])
+    password.invoke()
+    assert app.settings[session.PASSWORD_SETTING] is True
+    password.invoke()
+    assert password.instate(["selected"])
+    assert app.settings[session.PASSWORD_SETTING] is True
+    password.invoke()
+    assert not password.instate(["selected"])
+    assert saved == [True, False, False]
+
+
+@pytest.mark.parametrize("value", [True, False, "true", None])
+def test_password_policy_reads_saved_boolean_without_touching_logins(
+    tmp_path, monkeypatch, value
+):
+    config = tmp_path / "Config" / "config.json"
+    config.parent.mkdir()
+    if value is not None:
+        config.write_text(json.dumps({session.PASSWORD_SETTING: value}))
+    monkeypatch.setattr(session, "netmon_documents_path", lambda: str(tmp_path))
+    state = tmp_path / "state"
+    login_file = state / "profile" / "logins.json"
+    login_file.parent.mkdir(parents=True)
+    login_file.write_text("test-sentinel")
+    enabled = session._password_manager_enabled()
+    policy = session._browser_policies(
+        state, Path("/firefox"), allow_passwords=enabled
+    )["policies"]
+    assert policy["PasswordManagerEnabled"] is (value is True)
+    assert policy["OfferToSaveLogins"] is (value is True)
+    assert login_file.read_text() == "test-sentinel"
+
+
+def test_browser_update_button_reports_package_status(
+    tk_root, browser_setup_app, download_settings, monkeypatch
+):
+    monkeypatch.setattr(web_browser_updates, "installed_version", lambda: (153, 7, 0))
+    monkeypatch.setattr(
+        web_browser_updates,
+        "check_for_update",
+        lambda: web_browser_updates.UpdateStatus((153, 7, 0), (153, 9, 0), False),
+    )
+    build_settings_browser(browser_setup_app, tk_root)
+    group = tk_root.winfo_children()[0]
+    button = next(
+        widget
+        for widget in group.winfo_children()
+        if isinstance(widget, ttk.Button) and int(widget.grid_info()["row"]) == 3
+    )
+    status = next(
+        widget
+        for widget in group.winfo_children()
+        if isinstance(widget, ttk.Label) and int(widget.grid_info()["row"]) == 4
+    )
+    button.invoke()
+    assert button.instate(["disabled"])
+    tk_root.after(300, tk_root.quit)
+    tk_root.mainloop()
+    text = status.getvar(status.cget("textvariable"))
+    assert "153.9.0" in text
+    assert "kein passendes NetMon-Paket" in text
+    assert not button.instate(["disabled"])
+
+
+@pytest.mark.parametrize(
+    ("candidate", "available"),
+    [
+        ("153.9.0esr+netmon1", True),
+        ("153.8.0esr+netmon1", False),
+        ("(none)", False),
+    ],
+)
+def test_update_check_reads_mozilla_esr_and_consults_apt_cache(
+    monkeypatch, candidate, available
+):
+    class Response(BytesIO):
+        status = 200
+
+    class Connection:
+        def __init__(self, host, *, timeout):
+            assert host == "product-details.mozilla.org" and timeout == 5
+
+        def request(self, method, path, *, headers):
+            assert (method, path) == ("GET", "/1.0/firefox_versions.json")
+            assert headers == {"Accept": "application/json"}
+
+        def getresponse(self):
+            return Response(
+                b'{"FIREFOX_ESR":"153.9.0esr","LATEST_FIREFOX_VERSION":"162.0"}'
+            )
+
+        def close(self):
+            pass
+
+    def apt_policy(command, **_kwargs):
+        assert command == ["/usr/bin/apt-cache", "policy", "netmon-web-browser-esr"]
+        return SimpleNamespace(
+            stdout=f"netmon-web-browser-esr:\n  Candidate: {candidate}\n"
+        )
+
+    monkeypatch.setattr(web_browser_updates.http.client, "HTTPSConnection", Connection)
+    monkeypatch.setattr(web_browser_updates, "installed_version", lambda: (153, 7, 0))
+    monkeypatch.setattr(web_browser_updates.subprocess, "run", apt_policy)
+    assert web_browser_updates.check_for_update() == web_browser_updates.UpdateStatus(
+        (153, 7, 0), (153, 9, 0), available
+    )
 
 
 @pytest.mark.skipif(
@@ -260,7 +400,31 @@ def test_dedicated_browser_reuses_strict_policy_with_general_web_access():
     assert policy["DisableTelemetry"] is True
     assert policy["PasswordManagerEnabled"] is False
     assert policy["DNSOverHTTPS"] == {"Enabled": False, "Locked": True}
-    assert policy["HttpsOnlyMode"] == "enabled"
+    assert policy["HttpsOnlyMode"] == "force_enabled"
+    assert policy["DisableSecurityBypass"] == {
+        "InvalidCertificate": True,
+        "SafeBrowsing": True,
+    }
+    for pref in ("extensions.update.enabled", "extensions.update.autoUpdateDefault"):
+        assert policy["Preferences"][pref] == {"Value": True, "Status": "locked"}
+    settings = policy["ExtensionSettings"]
+    assert settings == {
+        "*": {"installation_mode": "blocked"},
+        "uBlock0@raymondhill.net": {
+            "installation_mode": "force_installed",
+            "install_url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi",
+            "updates_disabled": False,
+        },
+        "{73a6fe31-595d-460b-a920-fcc0f8843232}": {
+            "installation_mode": "allowed",
+            "updates_disabled": False,
+        },
+    }
+    assert policy["Permissions"] == {
+        name: {"BlockNewRequests": True, "Locked": True}
+        for name in ("Camera", "Microphone", "Location")
+    }
+    assert "Autoplay" not in policy["Permissions"]
     assert policy["EnableTrackingProtection"] == {
         "Category": "strict",
         "Locked": True,
@@ -274,7 +438,12 @@ def test_dedicated_browser_reuses_strict_policy_with_general_web_access():
             "Title": "NetMonRoots",
             "URL": "https://netmonroots.com/",
             "Placement": "menu",
-        }
+        },
+        {
+            "Title": "NoScript (optional)",
+            "URL": "https://addons.mozilla.org/firefox/addon/noscript/",
+            "Placement": "menu",
+        },
     ]
     assert policy["Preferences"][
         "toolkit.legacyUserProfileCustomizations.stylesheets"

@@ -14,6 +14,27 @@ nach den `1.1.22~beta`-Paketen und dem lokalen Testpaket `1.1.22+projectm2+local
 Das Installationspaket der Website enthält auch den Secure Browser,
 den Linux Command Reader und die zur Suite gehörende Browser-Laufzeit.
 
+Der stabile Build ersetzt die mitgebrachte Firefox-Laufzeit durch die
+geprüfte Mozilla-ESR-Version. Die Release-Eingaben für den gebündelten
+Firefox stehen in `packaging/release-assets.sha256`. Ein unabhängiges
+Sicherheitsupdate für den internen Browser kann als Paket
+`netmon-web-browser-esr` gebaut werden.
+
+```bash
+python3 scripts/build_netmon_browser_runtime_deb.py 153.9.0esr \
+  --source dist/netmon-firefox-esr/153.9.0esr \
+  --output /tmp/netmon-web-browser-esr_153.9.0esr+netmon1_amd64.deb
+```
+
+Der Quellordner enthält das offizielle englische Linux-amd64-Archiv und
+die Dateien `SHA256SUMS` und `SHA256SUMS.asc` der gleichen Mozilla-Version.
+Der interne Browser prüft beide installierten Laufzeiten und wählt die
+neuere beim nächsten Start.
+
+Der tägliche Build-Job und das signierte APT-Repository sind in
+[Firefox-ESR-Updates für den NetMonRoots Browser](NETMON-BROWSER-ESR-UPDATES.md)
+beschrieben.
+
 ## Ziel
 
 Die `.deb` soll die startfaehige NetMon-Anwendung enthalten, inklusive aller zur Laufzeit benoetigten Python-Module aus dem Repo, der Desktop-Integration und der statischen App-Daten. Entwicklungsdateien, Tests, Backups und Build-Artefakte gehoeren nicht ins Paket.

@@ -1,6 +1,7 @@
 """Manage the private D-Bus and the lifetime of NetMon's Firefox profile."""
 
 from contextlib import ExitStack, contextmanager
+from configparser import ConfigParser, Error as ConfigError
 import fcntl
 import logging
 from functools import partial
@@ -16,16 +17,20 @@ from threading import Event, Thread
 import time
 from urllib.parse import quote_from_bytes
 
+from netmon.core.import_limits import load_bounded_json
 from netmon.core.private_logs import _private_directory
+from netmon.core.state import netmon_documents_path
 from tools.secure_browser_manager.browser_container_builder import (
     ContainerSpec,
     build_policies_payload,
 )
 
-from . import link_socket, sandbox
+from . import browser_audio, link_socket, sandbox
 from .sandbox import BrowserSandboxError
 
 FIREFOX_DIR = Path("/opt/netmon-web-browser/firefox")
+FIREFOX_UPDATE_DIR = Path("/opt/netmon-web-browser-esr/firefox")
+PASSWORD_SETTING = "netmon_browser_passwords_enabled"
 _DAEMON = "/usr/bin/dbus-daemon"
 _SEND = "/usr/bin/dbus-send"
 _SETPRIV = "/usr/bin/setpriv"
@@ -89,10 +94,48 @@ def _managed_runtime(path):
 def managed_runtime_error():
     """Return the protected browser's startup error for the preflight, if any."""
     try:
-        _managed_runtime(FIREFOX_DIR)
+        _internal_browser_runtime(FIREFOX_DIR)
     except (BrowserSandboxError, OSError) as exc:
         return str(exc)
     return ""
+
+
+def _runtime_version(runtime):
+    parser = ConfigParser(interpolation=None)
+    try:
+        with (runtime / "platform.ini").open(encoding="utf-8") as source:
+            parser.read_file(source)
+        version = parser["Build"]["Milestone"]
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+            raise ValueError
+    except (OSError, UnicodeError, ConfigError, KeyError, ValueError) as exc:
+        raise BrowserSandboxError(
+            "Die Firefox-ESR-Version kann nicht geprüft werden."
+        ) from exc
+    return tuple(map(int, version.split(".")))
+
+
+def _internal_browser_runtime(path):
+    if path != FIREFOX_DIR or not os.path.lexists(FIREFOX_UPDATE_DIR):
+        return _managed_runtime(path)
+    update = _managed_runtime(FIREFOX_UPDATE_DIR)
+    if not os.path.lexists(path):
+        return update
+    bundled = _managed_runtime(path)
+    return update if _runtime_version(update) >= _runtime_version(bundled) else bundled
+
+
+def internal_browser_version():
+    return _runtime_version(_internal_browser_runtime(FIREFOX_DIR))
+
+
+def _password_manager_enabled():
+    config = Path(netmon_documents_path()) / "Config" / "config.json"
+    try:
+        settings = load_bounded_json(config, 8 * 1024 * 1024, label="NetMon")
+    except (OSError, ValueError):
+        return False
+    return isinstance(settings, dict) and settings.get(PASSWORD_SETTING) is True
 
 
 def _private_runtime_dir():
@@ -116,6 +159,23 @@ def _wayland_socket():
     path = _private_runtime_dir() / display
     sandbox._owned_socket(path)
     return path
+
+
+@contextmanager
+def _playback_socket():
+    with ExitStack() as stack:
+        try:
+            audio_fd = stack.enter_context(
+                browser_audio.playback_socket(
+                    Path(sandbox._BWRAP), _private_runtime_dir()
+                )
+            )
+        except (BrowserSandboxError, OSError, ValueError) as exc:
+            logging.getLogger(__name__).warning(
+                "NetMonRoots Browser startet ohne Ton: %s", exc
+            )
+            audio_fd = None
+        yield audio_fd
 
 
 def _uses_nested_display():
@@ -348,7 +408,7 @@ def _firefox_has_bus_name(path):
     return reply.returncode == 0 and b"org.mozilla." in reply.stdout
 
 
-def _browser_policies(state_dir, runtime, *, nested_x11=False):
+def _browser_policies(state_dir, runtime, *, nested_x11=False, allow_passwords=False):
     spec = ContainerSpec(
         name="NetMon Browser",
         path=state_dir,
@@ -356,12 +416,33 @@ def _browser_policies(state_dir, runtime, *, nested_x11=False):
         source_firefox_dir=runtime,
         homepage_url="about:blank",
         security_profile="strict",
+        allow_password_manager=allow_passwords is True,
         enable_website_filter=False,
     )
     policies = build_policies_payload(spec)["policies"]
     policies.pop("DisablePocket", None)
     policies["DNSOverHTTPS"] = {"Enabled": False, "Locked": True}
-    policies["HttpsOnlyMode"] = "enabled"
+    policies["HttpsOnlyMode"] = "force_enabled"
+    policies["DisableSecurityBypass"] = {
+        "InvalidCertificate": True,
+        "SafeBrowsing": True,
+    }
+    policies["ExtensionSettings"] = {
+        "*": {"installation_mode": "blocked"},
+        "uBlock0@raymondhill.net": {
+            "installation_mode": "force_installed",
+            "install_url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi",
+            "updates_disabled": False,
+        },
+        "{73a6fe31-595d-460b-a920-fcc0f8843232}": {
+            "installation_mode": "allowed",
+            "updates_disabled": False,
+        },
+    }
+    policies["Permissions"] = {
+        capability: {"BlockNewRequests": True, "Locked": True}
+        for capability in ("Camera", "Microphone", "Location")
+    }
     # Firefox skips locked exception preferences when applying the strict category.
     policies["EnableTrackingProtection"] = {
         "Category": "strict",
@@ -376,13 +457,29 @@ def _browser_policies(state_dir, runtime, *, nested_x11=False):
             "Title": "NetMonRoots",
             "URL": "https://netmonroots.com/",
             "Placement": "menu",
-        }
+        },
+        {
+            "Title": "NoScript (optional)",
+            "URL": "https://addons.mozilla.org/firefox/addon/noscript/",
+            "Placement": "menu",
+        },
     ]
     policies["Preferences"] = {
         "toolkit.legacyUserProfileCustomizations.stylesheets": {
             "Value": True,
             "Status": "user",
-        }
+        },
+        **{
+            name: {"Value": True, "Status": "locked"}
+            for name in (
+                "browser.safebrowsing.phishing.enabled",
+                "browser.safebrowsing.malware.enabled",
+                "browser.safebrowsing.downloads.enabled",
+                "extensions.update.enabled",
+                "extensions.update.autoUpdateDefault",
+                "xpinstall.signatures.required",
+            )
+        },
     }
     if nested_x11:
         policies["Preferences"]["browser.netmon.nestedX11"] = {
@@ -464,19 +561,23 @@ class BrowserSession:
             self._stop.wait(0.25)
 
     def _serve_profile(self, directory, first):
-        runtime = _managed_runtime(self.browser_dir)
+        runtime = _internal_browser_runtime(self.browser_dir)
         with (
             link_socket.listen(directory) as listener,
             _display_socket() as (wayland, display_process),
             _private_bus(wayland.parent) as (bus, daemon),
+            _playback_socket() as audio_fd,
         ):
             policies = _browser_policies(
-                self.state_dir, runtime, nested_x11=display_process is not None
+                self.state_dir,
+                runtime,
+                nested_x11=display_process is not None,
+                allow_passwords=_password_manager_enabled(),
             )
             args = (runtime, self.state_dir, wayland, bus)
-            handoff = partial(self._handoff, args, policies=policies)
+            handoff = partial(self._handoff, args, policies=policies, audio_fd=audio_fd)
             with sandbox._launch_link(
-                *args, first, policies=policies, brand=True
+                *args, first, policies=policies, brand=True, audio_fd=audio_fd
             ) as primary:
                 ready_deadline = time.monotonic() + 30
                 while (
@@ -505,11 +606,11 @@ class BrowserSession:
                         except BrowserSandboxError as exc:
                             self._errors.put((str(exc), None))
 
-    def _handoff(self, args, url, *, policies):
+    def _handoff(self, args, url, *, policies, audio_fd):
         if self._stop.is_set():
             raise BrowserSandboxError("Die Browser-Sitzung wird beendet.")
         with sandbox._launch_link(
-            *args, url, policies=policies, brand=True
+            *args, url, policies=policies, brand=True, audio_fd=audio_fd
         ) as secondary:
             deadline = time.monotonic() + 15
             while sandbox._browser_running(*secondary):

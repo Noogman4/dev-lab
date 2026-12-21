@@ -86,15 +86,24 @@ def visible(form, widget):
 
 @pytest.mark.parametrize("workspace", [False, "natural"], indirect=True)
 def test_setup_all_subpages_and_scan_are_bounded_scrollable_forms(
-    workspace, monkeypatch
+    workspace, monkeypatch, tmp_path
 ):
     root, host, app, errors = prepare(workspace)
     global_wheel = root.bind_all("<Button-5>")
     app.nb.select(app.tab_settings)
+    assert list(app.settings_scroll_forms)[:2] == ["general", "browser"]
     for name, form in app.settings_scroll_forms.items():
         page = form.wrap.master
         app.settings_nb.select(page)
         root.update()
+        if (
+            name == "browser"
+            and form.canvas.winfo_height() >= form.content.winfo_reqheight()
+        ):
+            assert form.canvas.yview() == (0.0, 1.0)
+            last = form.content.winfo_children()[0].winfo_children()[-1]
+            visible(form, last)
+            continue
         assert form.scrollbar.winfo_ismapped(), name
         assert form.canvas.winfo_height() < form.content.winfo_reqheight(), name
         assert form.scrollbar.winfo_rootx() >= (
@@ -197,7 +206,7 @@ def test_setup_all_subpages_and_scan_are_bounded_scrollable_forms(
                 "import",
                 "-window",
                 str(root.winfo_id()),
-                "/work/download-scan-form-analysis.png",
+                str(tmp_path / "download-scan-form-analysis.png"),
             ],
             check=True,
             timeout=10,
@@ -210,7 +219,7 @@ def test_setup_all_subpages_and_scan_are_bounded_scrollable_forms(
                 "import",
                 "-window",
                 str(root.winfo_id()),
-                "/work/settings-form-analysis.png",
+                str(tmp_path / "settings-form-analysis.png"),
             ],
             check=True,
             timeout=10,

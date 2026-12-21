@@ -78,6 +78,11 @@ sind Brainstorming, keine bereits festgelegte Umsetzung.
 
 ## APT-Paketquelle auf netmonroots.com
 
+- [ ] **Internen NetMon-Browser später mit Mozillas Firefox-ESR-Paket betreiben.**
+  Im isolierten Test prüfen, ob das offizielle Paket direkt in der
+  NetMon-Sandbox mit eigenem Profil, Schutzregeln, Downloads und Ton läuft.
+  Den bestehenden NetMonRoots-ESR-Update-Weg bis zu einem erfolgreichen
+  Installations- und Update-Test weiter verwenden.
 - [ ] **Eigene signierte APT-Paketquelle für NetMon prüfen.** Unter
   `https://netmonroots.com/apt/` könnten `netmon` und `netmon-manager` nach
   einmaliger Einrichtung der Paketquelle direkt über APT aktualisiert werden.

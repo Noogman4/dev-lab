@@ -37,6 +37,22 @@ Prüfung. Bei einer von NetMon verwalteten Basis siehst du den Status in
 
 ## Profil erstellen und öffnen
 
+Wenn mehrere Profile denselben Downloadordner nutzen sollen, aktiviere beim
+Anlegen oder unter **Profil → Bearbeiten** die Option **System-Downloadordner
+für dieses Profil freigeben**. Prüfe die Vorschau, wende die Änderung an und
+starte das Profil neu. Firefox verwendet dann den in Linux eingestellten
+Downloadordner unter deinem Home-Verzeichnis. Andere Profile verwenden
+weiterhin ihren eigenen Downloadordner. Die Freigabe erlaubt dem gewählten
+Profil auch, vorhandene Dateien im System-Downloadordner zu lesen und zu ändern.
+
+Für Uploads, etwa im cPanel-Dateimanager, aktiviere **Systemordner für Uploads
+freigeben**. Mit **Ordner auswählen** kannst du mehrere eigene Ordner unter
+deinem Home-Verzeichnis hinzufügen. Prüfe die Vorschau, speichere die Änderung
+und starte das Profil neu. Im Firefox-Dateidialog findest du die Freigaben unter
+**Persönlicher Ordner → Uploads**. Firefox hat dort Leserechte. Mit **Ordner
+entfernen** nimmst du einzelne Freigaben zurück. Durch Abschalten der Checkbox
+entfernst du alle Uploadfreigaben für den nächsten Start.
+
 1. Öffne **Neuer Browser**. Wähle einen Namen, eine Ziel-Webseite und die
    Domains, die dieses Profil benötigt.
 2. Du kannst eine Kategorie und eine Service-Vorlage auswählen oder mit

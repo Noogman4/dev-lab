@@ -14,9 +14,11 @@ PYTHON_DEPENDS="python3 (>= 3.11), python3-tk, python3-psutil, python3-pil, pyth
 FEATURE_TOOLS="network-manager, systemd-resolved, dnsutils, wireguard-tools, ufw, traceroute, mtr, nmap, iproute2, iftop, htop, lynis, rkhunter, python3-apt, clamav, clamav-freshclam, speedtest-cli, mpv, pipewire-bin, librsvg2-2 (>= 2.46), libcairo2, whois, python3-keyring, python3-gi, gir1.2-vte-2.91"
 EXTRA_TOOLS="wireshark, tshark, projectm, projectm-pulseaudio, python3-pypdf2, python3-docx, python3-openpyxl, python3-pygame, python3-pgzero, sudo, gnome-keyring"
 BROWSER_DEPENDS="bubblewrap (>= 0.9.0), slirp4netns (>= 1.2.1), dbus-daemon, dbus-bin"
+BROWSER_AUDIO_TOOLS="pipewire-pulse, wireplumber, pulseaudio-utils"
+BROWSER_RUNTIME_PACKAGES="netmon-web-browser-esr | netmon-web-browser-runtime"
 CHAD_ACCOUNT_DEPENDS="python3-gi, gir1.2-secret-1, python3-jwt, python3-cryptography, xdg-utils"
 DEPENDENCIES="$PYTHON_DEPENDS, udisks2, cryptsetup, $BROWSER_DEPENDS, $CHAD_ACCOUNT_DEPENDS"
-RELATIONSHIPS="Recommends: netmon-manager (>= 1.0.0~beta1), netmon-web-browser-runtime, weston, $FEATURE_TOOLS
+RELATIONSHIPS="Recommends: netmon-manager (>= 1.0.0~beta1), $BROWSER_RUNTIME_PACKAGES, weston, $BROWSER_AUDIO_TOOLS, $FEATURE_TOOLS
 Suggests: $EXTRA_TOOLS"
 RELEASE_BUILD=0
 RELEASE_COMMIT=""
@@ -74,7 +76,7 @@ if (( $# )); then
   TEST_BUILD=1
   PACKAGE_SUMMARY="TESTBUILD NetMon V4 DNS (DHCP/ISP-Freigabe gesperrt)"
   DEPENDENCIES="$PYTHON_DEPENDS, $BROWSER_DEPENDS, $CHAD_ACCOUNT_DEPENDS"
-  RELATIONSHIPS="Suggests: $FEATURE_TOOLS, $EXTRA_TOOLS, udisks2, cryptsetup, netmon-web-browser-runtime, weston"
+  RELATIONSHIPS="Suggests: $FEATURE_TOOLS, $EXTRA_TOOLS, udisks2, cryptsetup, $BROWSER_RUNTIME_PACKAGES, weston, $BROWSER_AUDIO_TOOLS"
 fi
 
 # The split manager owns launchers that old combined packages still ship.

@@ -1,0 +1,75 @@
+--- a/usr/lib/netmon/netmon/modules/secure_browser/sandbox.py
++++ b/usr/lib/netmon/netmon/modules/secure_browser/sandbox.py
+@@ -19,7 +19,7 @@
+ 
+ from netmon.core.private_logs import _private_directory
+ 
+-from . import network_policy, security_key
++from . import browser_audio, network_policy, security_key
+ 
+ _BWRAP = "/usr/bin/bwrap"
+ _SLIRP = "/usr/bin/slirp4netns"
+@@ -139,7 +139,17 @@
+ 
+ 
+ def _sandbox_command(
+-    browser, profile, downloads, wayland, bus, url, config, *, chrome=None, fido_args=()
++    browser,
++    profile,
++    downloads,
++    wayland,
++    bus,
++    url,
++    config,
++    *,
++    chrome=None,
++    fido_args=(),
++    audio_fd=None,
+ ):
+     command = [
+         _BWRAP,
+@@ -220,6 +230,9 @@
+         "NO_AT_BRIDGE": "1",
+         "MOZ_CRASHREPORTER_DISABLE": "1",
+     }
++    if audio_fd is not None:
++        command += ["--ro-bind-fd", str(audio_fd), browser_audio.CLIENT_SOCKET]
++        environment["PULSE_SERVER"] = f"unix:{browser_audio.CLIENT_SOCKET}"
+     for key, value in environment.items():
+         command += ["--setenv", key, value]
+     command += [
+@@ -410,6 +423,7 @@
+     brand: bool = False,
+     allow_security_key: bool = False,
+     warn_security_key=None,
++    audio_fd: int | None = None,
+ ):
+     if url is not None:
+         _check_url(url)
+@@ -460,6 +474,8 @@
+             }
+             if policies is not None:
+                 files["firefox/policies/policies.json"] = json.dumps(policies)
++            if audio_fd is not None:
++                files["pulse/client.conf"] = browser_audio.CLIENT_CONFIG
+             chrome = ()
+             if brand:
+                 stack.enter_context(
+@@ -498,12 +514,12 @@
+                 config,
+                 chrome=chrome or None,
+                 fido_args=fido_args,
++                audio_fd=audio_fd,
+             )
+-            with _networked_browser(
+-                stack,
+-                command,
+-                (runtime, profile, downloads, *config.values(), *chrome, *fido_fds),
+-            ) as processes:
++            fds = (runtime, profile, downloads, *config.values(), *chrome, *fido_fds)
++            if audio_fd is not None:
++                fds += (audio_fd,)
++            with _networked_browser(stack, command, fds) as processes:
+                 yield processes
+     except OSError as exc:
+         raise BrowserSandboxError(

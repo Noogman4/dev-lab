@@ -12,6 +12,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from build_netmon_browser_runtime_deb import BUNDLED_ESR, extract_runtime
 from netmon_appstream import stage_catalog
 from read_netmon_version import (
     ROOT,
@@ -28,12 +29,18 @@ RUNTIME_UPDATES = (
     "core/projectm_import_plan.py",
     "core/projectm_pack_files.py",
     "core/user_backup.py",
+    "features/web_browser_downloads.py",
+    "features/web_browser_updates.py",
     "lang/de.json",
     "lang/en.json",
+    "modules/secure_browser/browser_audio.py",
+    "modules/secure_browser/session.py",
     "netmon_projectm_sidecar.py",
     "netmon_radio_app.py",
     "netmon_radio_core.py",
     "ui/radio_preset_progress.py",
+    "ui/tabs/settings_browser.py",
+    "ui/tabs/settings_tab.py",
 )
 
 
@@ -105,6 +112,32 @@ def stage_runtime_updates(stage):
         shutil.copyfile(source / relative, target)
         target.chmod(0o644)
 
+    # Keep the pinned suite's additional browser network and USB protections.
+    for patch in ("suite17-browser-playback.patch", "suite17-browser-settings.patch"):
+        subprocess.run(
+            [
+                "patch",
+                "--batch",
+                "--forward",
+                "--fuzz=0",
+                "-p1",
+                "-i",
+                str(ROOT / "packaging/stable" / patch),
+            ],
+            cwd=stage,
+            check=True,
+        )
+
+    firefox = stage / "opt/netmon-web-browser/firefox"
+    with TemporaryDirectory(prefix="verified-esr-", dir=stage.parent) as directory:
+        updated = extract_runtime(
+            ROOT / "dist/netmon-firefox-esr" / BUNDLED_ESR,
+            BUNDLED_ESR,
+            Path(directory),
+        )
+        shutil.rmtree(firefox)
+        updated.rename(firefox)
+
     # Both renderers must use the same preset limits as the committed frontend.
     builder = ROOT / "scripts/build_projectm_pcm.py"
     for flags in ([], ["--gpu"]):
@@ -132,6 +165,16 @@ def update_control(stage, version, previous_version=SUITE_VERSION):
     )
     if count != 1:
         raise ValueError("DEB-Version ist nicht eindeutig")
+    new = re.sub(
+        r"(?m)^(Provides|Replaces): .+$",
+        lambda line: re.sub(
+            r"netmon-web-browser-runtime \(= [^)]+\)",
+            f"netmon-web-browser-runtime "
+            f"({'=' if line[1] == 'Provides' else '<='} {BUNDLED_ESR}+netmon1)",
+            line[0],
+        ),
+        new,
+    )
     total = 0
     checksums = []
     for path in sorted(stage.rglob("*")):

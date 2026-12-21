@@ -7,3 +7,6 @@ d1cfb061e6c3039bd7082b87eea482ec9a27ecdbef874e477eee29d9d0ea7daa  site/packages/
 cbeb1774ad5acc5516522fc79b2cadf5cbc0afe6e9c99d241741cb732634b799  dist/standalone-system/linux-command-reader-amd64.deb
 029a4725b4055d7621a900f4bca0464cd6f41268ff0e381655b86c05dc597fd1  dist/standalone-system/secure-browser-amd64.deb
 340545c07f25821cced51522372e3691a0370434090110687e25ae152f77147b  dist/radio-website/netmon-radio-amd64.deb
+59d3245692ab4522bac50a8fe06d55e5783f95fe0bae9416bc93b113d3d8bc99  dist/netmon-firefox-esr/153.9.0esr/firefox-153.9.0esr.tar.xz
+ae600791bb04def3f25485952741e3a63300a3456dda029fff7b8fe10a62240a  dist/netmon-firefox-esr/153.9.0esr/SHA256SUMS
+96140afae45c418b90f6974f8f89581ef39181a36d058306ee620abb20b5d653  dist/netmon-firefox-esr/153.9.0esr/SHA256SUMS.asc

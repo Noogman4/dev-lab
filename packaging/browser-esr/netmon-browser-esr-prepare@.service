@@ -1,0 +1,8 @@
+[Unit]
+Description=Prepare a Firefox ESR update for NetMonRoots Browser
+
+[Service]
+Type=oneshot
+WorkingDirectory=%f
+StateDirectory=netmon-browser-esr
+ExecStart=/usr/bin/python3 -B scripts/prepare_netmon_browser_esr.py --output %S/netmon-browser-esr/candidates

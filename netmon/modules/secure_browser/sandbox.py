@@ -18,6 +18,8 @@ from urllib.parse import urlsplit
 
 from netmon.core.private_logs import _private_directory
 
+from . import browser_audio
+
 _BWRAP = "/usr/bin/bwrap"
 _SLIRP = "/usr/bin/slirp4netns"
 _NSENTER = "/usr/bin/nsenter"
@@ -136,7 +138,16 @@ def _read_signal(pipe, description, *, limit=4096, until_eof=False):
 
 
 def _sandbox_command(
-    browser, profile, downloads, wayland, bus, url, config, *, chrome=None
+    browser,
+    profile,
+    downloads,
+    wayland,
+    bus,
+    url,
+    config,
+    *,
+    chrome=None,
+    audio_fd=None,
 ):
     command = [
         _BWRAP,
@@ -216,6 +227,9 @@ def _sandbox_command(
         "NO_AT_BRIDGE": "1",
         "MOZ_CRASHREPORTER_DISABLE": "1",
     }
+    if audio_fd is not None:
+        command += ["--ro-bind-fd", str(audio_fd), browser_audio.CLIENT_SOCKET]
+        environment["PULSE_SERVER"] = f"unix:{browser_audio.CLIENT_SOCKET}"
     for key, value in environment.items():
         command += ["--setenv", key, value]
     command += [
@@ -344,6 +358,7 @@ def _launch_link(
     *,
     policies: dict | None = None,
     brand: bool = False,
+    audio_fd: int | None = None,
 ):
     if url is not None:
         _check_url(url)
@@ -392,6 +407,8 @@ def _launch_link(
             }
             if policies is not None:
                 files["firefox/policies/policies.json"] = json.dumps(policies)
+            if audio_fd is not None:
+                files["pulse/client.conf"] = browser_audio.CLIENT_CONFIG
             chrome = ()
             if brand:
                 stack.enter_context(
@@ -419,10 +436,12 @@ def _launch_link(
                 url,
                 config,
                 chrome=chrome or None,
+                audio_fd=audio_fd,
             )
-            with _networked_browser(
-                stack, command, (runtime, profile, downloads, *config.values(), *chrome)
-            ) as processes:
+            fds = (runtime, profile, downloads, *config.values(), *chrome)
+            if audio_fd is not None:
+                fds += (audio_fd,)
+            with _networked_browser(stack, command, fds) as processes:
                 yield processes
     except OSError as exc:
         raise BrowserSandboxError(
