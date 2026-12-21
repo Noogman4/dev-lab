@@ -13,21 +13,19 @@ import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
-import zipfile
+import xml.etree.ElementTree as ET
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from netmon.core.projectm_archive import (  # noqa: E402
-    check_zip_envelope,
-    validate_members,
-)
-from netmon.core.projectm_import_plan import ImportPlan  # noqa: E402
-from netmon.core.projectm_zip import ASSET_EXTENSIONS, PRESET_EXTENSIONS  # noqa: E402
-from netmon.core.projectm_native import LIBRARY_SHA256  # noqa: E402
+from netmon.core import projectm_native  # noqa: E402
 
-VERSION = "1.1.22+radio2"
+VERSION = "1.1.22+radio10"
 NAME = "netmon-radio"
+DESKTOP_NAME = "netmon-radio-standalone"
+APPSTREAM_ID = "com.netmonroots.Radio"
 SUITE = (
     "dist/netmon_1.1.22_amd64.deb",
     "da0ef2caf3efc7710f5df0d1f02a7d11c06482b7455ec4b75e817be74fae6fe5",
@@ -36,13 +34,9 @@ READER = (
     "site/packages/linux-command-reader-amd64.deb",
     "f3f53ddb53728fc03428e6a525f559e40f1aaa3d01dae5a4c42a2fe58e4c5975",
 )
-MILKDROP = (
-    "dist/MilkDrop-Zufallsauswahl-100MB.zip",
-    "f0f0554b623913564aefb6bdbce16772d42af2700373ffd9f119d48158a88c32",
-)
 FLATPAK = Path("/var/lib/flatpak/app/net.sourceforge.projectM/current/active/files")
 PROJECTM_FILES = (
-    ("lib/libprojectM.so.3", LIBRARY_SHA256),
+    ("lib/libprojectM.so.3", projectm_native.LIBRARY_SHA256),
     (
         "manifest.json",
         "4bbe3b0e7bca805c1dc4e7ddbc35258ef0e40d01aa6ef69c0e54224f1bab052a",
@@ -63,12 +57,16 @@ PROJECTM_FILES = (
 UPDATES = (
     "netmon/core/projectm_frontend.py",
     "netmon/core/projectm_gpu.py",
+    "netmon/core/projectm_import_plan.py",
+    "netmon/core/projectm_pack_files.py",
     "netmon/core/radio_recording_catalog.py",
     "netmon/features/radio_controller.py",
     "netmon/lang/de.json",
     "netmon/lang/en.json",
     "netmon/netmon_projectm_sidecar.py",
     "netmon/netmon_radio_app.py",
+    "netmon/netmon_radio_core.py",
+    "netmon/ui/radio_preset_progress.py",
     "netmon/ui/radio_recording_search.py",
 )
 WORKERS = (
@@ -86,14 +84,14 @@ set -eu
 runtime=$(CDPATH='' cd -- "${0%/*}/../lib/netmon-radio" && pwd -P)
 exec /usr/bin/python3 -B -E -s "$runtime/netmon_radio_app.py" "$@"
 """
-DESKTOP = """[Desktop Entry]
+DESKTOP = f"""[Desktop Entry]
 Type=Application
 Name=NetMon Radio
 Comment=Internetradio, Aufnahmen und MilkDrop-Visualisierungen
 Comment[en]=Internet radio, recordings and MilkDrop visualisations
-Exec=/usr/bin/netmon-radio
-TryExec=/usr/bin/netmon-radio
-Icon=netmon-radio-standalone
+Exec=/usr/bin/{NAME}
+TryExec=/usr/bin/{NAME}
+Icon={DESKTOP_NAME}
 Terminal=false
 StartupWMClass=NetMonRadio
 Categories=AudioVideo;Audio;Player;
@@ -197,24 +195,32 @@ def write(destination, content, mode=0o644):
     destination.chmod(mode)
 
 
-def stage_presets(destination):
-    with verified(ROOT / MILKDROP[0], MILKDROP[1]).open("rb") as stream:
-        size, count = check_zip_envelope(stream)
-        with zipfile.ZipFile(stream) as archive:
-            entries = validate_members(archive, size, count)
-            if sum(member.file_size for member, _ in entries) > 100_000_000:
-                raise ValueError("MilkDrop-Sammlung überschreitet 100 MB")
-            plan = ImportPlan(
-                entries, PRESET_EXTENSIONS, PRESET_EXTENSIONS | ASSET_EXTENSIONS
-            )
-            if len(plan.files) != count:
-                raise ValueError("Unerwartete Dateien in der MilkDrop-Sammlung")
-            for item in plan.files:
-                path = destination.joinpath(*item.parts)
-                path.parent.mkdir(parents=True, exist_ok=True)
-                with archive.open(item.member) as source, path.open("xb") as target:
-                    shutil.copyfileobj(source, target)
-                path.chmod(0o644)
+def stage_desktop_integration(stage, icon_source):
+    share = stage / "usr/share"
+    write(share / "applications" / f"{DESKTOP_NAME}.desktop", DESKTOP)
+    metainfo = ROOT / "packaging/radio" / f"{APPSTREAM_ID}.metainfo.xml"
+    copy(metainfo, share / "metainfo" / metainfo.name)
+
+    # Software centers resolve the catalog entry to the installed Debian package.
+    component = ET.parse(metainfo).getroot()
+    ET.SubElement(component, "pkgname").text = NAME
+    ET.SubElement(component, "icon", type="stock").text = DESKTOP_NAME
+    catalog = ET.Element("components", version="0.16", origin="netmonroots-radio")
+    catalog.append(component)
+    ET.indent(catalog)
+    write(
+        share / "swcatalog/xml" / f"{NAME}.xml",
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        + ET.tostring(catalog, encoding="unicode")
+        + "\n",
+    )
+
+    icon = share / "icons/hicolor/256x256/apps" / f"{DESKTOP_NAME}.png"
+    icon.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(icon_source) as image:
+        image.thumbnail((256, 256), Image.Resampling.LANCZOS)
+        image.save(icon)
+    icon.chmod(0o644)
 
 
 def stage_inputs(work, stage, projectm):
@@ -239,7 +245,21 @@ def stage_inputs(work, stage, projectm):
     ):
         copy(source / relative, runtime / relative)
     native = "netmon/native/projectm_pcm"
-    shutil.copytree(source / native, runtime / native)
+    projectm_native.artifact(projectm)
+    projectm_native.gpu_artifact(projectm)
+    shutil.copytree(
+        ROOT / native,
+        runtime / native,
+        ignore=shutil.ignore_patterns("build", ".gitignore"),
+    )
+    for binary_name, receipt_name in (
+        ("pcm-renderer", "build.json"),
+        ("egl-renderer", "egl-build.json"),
+    ):
+        build_source = ROOT / native / "build"
+        build_target = runtime / native / "build"
+        copy(build_source / binary_name, build_target / binary_name, mode=0o755)
+        copy(build_source / receipt_name, build_target / receipt_name)
     copy(ROOT / "packaging/radio/launcher.py", runtime / "netmon_radio_app.py")
     asset_root = runtime / "radio-assets"
     intro = "opt/netmon-linux-reader/_internal/netmon_linux_reader/data/netmonroots-startup.gif"
@@ -247,15 +267,8 @@ def stage_inputs(work, stage, projectm):
     copy(work / intro, asset_root / "netmonroots-startup.gif")
     for filename, digest in PROJECTM_FILES:
         copy(verified(projectm / filename, digest), asset_root / "projectm" / filename)
-    stage_presets(asset_root / "milkdrop")
-    write(stage / "usr/bin/netmon-radio", LAUNCHER, mode=0o755)
-    write(stage / "usr/share/applications/netmon-radio-standalone.desktop", DESKTOP)
-    metainfo = "com.netmonroots.Radio.metainfo.xml"
-    copy(ROOT / "packaging/radio" / metainfo, stage / "usr/share/metainfo" / metainfo)
-    copy(
-        source / "tools/netmon-radio.png",
-        stage / "usr/share/pixmaps/netmon-radio-standalone.png",
-    )
+    write(stage / "usr/bin" / NAME, LAUNCHER, mode=0o755)
+    stage_desktop_integration(stage, source / "tools/netmon-radio.png")
     docs = stage / "usr/share/doc/netmon-radio"
     copy(work / "usr/share/doc/netmon/copyright", docs / "copyright")
     copy(ROOT / "packaging/radio/README.Debian", docs / "README.Debian")
@@ -280,7 +293,7 @@ def write_control(stage):
         f"Depends: {', '.join(DEPENDENCIES)}\n"
         "Description: NetMon Radio with MilkDrop visualisations\n"
         " Standalone Tk radio with favourites, local media, recording and\n"
-        " protected projectM visualisation, including a MilkDrop starter selection.\n"
+        " protected projectM visualisation with a local MilkDrop preset importer.\n"
     )
     write(stage / "DEBIAN/control", control)
     write(stage / "DEBIAN/md5sums", "".join(checksums))

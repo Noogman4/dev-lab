@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from datetime import datetime
 import hashlib
 import json
@@ -11,6 +12,7 @@ import os
 import shutil
 import subprocess
 import stat
+import sys
 import tempfile
 import threading
 import tkinter as tk
@@ -32,6 +34,10 @@ from netmon.core.privilege_launcher import (
 from netmon.ui import projectm_pixel_window, radio_random as radio_random_ui
 from netmon.ui.radio_manage import StationManagePopup
 from netmon.ui.radio_filters import StationFilterWindow, filter_summary
+from netmon.ui.radio_preset_progress import (
+    PresetProgress,
+    configure_radio_progress_style,
+)
 from netmon.ui.radio_recording_search import RecordingSearch
 from netmon.ui.radio_favorites import (
     RadioFavoriteTiles,
@@ -233,6 +239,9 @@ RADIO_DATABASE_WEBSITES = {
 }
 
 PROJECTM_PRESET_SOURCE_URL = "https://milkdrop.org/"
+MILKDROP_PRESET_PACK_URL = (
+    "https://sourceforge.net/projects/mdpresetpack/files/mdpresets.zip/download"
+)
 
 BEIGE_THEME = {
     "name": "beige",
@@ -3650,10 +3659,9 @@ class NetMonRadioApp(tk.Tk):
             pass
         return False
 
-    def _open_projectm_preset_source_page(self):
+    def _open_projectm_preset_source_page(self, url=PROJECTM_PRESET_SOURCE_URL):
         from netmon.features.web_browser_controller import route_radio_if_enabled
 
-        url = PROJECTM_PRESET_SOURCE_URL
         protected = route_radio_if_enabled(self, url)
         if protected is not None:
             return protected
@@ -3687,45 +3695,101 @@ class NetMonRadioApp(tk.Tk):
         return False
 
     def _import_projectm_preset_archive_path(self, archive_path, pack_name=""):
-        archive_path = str(archive_path or "").strip()
-        if not archive_path:
-            return False
-        try:
-            result = netmon_projectm_sidecar.install_projectm_preset_archive(
-                self,
-                archive_path,
-                pack_name=pack_name,
-            )
-        except Exception as exc:
-            self.radio_projectm_preset_hint_var.set(
-                self.tr(
-                    "radio_projectm_preset_download_failed",
-                    "Preset download/import failed: {error}",
-                ).format(error=exc)
-            )
-            return False
-        self.radio_projectm_preset_hint_var.set(
-            self.tr(
-                "radio_projectm_preset_archive_imported",
-                "Preset access: ZIP pack imported: {presets} presets{assets}. Please restart projectM.",
-            ).format(
-                presets=result.get("imported_presets", 0),
-                assets=(
-                    f" + {result.get('imported_assets', 0)} assets"
-                    if result.get("imported_assets", 0)
-                    else ""
-                ),
-            )
+        return self._import_projectm_preset_payload(
+            archive_path,
+            netmon_projectm_sidecar.install_projectm_preset_archive,
+            pack_name=pack_name,
         )
+
+    def _confirm_projectm_preset_version(self, name, added, changed, removed):
+        return messagebox.askyesno(
+            self.tr("radio_projectm_manager_title", "Preset manager"),
+            self.tr(
+                "radio_projectm_confirm_version",
+                "A pack named {name} already exists. The new pack has {added} added, "
+                "{changed} changed and {removed} removed files. Import it as a separate version?",
+            ).format(name=name, added=added, changed=changed, removed=removed),
+            parent=self,
+        )
+
+    def _import_projectm_preset_payload(
+        self, source, import_pack, *, downloading=False, **options
+    ):
+        source = str(source or "").strip()
+        if not source:
+            return False
+        popup = getattr(self, "radio_projectm_preset_manager_window", None)
+        if popup is not None and popup.winfo_exists():
+            return popup.preset_progress.start(
+                lambda **hooks: import_pack(self, source, **options, **hooks),
+                self._confirm_projectm_preset_version,
+                lambda result, error: self._finish_projectm_preset_import(
+                    source, result, error
+                )[1],
+                downloading=downloading,
+            )
+        try:
+            result = import_pack(
+                self,
+                source,
+                confirm_version=self._confirm_projectm_preset_version,
+                **options,
+            )
+        except Exception as error:
+            return self._finish_projectm_preset_import(source, None, error)[0]
+        return self._finish_projectm_preset_import(source, result, None)[0]
+
+    def _finish_projectm_preset_import(self, source, result, error):
+        if isinstance(error, BlockingIOError):
+            message = self.tr(
+                "radio_projectm_import_busy",
+                "Another preset import is in progress. Try again when it has finished.",
+            )
+        elif error is not None:
+            message = self.tr(
+                "radio_projectm_preset_download_failed",
+                "Preset download/import failed: {error}",
+            ).format(error=error)
+        if error is not None:
+            self.radio_projectm_preset_hint_var.set(message)
+            return False, message
+        if result.get("status") == "cancelled":
+            return False, self.tr(
+                "radio_projectm_import_cancelled", "Import cancelled."
+            )
+        if result.get("status") == "duplicate":
+            message = self.tr(
+                "radio_projectm_import_duplicate",
+                "This preset pack is already imported.",
+            )
+            self.radio_projectm_preset_hint_var.set(message)
+            messagebox.showinfo(
+                self.tr("radio_projectm_manager_title", "Preset manager"),
+                message,
+                parent=self,
+            )
+            return True, message
+        message = self.tr(
+            "radio_projectm_preset_pack_imported",
+            "Preset pack imported: {presets} presets{assets}. Please restart projectM.",
+        ).format(
+            presets=result.get("imported_presets", 0),
+            assets=(
+                f" + {result.get('imported_assets', 0)} assets"
+                if result.get("imported_assets", 0)
+                else ""
+            ),
+        )
+        self.radio_projectm_preset_hint_var.set(message)
         try:
             self.log_safe(
                 "projectM Preset-Pack importiert: "
-                f"{archive_path} -> {result.get('target_dir', '-')}"
+                f"{source} -> {result.get('target_dir', '-')}"
             )
         except Exception:
             pass
         self._refresh_projectm_status()
-        return True
+        return True, message
 
     def import_projectm_preset_archive(self):
         initial_dir = str(
@@ -3812,13 +3876,23 @@ class NetMonRadioApp(tk.Tk):
             )
         )
         self.update_idletasks()
+        pack_name = os.path.splitext(os.path.basename(url.split("?", 1)[0]))[0]
+        popup = getattr(self, "radio_projectm_preset_manager_window", None)
+        if popup is not None and popup.winfo_exists():
+
+            def download_pack(app, source, **hooks):
+                with projectm_archive.download_protected_preset_archive(source) as path:
+                    return netmon_projectm_sidecar.install_projectm_preset_archive(
+                        app, path, pack_name=pack_name, **hooks
+                    )
+
+            return self._import_projectm_preset_payload(
+                url, download_pack, downloading=True
+            )
         try:
             with projectm_archive.download_protected_preset_archive(url) as temp_path:
                 return self._import_projectm_preset_archive_path(
-                    temp_path,
-                    pack_name=os.path.splitext(os.path.basename(url.split("?", 1)[0]))[
-                        0
-                    ],
+                    temp_path, pack_name=pack_name
                 )
         except Exception as exc:
             self.radio_projectm_preset_hint_var.set(
@@ -3848,6 +3922,8 @@ class NetMonRadioApp(tk.Tk):
         self.radio_projectm_preset_manager_window = popup
 
         def _close():
+            if popup.preset_progress.busy:
+                return
             try:
                 popup.destroy()
             finally:
@@ -3859,22 +3935,12 @@ class NetMonRadioApp(tk.Tk):
         frame.grid(row=0, column=0, sticky="nsew")
         frame.columnconfigure(0, weight=1)
 
-        from netmon.core.projectm_frontend import bundled_presets_available
-
-        if bundled_presets_available():
-            intro = (
-                "Die MilkDrop-Starterauswahl ist enthalten. Eigene Presets und weitere ZIP-Pakete kannst du hier hinzufügen."
-                if self._language_code == "de"
-                else "The MilkDrop starter selection is included. Add your own presets or more ZIP packs here."
-            )
-        else:
-            intro = self.tr(
-                "radio_projectm_manager_intro",
-                "NetMon no longer ships preset bundles. Load external ZIP packs here or import your own presets.",
-            )
         ttk.Label(
             frame,
-            text=intro,
+            text=self.tr(
+                "radio_projectm_manager_intro",
+                "Download mdpresets.zip from SourceForge in your browser, then import the file here.",
+            ),
             justify="left",
             wraplength=460,
         ).grid(row=0, column=0, sticky="w")
@@ -3882,20 +3948,13 @@ class NetMonRadioApp(tk.Tk):
         ttk.Button(
             frame,
             text=self.tr(
-                "radio_projectm_btn_open_source",
-                "Open preset source page",
+                "radio_projectm_btn_open_milkdrop_pack",
+                "Download about 50,000 MilkDrop presets (SourceForge)",
             ),
-            command=self._open_projectm_preset_source_page,
+            command=lambda: self._open_projectm_preset_source_page(
+                MILKDROP_PRESET_PACK_URL
+            ),
         ).grid(row=1, column=0, sticky="ew", pady=(10, 0))
-
-        ttk.Button(
-            frame,
-            text=self.tr(
-                "radio_projectm_btn_download_pack",
-                "Download ZIP pack",
-            ),
-            command=self.download_projectm_preset_pack,
-        ).grid(row=2, column=0, sticky="ew", pady=(6, 0))
 
         ttk.Button(
             frame,
@@ -3904,7 +3963,25 @@ class NetMonRadioApp(tk.Tk):
                 "Import local ZIP pack",
             ),
             command=self.import_projectm_preset_archive,
+        ).grid(row=2, column=0, sticky="ew", pady=(6, 0))
+
+        ttk.Button(
+            frame,
+            text=self.tr(
+                "radio_projectm_btn_open_source",
+                "Open preset source page",
+            ),
+            command=self._open_projectm_preset_source_page,
         ).grid(row=3, column=0, sticky="ew", pady=(6, 0))
+
+        ttk.Button(
+            frame,
+            text=self.tr(
+                "radio_projectm_btn_download_pack",
+                "Download ZIP pack",
+            ),
+            command=self.download_projectm_preset_pack,
+        ).grid(row=4, column=0, sticky="ew", pady=(6, 0))
 
         ttk.Button(
             frame,
@@ -3913,7 +3990,7 @@ class NetMonRadioApp(tk.Tk):
                 "Import custom preset folder",
             ),
             command=self.import_projectm_preset_files,
-        ).grid(row=4, column=0, sticky="ew", pady=(6, 0))
+        ).grid(row=5, column=0, sticky="ew", pady=(6, 0))
 
         ttk.Button(
             frame,
@@ -3922,25 +3999,28 @@ class NetMonRadioApp(tk.Tk):
                 "Open projectM preset folder",
             ),
             command=self.open_projectm_preset_folder,
-        ).grid(row=5, column=0, sticky="ew", pady=(6, 0))
+        ).grid(row=6, column=0, sticky="ew", pady=(6, 0))
 
-        ttk.Button(
+        close_button = ttk.Button(
             frame,
             text=self.tr("btn_close", "Close"),
             command=_close,
-        ).grid(row=6, column=0, sticky="e", pady=(10, 0))
+        )
+        close_button.grid(row=10, column=0, sticky="e", pady=(10, 0))
+        preset_dir = netmon_projectm_sidecar.get_projectm_preset_dir(self)
+        popup.preset_progress = PresetProgress(
+            popup,
+            frame,
+            self,
+            lambda: netmon_projectm_sidecar.count_projectm_presets(preset_dir),
+        )
+        popup.preset_progress.buttons = (
+            *(frame.grid_slaves(row=row)[0] for row in (2, 4, 5)),
+            close_button,
+        )
         return popup
 
     def import_projectm_preset_files(self):
-        preset_dir = netmon_projectm_sidecar.ensure_projectm_preset_dir(self)
-        if not preset_dir:
-            self.radio_projectm_preset_hint_var.set(
-                self.tr(
-                    "radio_projectm_preset_access_dir_create_failed",
-                    "Preset access: projectM preset folder could not be created.",
-                )
-            )
-            return False
         initial_dir = str(
             getattr(self, "radio_settings", {}).get("projectm_preset_import_dir", "")
             or os.path.expanduser("~")
@@ -3965,86 +4045,9 @@ class NetMonRadioApp(tk.Tk):
             radio_controller.save_radio_settings(self)
         except Exception:
             pass
-        preset_exts = {".milk", ".prjm"}
-        asset_exts = {
-            ".jpg",
-            ".jpeg",
-            ".png",
-            ".bmp",
-            ".tga",
-            ".gif",
-            ".dds",
-            ".ppm",
-            ".pgm",
-        }
-        allowed_exts = preset_exts | asset_exts
-        imported = 0
-        imported_presets = 0
-        imported_assets = 0
-        scanned = 0
-        for root, _dirs, files in os.walk(source_dir):
-            for filename in sorted(files):
-                source = os.path.join(root, filename)
-                if not os.path.isfile(source):
-                    continue
-                _stem, ext = os.path.splitext(filename)
-                if str(ext or "").strip().lower() not in allowed_exts:
-                    continue
-                scanned += 1
-                rel_path = os.path.relpath(source, source_dir)
-                target_path = os.path.join(preset_dir, rel_path)
-                target_folder = os.path.dirname(target_path)
-                try:
-                    os.makedirs(target_folder, exist_ok=True)
-                except Exception:
-                    continue
-                if os.path.exists(target_path):
-                    name_root, name_ext = os.path.splitext(
-                        os.path.basename(target_path)
-                    )
-                    counter = 2
-                    while os.path.exists(target_path):
-                        target_path = os.path.join(
-                            target_folder,
-                            f"{name_root}_{counter}{name_ext}",
-                        )
-                        counter += 1
-                try:
-                    shutil.copy2(source, target_path)
-                    imported += 1
-                    if str(ext or "").strip().lower() in preset_exts:
-                        imported_presets += 1
-                    else:
-                        imported_assets += 1
-                except Exception:
-                    continue
-        if imported_presets:
-            self.radio_projectm_preset_hint_var.set(
-                self.tr(
-                    "radio_projectm_preset_access_imported",
-                    "Preset access: Custom presets imported into Documents/NetMon: {presets} presets{assets}. Downloaded packs and your own imports are now available there. Please restart projectM.",
-                ).format(
-                    presets=imported_presets,
-                    assets=(f" + {imported_assets} assets" if imported_assets else ""),
-                )
-            )
-            try:
-                self.log_safe(
-                    "projectM Benutzer-Presets nach Dokumente/NetMon importiert: "
-                    f"{imported_presets} Presets, {imported_assets} Assets "
-                    f"({imported}/{scanned} Datei(en)) nach {preset_dir}"
-                )
-            except Exception:
-                pass
-        else:
-            self.radio_projectm_preset_hint_var.set(
-                self.tr(
-                    "radio_projectm_preset_access_no_matching_files",
-                    "Preset access: No matching preset files were found for Documents/NetMon/projectM Visualizer.",
-                )
-            )
-        self._refresh_projectm_status()
-        return bool(imported_presets)
+        return self._import_projectm_preset_payload(
+            source_dir, netmon_projectm_sidecar.install_projectm_preset_folder
+        )
 
     def _build_external_terminal_command(self, script: str):
         # Same protected launcher as the main window: fixed terminal and shell
@@ -5858,18 +5861,9 @@ class NetMonRadioApp(tk.Tk):
         popup.geometry("980x760")
         popup.columnconfigure(0, weight=1)
         popup.rowconfigure(0, weight=1)
-        progress_style_name = "RadioDatabase.Green.Horizontal.TProgressbar"
         try:
-            progress_style = ttk.Style(popup)
-            progress_style.configure(
-                progress_style_name,
-                background="#2e7d32",
-                troughcolor="#d9d9d9",
-                bordercolor="#d9d9d9",
-                lightcolor="#43a047",
-                darkcolor="#1b5e20",
-            )
-        except Exception:
+            progress_style_name = configure_radio_progress_style(popup)
+        except tk.TclError:
             progress_style_name = "Horizontal.TProgressbar"
 
         body = ttk.Frame(popup, padding=14)
@@ -7587,7 +7581,7 @@ class NetMonRadioPanel(ttk.Frame):
         return super().destroy()
 
 
-def main(argv=None):
+def main(argv=None, *, prepare_start=None):
     parser = argparse.ArgumentParser(description="Standalone NetMon Radio app")
     parser.add_argument(
         "--theme",
@@ -7606,17 +7600,36 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
 
-    if netmon_radio_core.standalone_radio_is_running():
-        print("NetMon Radio läuft bereits standalone.")
-        return 0
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(netmon_radio_core.standalone_radio_instance_lock())
+        except BlockingIOError:
+            netmon_radio_core.request_standalone_radio_show()
+            return 0
+        except OSError as error:
+            print(
+                f"NetMon Radio: Startsperre nicht verfügbar: {error}", file=sys.stderr
+            )
+            return 1
 
-    app = NetMonRadioApp(start_theme=args.theme, started_from=args.started_from)
-    if args.headless_smoke:
-        app.update_idletasks()
-        app.update()
-        app._on_close()
-        return 0
-    app.mainloop()
+        # Older editions still advertise their owner without using this lock.
+        if netmon_radio_core.standalone_radio_is_running():
+            netmon_radio_core.request_standalone_radio_show()
+            return 0
+        if prepare_start is not None and not args.headless_smoke:
+            if not prepare_start():
+                return 0
+            if netmon_radio_core.standalone_radio_is_running():
+                netmon_radio_core.request_standalone_radio_show()
+                return 0
+
+        app = NetMonRadioApp(start_theme=args.theme, started_from=args.started_from)
+        if args.headless_smoke:
+            app.update_idletasks()
+            app.update()
+            app._on_close()
+            return 0
+        app.mainloop()
     return 0
 
 

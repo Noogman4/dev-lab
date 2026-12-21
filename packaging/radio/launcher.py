@@ -1,7 +1,6 @@
 """Start the packaged Tk radio with the animated Linux Command Reader logo."""
 
 from pathlib import Path
-import sys
 import tkinter as tk
 from tkinter import messagebox
 
@@ -67,21 +66,25 @@ def show_splash(duration_ms=6000):
             root.destroy()
 
 
-def main(argv=None):
-    args = list(sys.argv[1:] if argv is None else argv)
-    if "--headless-smoke" in args or "--help" in args or "-h" in args:
-        return netmon_radio_app.main(args)
-    if netmon_radio_core.standalone_radio_is_running():
-        netmon_radio_core.request_standalone_radio_show()
-        return 0
+def _embedded_radio_allows_start():
     if netmon_radio_core.radio_host_is_running("embedded"):
         messagebox.showinfo(
             "NetMon Radio",
             "Das Radio ist in NetMon geöffnet. Löse es dort zuerst, um das Radio separat zu nutzen.",
         )
-        return 0
+        return False
+    return True
+
+
+def _prepare_start():
+    if not _embedded_radio_allows_start():
+        return False
     show_splash()
-    return netmon_radio_app.main(args)
+    return _embedded_radio_allows_start()
+
+
+def main(argv=None):
+    return netmon_radio_app.main(argv, prepare_start=_prepare_start)
 
 
 if __name__ == "__main__":

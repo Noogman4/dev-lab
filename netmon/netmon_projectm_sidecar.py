@@ -4,20 +4,24 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 import time
 import threading
 import hashlib
 from dataclasses import dataclass
+from pathlib import Path
 
 from netmon.core import (
     projectm_archive,
     projectm_zip,
     projectm_process,
     projectm_frontend,
+    projectm_pack_files,
 )
 from netmon.core.projectm_import_plan import ImportPlan, path_key, sync_import_flat_scan
 from netmon.core.archive_limits import ByteBudget, copy_limited
+from netmon.core.private_state import private_state_lock
 from netmon.core.state import get_netmon_documents_dir, get_netmon_documents_subdir
 from netmon.core.projectm_profile import NEUTRAL_EQ
 
@@ -101,12 +105,12 @@ def _iter_projectm_preset_files(preset_dir: str):
     if not root_dir or not os.path.isdir(root_dir):
         return
     flat_scan_dir = os.path.abspath(_projectm_flat_scan_dir(root_dir))
-    for walk_root, _dirs, files in os.walk(root_dir):
+    for walk_root, dirs, files in os.walk(root_dir):
         abs_walk_root = os.path.abspath(walk_root)
-        if abs_walk_root == flat_scan_dir or abs_walk_root.startswith(
-            flat_scan_dir + os.sep
-        ):
-            continue
+        if abs_walk_root == root_dir:
+            dirs[:] = [
+                name for name in dirs if os.path.join(root_dir, name) != flat_scan_dir
+            ]
         for filename in files:
             ext = os.path.splitext(filename)[1].lower()
             if ext not in PROJECTM_PRESET_EXTENSIONS:
@@ -114,6 +118,18 @@ def _iter_projectm_preset_files(preset_dir: str):
             source = os.path.join(walk_root, filename)
             if os.path.isfile(source):
                 yield source
+
+
+def count_projectm_presets(preset_dir):
+    count = 0
+    for source in _iter_projectm_preset_files(preset_dir):
+        try:
+            info = os.stat(source, follow_symlinks=False)
+        except FileNotFoundError:
+            continue
+        if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+            count += 1
+    return count
 
 
 def _projectm_flat_scan_name(root_dir: str, source_path: str) -> str:
@@ -260,70 +276,150 @@ def _projectm_downloaded_packs_dir(preset_dir: str) -> str:
     )
 
 
-def install_projectm_preset_archive(app, archive_path: str, pack_name: str = ""):
+def install_projectm_preset_archive(
+    app, archive_path: str, pack_name: str = "", *, confirm_version=None, progress=None
+):
+    archive_path = os.path.abspath(str(archive_path or "").strip())
+    if not os.path.isfile(archive_path):
+        raise FileNotFoundError("Preset archive not found.")
+    with projectm_zip.prepared_archive(archive_path) as prepared:
+        return _install_projectm_preset_pack(
+            app,
+            prepared.members,
+            prepared.copy_member,
+            pack_name or Path(archive_path).stem,
+            confirm_version,
+            progress=progress,
+        )
+
+
+def install_projectm_preset_folder(
+    app, source_dir, *, confirm_version=None, progress=None
+):
+    folder = Path(source_dir).absolute()
+    preset_dir = Path(get_projectm_preset_dir(app)).absolute()
+    if preset_dir.is_relative_to(folder):
+        raise ValueError(
+            "Select an unpacked preset pack, rather than the preset library."
+        )
+    return _install_projectm_preset_pack(
+        app,
+        projectm_pack_files.folder_members(folder),
+        projectm_pack_files.copy_folder_member,
+        folder.name,
+        confirm_version,
+        strip_root=False,
+        progress=progress,
+    )
+
+
+def _install_projectm_preset_pack(
+    app,
+    members,
+    copy_member,
+    pack_name,
+    confirm_version,
+    *,
+    strip_root=True,
+    progress=None,
+):
     preset_dir = get_projectm_preset_dir(app)
     if not preset_dir:
         raise RuntimeError("Preset directory could not be prepared.")
-    archive_path = os.path.abspath(str(archive_path or "").strip())
-    if not archive_path or not os.path.isfile(archive_path):
-        raise FileNotFoundError("Preset archive not found.")
     allowed_exts = PROJECTM_PRESET_EXTENSIONS | PROJECTM_PRESET_ASSET_EXTENSIONS
-    imported_presets = 0
-    imported_assets = 0
-    imported_files = 0
+    plan = ImportPlan(
+        members, PROJECTM_PRESET_EXTENSIONS, allowed_exts, strip_root=strip_root
+    )
+    presets = sum(item.preset for item in plan.files)
+    if not presets:
+        raise ValueError(
+            "The selected pack does not contain any .milk or .prjm presets."
+        )
+    entries = [(item.member, item.parts) for item in plan.files]
+    incoming = projectm_pack_files.manifest(
+        entries, copy_member, ByteBudget(projectm_archive.MAX_TOTAL_BYTES)
+    )
+    safe_pack = _sanitize_projectm_pack_name(pack_name)
+    packs_root = Path(_projectm_downloaded_packs_dir(preset_dir))
+    with private_state_lock(
+        Path(preset_dir).parent / ".preset-import.lock", blocking=False
+    ):
+        if os.path.islink(preset_dir) or packs_root.is_symlink():
+            raise ValueError("Preset directories must not be symlinks.")
+        plan.budget.create("directory", "packs-root")
+        packs_root.mkdir(parents=True, exist_ok=True)
+        match, previous = projectm_pack_files.existing_match(
+            Path(preset_dir), packs_root, safe_pack, entries, incoming
+        )
+        if match is not None:
+            return _preset_import_result("duplicate", match)
+        if previous is not None and confirm_version is not None:
+            added = len(incoming.keys() - previous.keys())
+            removed = len(previous.keys() - incoming.keys())
+            changed = sum(
+                incoming[name] != previous[name]
+                for name in incoming.keys() & previous.keys()
+            )
+            if not confirm_version(safe_pack, added, changed, removed):
+                return _preset_import_result("cancelled", "")
+        target = _publish_preset_pack(
+            app,
+            preset_dir,
+            packs_root,
+            safe_pack,
+            plan,
+            incoming,
+            copy_member,
+            progress,
+        )
+    return _preset_import_result("imported", target, presets, len(entries) - presets)
+
+
+def _preset_import_result(status, target, presets=0, assets=0):
+    return {
+        "status": status,
+        "target_dir": str(target),
+        "imported_files": presets + assets,
+        "imported_presets": presets,
+        "imported_assets": assets,
+    }
+
+
+def _publish_preset_pack(
+    app, preset_dir, packs_root, safe_pack, plan, incoming, copy_member, progress
+):
     target_root = ""
     try:
-        with projectm_zip.prepared_archive(archive_path) as prepared:
-            parsed_members = prepared.members
-            if not any(
-                os.path.splitext(parts[-1])[1].lower() in PROJECTM_PRESET_EXTENSIONS
-                for _, parts in parsed_members
-            ):
-                raise ValueError(
-                    "The selected ZIP file does not contain any .milk or .prjm presets."
-                )
-            plan = ImportPlan(parsed_members, PROJECTM_PRESET_EXTENSIONS, allowed_exts)
-            packs_root = _projectm_downloaded_packs_dir(preset_dir)
-            if os.path.islink(preset_dir):
-                raise ValueError("Preset directories must not be symlinks.")
-            plan.budget.create("directory", "packs-root")
-            os.makedirs(packs_root, exist_ok=True)
-            if os.path.islink(packs_root):
-                raise ValueError("Preset directories must not be symlinks.")
-            # Exclusive creation: never reuse an existing pack, even after a race.
-            safe_pack = _sanitize_projectm_pack_name(
-                pack_name or os.path.splitext(os.path.basename(archive_path))[0]
+        for suffix in range(1, projectm_archive.MAX_MEMBERS + 1):
+            candidate = packs_root / (
+                safe_pack if suffix == 1 else f"{safe_pack}_{suffix}"
             )
-            suffix = 1
-            while True:
-                candidate = os.path.join(
-                    packs_root,
-                    safe_pack if suffix == 1 else f"{safe_pack}_{suffix}",
-                )
-                try:
-                    os.mkdir(candidate, mode=0o700)
-                except FileExistsError:
-                    suffix += 1
-                    continue
-                target_root = candidate
-                plan.budget.create("directory", "pack-root")
-                break
-            for key, parts in plan.directories.items():
-                plan.budget.create("directory", key)
-                os.mkdir(os.path.join(target_root, *parts), mode=0o700)
-            budget = ByteBudget(projectm_archive.MAX_TOTAL_BYTES)
-            for item in plan.files:
-                target_path = os.path.abspath(os.path.join(target_root, *item.parts))
-                if os.path.commonpath([target_root, target_path]) != target_root:
-                    raise ValueError("Unsafe ZIP target path.")
-                plan.budget.create("file", path_key(item.parts))
-                with open(target_path, "xb") as dest:
-                    prepared.copy_member(item.member, dest, budget)
-                imported_files += 1
-                if item.preset:
-                    imported_presets += 1
-                else:
-                    imported_assets += 1
+            try:
+                candidate.mkdir(mode=0o700)
+            except FileExistsError:
+                continue
+            target_root = str(candidate)
+            plan.budget.create("directory", "pack-root")
+            break
+        else:
+            raise ValueError("Too many existing versions of the preset pack.")
+        for key, parts in plan.directories.items():
+            plan.budget.create("directory", key)
+            os.mkdir(os.path.join(target_root, *parts), mode=0o700)
+        budget = ByteBudget(projectm_archive.MAX_TOTAL_BYTES)
+        total = len(plan.files)
+        for done, item in enumerate(plan.files, 1):
+            target_path = os.path.abspath(os.path.join(target_root, *item.parts))
+            if os.path.commonpath([target_root, target_path]) != target_root:
+                raise ValueError("Unsafe preset target path.")
+            plan.budget.create("file", path_key(item.parts))
+            with open(target_path, "xb") as dest:
+                writer = projectm_pack_files.DigestWriter(dest)
+                size = copy_member(item.member, writer, budget)
+            if (size, writer.digest.hexdigest()) != incoming[item.parts]:
+                raise ValueError("Preset source changed during import.")
+            if progress is not None and (done == 1 or done % 100 == 0 or done == total):
+                progress(done, total)
         _migrate_legacy_projectm_presets(app, preset_dir, import_budget=plan.budget)
         plan.budget.create("directory", "flat-root")
         _sync_projectm_flat_scan_dir(
@@ -338,12 +434,7 @@ def install_projectm_preset_archive(app, archive_path: str, pack_name: str = "")
                 shutil.rmtree(target_root)
         raise
 
-    return {
-        "target_dir": target_root,
-        "imported_files": imported_files,
-        "imported_presets": imported_presets,
-        "imported_assets": imported_assets,
-    }
+    return target_root
 
 
 def _projectm_flatpak_config_files():
