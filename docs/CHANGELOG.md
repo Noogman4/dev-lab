@@ -2,6 +2,11 @@
 
 Release-Hinweise und Eintraege aus der Git-Historie des Repositories.
 
+## 2026-12-21 - Version 1.1.23 (Stable)
+
+- Reguläres DEB-Upgrade von NetMonRoots 1.1.22 und lokalen 1.1.22-Testpaketen über „NetMon verwalten“.
+- Paketkennung, Downloadseite und Handbuch auf denselben Versionsstand gebracht.
+
 ## 2026-12-19 - Version 1.1.22 (Stable)
 
 - Der erprobte Stand der Suite 17 wird als NetMonRoots 1.1.22 für amd64 freigegeben.

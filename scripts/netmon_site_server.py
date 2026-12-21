@@ -239,7 +239,7 @@ def publish_state(directory, record):
 
 # Local equivalents of the product links in download-config.php.
 PREVIEW_PACKAGES = {
-    "netmon-deb": "dist/netmon_1.1.22_amd64.deb",
+    "netmon-deb": "dist/netmon_1.1.23_amd64.deb",
     "secure-browser": "packages/secure-browser-amd64.deb",
     "linux-command-reader": "packages/linux-command-reader-amd64.deb",
     "netmon-radio": "packages/netmon-radio-amd64.deb",

@@ -52,7 +52,7 @@ def check_suite_package(beta, config):
             raise ValueError(f"{lang}downloads.html: Suite-Download fehlt")
 
 
-def check_standalone_downloads():
+def check_standalone_downloads(public_key):
     assets = {}
     for line in (ROOT / "packaging/release-assets.sha256").read_text().splitlines():
         _, _, path = line.partition("  ")
@@ -74,6 +74,7 @@ def check_standalone_downloads():
             "verify/RELEASE-SHA256SUMS",
             "verify/RELEASE-SHA256SUMS.minisig",
             f'packages/{filename}"',
+            f"-P '{public_key}'",
         ]
         # A source checkout need not contain the large ignored DEBs. The
         # production snapshot loader always requires the pinned inputs.
@@ -149,7 +150,7 @@ def main() -> int:
                 raise ValueError(
                     "Beta-Suite braucht einen eigenen Eintrag beta.package_version"
                 )
-            check_standalone_downloads()
+            check_standalone_downloads(public_key)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             errors.append(f"site/{exc}")
 

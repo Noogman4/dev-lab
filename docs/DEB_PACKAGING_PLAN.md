@@ -2,13 +2,13 @@
 
 Diese Datei beschreibt die Soll-Struktur fuer `netmon` als `.deb` auf Basis des aktuellen Repository-Stands.
 
-Aktueller dokumentierter Paketstand: `1.1.22` (NetMonRoots Stable).
+Aktueller dokumentierter Paketstand: `1.1.23` (NetMonRoots Stable).
 
 Der signierte Website-Build übernimmt die geprüfte Suite 17 als Basis für
-`netmon_1.1.22_amd64.deb`. Er aktualisiert App-Version, Debian-Metadaten
+`netmon_1.1.23_amd64.deb`. Er aktualisiert App-Version, Debian-Metadaten
 und Handbuch. Die App-Funktionen und eingebundenen Komponenten stammen aus
 dem getesteten Suite-Paket. Die Finalversion liegt in der Debian-Reihenfolge
-nach allen `1.1.22~beta`-Paketen.
+nach den `1.1.22~beta`-Paketen und dem lokalen Testpaket `1.1.22+projectm2+local7`.
 
 `scripts/build_netmon_deb.sh` bleibt für lokale Einzelpakete verfügbar.
 Das Installationspaket der Website enthält auch den Secure Browser,

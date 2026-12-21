@@ -99,13 +99,13 @@ make site-print-htaccess
 
 ## Downloads und Produktvideos
 
-Die Downloadseite bietet **NetMonRoots 1.1.22 Stable** für Linux auf amd64
+Die Downloadseite bietet **NetMonRoots 1.1.23 Stable** für Linux auf amd64
 sowie Secure Browser, Linux Command Reader und NetMon Radio als eigenständige Debian-Pakete.
 Die Suite enthält beide Anwendungen und ihre Browser-Laufzeit. Der vollständige
-Auditbericht und die drei Produktvideos gehören zum Website-Paket. Die
+Auditbericht und die vier Produktvideos gehören zum Website-Paket. Die
 Prüfanleitung auf der Downloadseite gehört zum aktuellen stabilen Release.
 
-Beide Website-Builds erstellen `dist/netmon_1.1.22_amd64.deb` aus dem
+Beide Website-Builds erstellen `dist/netmon_1.1.23_amd64.deb` aus dem
 gepinnten Suite-17-Paket. Die unveränderte Beta-Datei ist ausschließlich
 eine Build-Eingabe. Ihr SHA-256 steht in `packaging/release-assets.sha256`.
 Der Build setzt die finale Version in App und Debian-Metadaten und erzeugt
@@ -114,7 +114,7 @@ gegen die Kopien im DEB geprüft. Die Download-Prüfsummen und das vollständige
 Website-Manifest werden mit dem vorhandenen Minisign-Schlüssel signiert.
 
 `latest-version.json` nennt die stabile App-Version und die Paketarchitektur.
-NetMon 1.1.21 und die Betaversionen von 1.1.22 erkennen 1.1.22 als neuer.
+Die Debian-Paketversion 1.1.23 liegt nach 1.1.22 und den lokalen 1.1.22-Testpaketen.
 Für diesen Wechsel wird das vollständige Website-Bundle benötigt, damit auch
 Startseite, Aktuelles, Changelog und die Sperre alter Downloads aktualisiert
 werden. Die produktive Download-Statistik bleibt beim Upload erhalten.
@@ -253,7 +253,7 @@ make site-print-minisign
 - Startseite laedt ohne fehlende Styles oder Bilder.
 - Sprachumschalter `DE / EN` funktioniert auf Start-, Download-, Doku-, Rundgang-, Legal-, Impressum- und Audit-Seite.
 - Navigation und Sprachumschalter funktionieren auch auf `Aktuelles` bzw. `Updates`.
-- Der veroeffentlichte Download-Link zeigt auf `dist/netmon_1.1.22_amd64.deb`; Paket-, Repository- und Dokumentationsstand sind damit angeglichen.
+- Der veroeffentlichte Download-Link zeigt auf `dist/netmon_1.1.23_amd64.deb`; Paket-, Repository- und Dokumentationsstand sind damit angeglichen.
 - `latest-version.json` liegt im Build und passt zum aktuellen Website-/Paketstand.
 - Doku-Links fuer PDF und HTML funktionieren.
 - Rundgang-Bilder oeffnen per Klick in der Lightbox.

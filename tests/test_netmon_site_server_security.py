@@ -663,7 +663,7 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
     assert http_request(port, "/site/")[0] == 200
     assert http_request(port, "/en/") == (200, b"ENGLISH-PREVIEW")
     for product, path in {
-        "netmon-deb": "dist/netmon_1.1.22_amd64.deb",
+        "netmon-deb": "dist/netmon_1.1.23_amd64.deb",
         "secure-browser": "packages/secure-browser-amd64.deb",
         "linux-command-reader": "packages/linux-command-reader-amd64.deb",
         "netmon-radio": "packages/netmon-radio-amd64.deb",

@@ -1,6 +1,6 @@
 # Benutzeranleitung NetMon
 
-Dieses Handbuch gehört zu **NetMonRoots 1.1.22 (Stable)** für amd64.
+Dieses Handbuch gehört zu **NetMonRoots 1.1.23 (Stable)** für amd64.
 
 
 NetMon zeigt dir, welche Verbindungen, Programme und Geräte auf deinem Linux-Rechner aktiv sind. Du kannst einen Befund im Protokoll nachlesen, ihn mit früheren Zuständen vergleichen und bei Bedarf gezielt Einstellungen ändern.

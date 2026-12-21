@@ -1,3 +1,10 @@
+netmon (1.1.23) stable; urgency=medium
+
+  * Make the stable package an upgrade from 1.1.22 and local 1.1.22 test builds.
+  * Align the package, download metadata and manual with NetMonRoots 1.1.23.
+
+ -- Mr. Happy <netmon.proglab@protonmail.ch>  Mon, 21 Dec 2026 00:00:00 +0100
+
 netmon (1.1.22) stable; urgency=medium
 
   * Release the tested Suite 17 code as NetMonRoots 1.1.22 for amd64.

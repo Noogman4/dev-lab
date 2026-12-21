@@ -84,7 +84,7 @@ public_html/screenshots/netmon-status-header-tour.png
 public_html/netmon_security_audit_2026.pdf
 public_html/LICENSE.txt
 public_html/THIRD_PARTY_NOTICES.md
-public_html/dist/netmon_1.1.22_amd64.deb
+public_html/dist/netmon_1.1.23_amd64.deb
 public_html/dist/SHA256SUMS
 public_html/tools/netmon.png
 public_html/docs/CHANGELOG.md
@@ -297,7 +297,7 @@ make site-serve
 Lokal per `http.server` laufen die Root-Pfade nur dann sauber, wenn du den Repo-Wurzelordner servierst. Das ist bei `make site-serve` bereits der Fall.
 
 
-### Wechsel auf NetMonRoots 1.1.22
+### Wechsel auf NetMonRoots 1.1.23
 
 Das vollständige Website-Bundle verwenden und die bestehende
 `data/download-stats.json` beibehalten. Die Apache-Regeln aus der neuen

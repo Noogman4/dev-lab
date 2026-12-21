@@ -6,8 +6,8 @@ The current supported public release line is:
 
 | Version | Supported |
 | --- | --- |
-| `1.1.22` | Yes |
-| `1.1.21` and older | No |
+| `1.1.23` | Yes |
+| `1.1.22` and older | No |
 
 Security fixes are prepared against the current maintained release line first.
 Repository development snapshots are not separate supported release lines.
