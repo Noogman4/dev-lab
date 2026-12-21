@@ -556,6 +556,12 @@ def standalone_radio_is_running() -> bool:
     return radio_host_is_running(mode="standalone")
 
 
+def standalone_radio_instance_lock():
+    """Keep the per-user GUI lock through startup and the whole radio session."""
+    path = os.path.join(get_netmon_state_dir(), "radio-standalone.lock")
+    return private_state_lock(path, blocking=False)
+
+
 def radio_transition_in_progress(
     target_mode: str | None = None, max_age_s: int = 20
 ) -> bool:

@@ -22,10 +22,11 @@ MANIFEST = "netmon_documents_backup_manifest.json"
 FORMAT = "netmon-user-backup"
 FORMAT_VERSION = 1
 DATA_VERSION = 1
-MAX_ENTRIES = 150_000
+# A full profile can contain several imported visualisation packs.
+MAX_ENTRIES = 200_000
 MAX_FILE_BYTES = 8 * 1024**3
 MAX_TOTAL_BYTES = 64 * 1024**3
-MAX_MANIFEST_BYTES = 32 * 1024**2
+MAX_MANIFEST_BYTES = 64 * 1024**2
 MAX_JSON_BYTES = 32 * 1024**2
 ARCHIVE_AREAS = {"Security", "Logs", "diagnostics", "support"}
 _EXCLUDED_ROOTS = {"Migration", "Wiederherstellungen"}
@@ -142,7 +143,9 @@ def _walk(root, *, selected=None, exclusions=False):
             for item in scan:
                 count += 1
                 if count > MAX_ENTRIES:
-                    raise BackupError("Zu viele Sicherungseinträge.")
+                    raise BackupError(
+                        f"Zu viele Sicherungseinträge (höchstens {MAX_ENTRIES})."
+                    )
                 relative = parent / item.name
                 _relative(str(relative))
                 if selected is not None and relative.parts[0] not in selected:

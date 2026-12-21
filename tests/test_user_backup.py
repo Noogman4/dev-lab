@@ -516,9 +516,18 @@ def test_export_destination_cannot_be_inside_source(data):
         backup.export_backup(data.root, data.root)
 
 
-def test_bounds_fail_before_publishing_a_valid_manifest(data, monkeypatch):
-    monkeypatch.setattr(backup, "MAX_TOTAL_BYTES", 1)
-    with pytest.raises(backup.BackupError):
+@pytest.mark.parametrize(
+    ("limit", "message"),
+    [
+        ("MAX_TOTAL_BYTES", "Größenlimit"),
+        ("MAX_ENTRIES", "Zu viele Sicherungseinträge"),
+    ],
+)
+def test_bounds_fail_before_publishing_a_valid_manifest(
+    data, monkeypatch, limit, message
+):
+    monkeypatch.setattr(backup, limit, 1)
+    with pytest.raises(backup.BackupError, match=message):
         backup.export_backup(data.root, data.parent)
     assert list(data.parent.iterdir()) == []
 

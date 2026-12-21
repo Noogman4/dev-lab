@@ -29,11 +29,16 @@ from netmon.core import (
 )
 from netmon.core import projectm_archive as archive, projectm_zip
 from netmon.core.archive_limits import ByteBudget, copy_limited
-from netmon.core.projectm_import_plan import MAX_OUTPUT_DIRECTORIES, MAX_OUTPUT_OBJECTS
+from netmon.core.projectm_import_plan import MAX_OUTPUT_DIRECTORIES
 
 PAYLOAD = Path("/var/lib/flatpak/app/net.sourceforge.projectM/current/active/files")
 UPSTREAM_COMMIT = "521eff97a5b9603ef9db58fcef4e8f1c87fae2b6"
 WORKER = Path(__file__).with_name("projectm_frontend_worker.py")
+
+# A session stages several imported packs. Keep this cap in step with the
+# playlist cap in pcm_renderer.cpp. ZIP imports have their own limits.
+MAX_STAGED_FILES = 80_000
+MAX_STAGED_OBJECTS = 2 * MAX_STAGED_FILES + MAX_OUTPUT_DIRECTORIES
 
 
 def snapshot_presets(source, destination, *, playlist=None, choices=None):
@@ -51,7 +56,7 @@ def snapshot_presets(source, destination, *, playlist=None, choices=None):
                 if entry.name == ".netmon_projectm_flat_scan_v1":
                     continue
                 counts["objects"] += 1
-                if counts["objects"] > MAX_OUTPUT_OBJECTS:
+                if counts["objects"] > MAX_STAGED_OBJECTS:
                     raise ValueError("Preset staging object budget exceeded.")
                 info = entry.stat(follow_symlinks=False)
                 path = target / entry.name
@@ -84,7 +89,7 @@ def snapshot_presets(source, destination, *, playlist=None, choices=None):
                                 "Preset staging requires a single regular file."
                             )
                         counts["files"] += 1
-                        if counts["files"] > archive.MAX_MEMBERS:
+                        if counts["files"] > MAX_STAGED_FILES:
                             raise ValueError("Preset staging file budget exceeded.")
                         with path.open("xb") as output:
                             copy_limited(
@@ -98,7 +103,7 @@ def snapshot_presets(source, destination, *, playlist=None, choices=None):
                         and path.suffix.lower() in projectm_zip.PRESET_EXTENSIONS
                     ):
                         counts["objects"] += 1
-                        if counts["objects"] > MAX_OUTPUT_OBJECTS:
+                        if counts["objects"] > MAX_STAGED_OBJECTS:
                             raise ValueError("Preset staging object budget exceeded.")
                         prefix = hashlib.sha256(
                             os.fsencode(path.relative_to(destination))

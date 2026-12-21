@@ -52,6 +52,80 @@ def install(app, path):
     return sidecar.install_projectm_preset_archive(app, str(path), "Pack")
 
 
+def test_same_presets_are_reused_across_zip_and_folder_imports(app, tmp_path):
+    folder = tmp_path / "Different name"
+    (folder / "visuals").mkdir(parents=True)
+    (folder / "visuals" / "alpha.milk").write_bytes(b"preset")
+    (folder / "cover.png").write_bytes(b"preset")
+    source = write_archive(tmp_path, ["Outer/visuals/alpha.milk", "Outer/cover.png"])
+    unpacked = sidecar.install_projectm_preset_folder(app, folder)
+    assert unpacked["status"] == "imported"
+    assert install(app, source) == {
+        "status": "duplicate",
+        "target_dir": unpacked["target_dir"],
+        "imported_files": 0,
+        "imported_presets": 0,
+        "imported_assets": 0,
+    }
+    assert sidecar.install_projectm_preset_folder(app, folder)["status"] == "duplicate"
+    root = Path(app.radio_projectm_preset_dir) / "Downloaded Packs"
+    assert sorted(path.name for path in root.iterdir()) == ["Different name", "Pack"]
+
+
+def test_same_name_with_changed_texture_requires_confirmation(app, tmp_path):
+    source = write_archive(tmp_path, ["visuals/alpha.milk", "textures/cover.png"])
+    original = sidecar.install_projectm_preset_archive(app, str(source), "Visuals")
+    with zipfile.ZipFile(source, "w") as archive:
+        archive.writestr("visuals/alpha.milk", b"preset")
+        archive.writestr("textures/cover.png", b"change")
+    calls = []
+
+    def decline(*changes):
+        calls.append(changes)
+        return False
+
+    cancelled = sidecar.install_projectm_preset_archive(
+        app, str(source), "Visuals", confirm_version=decline
+    )
+    assert cancelled["status"] == "cancelled"
+    assert calls == [("Visuals", 0, 1, 0)]
+    updated = sidecar.install_projectm_preset_archive(
+        app, str(source), "Visuals", confirm_version=lambda *_: True
+    )
+    assert updated["status"] == "imported"
+    assert Path(updated["target_dir"]).name == "Visuals_2"
+    assert (
+        Path(original["target_dir"]) / "textures/cover.png"
+    ).read_bytes() == b"preset"
+    assert (
+        Path(updated["target_dir"]) / "textures/cover.png"
+    ).read_bytes() == b"change"
+    assert (
+        sidecar.install_projectm_preset_archive(
+            app,
+            str(source),
+            "Visuals",
+            confirm_version=lambda *_: pytest.fail("duplicate asked"),
+        )["status"]
+        == "duplicate"
+    )
+
+
+def test_unmanaged_folder_import_is_also_recognized(app, tmp_path):
+    legacy = Path(app.radio_projectm_preset_dir)
+    (legacy / "presets").mkdir()
+    (legacy / "textures").mkdir()
+    (legacy / "presets/a.milk").write_bytes(b"preset")
+    (legacy / "textures/a.png").write_bytes(b"preset")
+    source = write_archive(tmp_path, ["outer/presets/a.milk", "outer/textures/a.png"])
+    result = install(app, source)
+    assert result["status"] == "duplicate"
+    assert result["target_dir"] == str(legacy)
+    assert sorted(path.name for path in (legacy / "Downloaded Packs").iterdir()) == [
+        "Pack"
+    ]
+
+
 @pytest.fixture
 def http_server(monkeypatch):
     state = SimpleNamespace(

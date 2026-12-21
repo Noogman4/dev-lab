@@ -131,6 +131,11 @@ struct WindowOwner {
 #endif
 
 struct PresetControl {
+    // Must accommodate the complete bounded session from projectm_frontend.py.
+    static constexpr std::size_t MaxPresets = 80000;
+    static constexpr std::size_t FilenameBytes = 69;
+    static constexpr auto MaxListBytes =
+        static_cast<off_t>(MaxPresets * (FilenameBytes + 1));
     int descriptor = -1;
     uint32_t last = UINT32_MAX;
     std::vector<unsigned int> indices;
@@ -138,12 +143,12 @@ struct PresetControl {
     bool open(projectM& engine) {
         struct stat info{};
         if (stat("/media/preset-list", &info) || !S_ISREG(info.st_mode) ||
-            info.st_size > 4 * 1024 * 1024) return false;
+            info.st_size > MaxListBytes) return false;
         std::ifstream input("/media/preset-list");
         std::vector<std::string> urls;
         std::string name;
         while (std::getline(input, name)) {
-            if (name.size() != 69 || urls.size() >= 50000 ||
+            if (name.size() != FilenameBytes || urls.size() >= MaxPresets ||
                 (name.substr(64) != ".milk" && name.substr(64) != ".prjm") ||
                 !std::all_of(name.begin(), name.begin() + 64, [](char c) {
                     return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
@@ -151,7 +156,7 @@ struct PresetControl {
             urls.push_back("/media/playlist/" + name);
         }
         if (!input.eof() || urls.empty()) return false;
-        if (engine.getPlaylistSize() > 50000) return false;
+        if (engine.getPlaylistSize() > MaxPresets) return false;
         // This library's getPresetIndex() did not resolve these exact URLs.
         // Resolve once using exact URLs; later selections are constant-time.
         std::unordered_map<std::string, unsigned int> playlist;

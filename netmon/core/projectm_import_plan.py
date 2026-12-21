@@ -77,7 +77,9 @@ class PlannedFile:
 
 
 class ImportPlan:
-    def __init__(self, parsed_members, preset_extensions, allowed_extensions):
+    def __init__(
+        self, parsed_members, preset_extensions, allowed_extensions, *, strip_root=True
+    ):
         self.budget = ObjectBudget()
         for root in ("pack-root", "packs-root", "flat-root"):
             self.budget.plan("directory", root)
@@ -86,7 +88,7 @@ class ImportPlan:
         self.next_suffix = 2
         self.files = []
         top = {parts[0] for _, parts in parsed_members if len(parts) > 1}
-        strip = len(top) == 1
+        strip = strip_root and len(top) == 1
         selected = []
         for member, parts in parsed_members:
             parts = tuple(parts[1:] if strip and len(parts) > 1 else parts)

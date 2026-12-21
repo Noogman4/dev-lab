@@ -6,7 +6,7 @@ import threading
 
 import pytest
 
-from netmon import netmon_radio_core as core
+from netmon import netmon_radio_app as radio, netmon_radio_core as core
 
 
 @pytest.fixture
@@ -29,6 +29,33 @@ def test_standalone_owner_and_legacy_radio_state_are_not_a_netmon_host(states):
     assert not core.netmon_host_is_available()
     # No migration of ambiguous old owner records into host authority.
     assert not Path(paths.netmon_host_state_path).exists()
+
+
+def test_standalone_start_holds_lock_before_splash_and_until_close(states, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        core, "request_standalone_radio_show", lambda: calls.append("show")
+    )
+
+    def secondary():
+        assert radio.main([], prepare_start=lambda: pytest.fail("second splash")) == 0
+
+    def splash():
+        calls.append("splash")
+        secondary()
+        return True
+
+    class App:
+        def __init__(self, **_):
+            calls.append("create")
+
+        def mainloop(self):
+            secondary()
+
+    monkeypatch.setattr(radio, "NetMonRadioApp", App)
+    assert radio.main([], prepare_start=splash) == 0
+    assert radio.main([], prepare_start=lambda: False) == 0
+    assert calls == ["splash", "show", "create", "show"]
 
 
 def test_register_and_unregister_host_preserve_running_standalone(states):

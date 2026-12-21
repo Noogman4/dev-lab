@@ -68,9 +68,9 @@ def test_staging_keeps_finite_resource_budgets(presets, tmp_path, monkeypatch, b
     elif budget == "total":
         monkeypatch.setattr(frontend.archive, "MAX_TOTAL_BYTES", 2)
     elif budget == "members":
-        monkeypatch.setattr(frontend.archive, "MAX_MEMBERS", 0)
+        monkeypatch.setattr(frontend, "MAX_STAGED_FILES", 0)
     elif budget == "objects":
-        monkeypatch.setattr(frontend, "MAX_OUTPUT_OBJECTS", 0)
+        monkeypatch.setattr(frontend, "MAX_STAGED_OBJECTS", 0)
     elif budget == "directories":
         (presets / "sub").mkdir()
         monkeypatch.setattr(frontend, "MAX_OUTPUT_DIRECTORIES", 0)
@@ -95,8 +95,10 @@ def test_staging_refuses_empty_library_and_symlink_root(tmp_path):
 
 
 def test_private_playlist_flattens_nested_presets_with_links_only_to_snapshot(
-    presets, tmp_path
+    presets, tmp_path, monkeypatch
 ):
+    monkeypatch.setattr(frontend.archive, "MAX_MEMBERS", 1)
+    monkeypatch.setattr(frontend, "MAX_STAGED_FILES", 2)
     (presets / "pack").mkdir()
     (presets / "pack/a.milk").write_text("NESTED")
     destination, playlist = tmp_path / "snapshot", tmp_path / "playlist"

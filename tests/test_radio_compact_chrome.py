@@ -375,6 +375,124 @@ def test_visualizer_actions_and_collapsed_details_preserve_existing_routes(
     assert not app.radio_toolbox_details.winfo_ismapped()
 
 
+def test_preset_manager_opens_sourceforge_and_reuses_local_import(
+    radio_pages, monkeypatch
+):
+    from netmon.features import web_browser_controller
+
+    app, _, _, _ = radio_pages
+    opened = []
+    imported = []
+    monkeypatch.setattr(
+        web_browser_controller,
+        "route_radio_if_enabled",
+        lambda radio, url: opened.append((radio, url)) or True,
+    )
+    monkeypatch.setattr(
+        app, "import_projectm_preset_archive", lambda: imported.append(True)
+    )
+    popup = app.open_projectm_preset_manager()
+    app.update_idletasks()
+    frame = popup.winfo_children()[0]
+    sourceforge, local_zip = [frame.grid_slaves(row=row)[0] for row in (1, 2)]
+
+    assert sourceforge.winfo_width() == local_zip.winfo_width()
+    sourceforge.invoke()
+    local_zip.invoke()
+    assert opened == [
+        (
+            app,
+            "https://sourceforge.net/projects/mdpresetpack/files/mdpresets.zip/download",
+        )
+    ]
+    assert imported == [True]
+
+
+def test_preset_manager_counts_visualizations_and_updates_during_import(
+    radio_pages, monkeypatch, tmp_path
+):
+    from threading import Event
+    from time import monotonic, sleep
+    from types import SimpleNamespace
+
+    app, _, _, _ = radio_pages
+    app.radio_projectm_preset_dir = str(tmp_path)
+    app.radio_projectm_proc = SimpleNamespace(preset_state=lambda: (("a.milk",), 0))
+    (tmp_path / "a.milk").touch()
+    (tmp_path / "texture.png").touch()
+    cache = tmp_path / ".netmon_projectm_flat_scan_v1"
+    cache.mkdir()
+    (cache / "ignored.milk").touch()
+    allow_finish = Event()
+
+    def install(_app, _path, *, pack_name, confirm_version, progress):
+        progress(1, 2)
+        assert allow_finish.wait(5)
+        (tmp_path / "b.milk").touch()
+        return {"status": "imported", "imported_presets": 1}
+
+    monkeypatch.setattr(
+        ui.netmon_projectm_sidecar, "install_projectm_preset_archive", install
+    )
+    monkeypatch.setattr(app, "_refresh_projectm_status", lambda: None)
+    popup = app.open_projectm_preset_manager()
+    view = popup.preset_progress
+    assert ttk.Style(popup).lookup(view.bar.cget("style"), "background") == "#2e7d32"
+
+    def wait_for(check):
+        deadline = monotonic() + 4
+        while monotonic() < deadline:
+            app.update()
+            if check():
+                return
+            sleep(0.01)
+        pytest.fail("Preset manager status did not update")
+
+    try:
+        wait_for(lambda: view.count == 1)
+        wait_for(lambda: "1" in view.count_label.cget("text"))
+        assert app._import_projectm_preset_archive_path("extra.zip")
+        wait_for(lambda: float(view.bar["value"]) == 50)
+        assert view.busy
+        allow_finish.set()
+        wait_for(lambda: not view.busy and view.count == 2)
+        assert float(view.bar["value"]) == 100
+        assert "2" in view.count_label.cget("text")
+    finally:
+        allow_finish.set()
+        popup.destroy()
+
+
+def test_preset_duplicate_notice_and_version_confirmation(radio_pages, monkeypatch):
+    app, _, _, _ = radio_pages
+    notices = []
+    questions = []
+    monkeypatch.setattr(
+        ui.messagebox, "showinfo", lambda title, message, **_: notices.append(message)
+    )
+    monkeypatch.setattr(
+        ui.messagebox,
+        "askyesno",
+        lambda title, message, **_: questions.append(message) or False,
+    )
+
+    def import_archive(owner, source, *, pack_name, confirm_version):
+        assert owner is app
+        if source == "duplicate.zip":
+            return {"status": "duplicate"}
+        assert not confirm_version(pack_name, 1, 2, 3)
+        return {"status": "cancelled"}
+
+    monkeypatch.setattr(
+        ui.netmon_projectm_sidecar, "install_projectm_preset_archive", import_archive
+    )
+    assert app._import_projectm_preset_archive_path("duplicate.zip")
+    assert notices and notices[-1] == app.radio_projectm_preset_hint_var.get()
+    assert not app._import_projectm_preset_archive_path("new.zip", pack_name="MilkDrop")
+    assert "MilkDrop" in questions[-1]
+    assert all(str(number) in questions[-1] for number in (1, 2, 3))
+
+
 def test_control_buttons_reach_existing_actions(radio_pages, monkeypatch):
     app, actions, _, _ = radio_pages
     calls = []

@@ -44,6 +44,25 @@ Gedanken einfach unter dem passenden Thema oder ganz unten ergänzen.
   weiter funktionieren. Dafür nur die wegwerfbare VM verwenden.
 - [ ] Danach die folgenden vorgemerkten Wünsche gemeinsam wieder aufgreifen.
 
+## Gemeinsamer Datenordner unter Dokumente
+
+- [ ] **`Dokumente/NetMonRoots` als gemeinsamen Standard einführen.** NetMon,
+  Standalone-Radio, Linux Command Reader und Secure Browser verwenden den
+  Dokumentenordner des Benutzers (XDG). Jede App legt ihre eigenen Unterordner
+  unter `NetMonRoots/Daten` bei Bedarf an und funktioniert auch einzeln installiert.
+  Internes und Standalone-Radio teilen `Daten/Radio` mit Aufnahmen, Favoriten
+  und projectM-Presets.
+- [ ] **Sicherungen und Exporte bündeln.** `NetMonRoots/Sicherungen` als
+  Standardziel neben `Daten` vorsehen. Update-Assistent, Datensicherung und
+  Wiederherstellung auf den gemeinsamen Pfad abstimmen. Vorhandene Sicherungen
+  weiter lesen können. Ablage für Caches und temporäre Laufzeitdateien abstimmen.
+- [ ] **Übernahme vorhandener Daten mit Vorschau.** Bisherige NetMon-Ordner
+  unter `Dokumente` und `Documents` sowie bekannte Reader- und
+  Secure-Browser-Ablagen prüfen, Konflikte anzeigen und interne Pfade beim
+  Umstieg berücksichtigen. Lose Ordner wie `Keys`, `Logs` und `diagnostics`
+  erst bei geklärter Herkunft und nach Bestätigung übernehmen. Neuinstallation,
+  Upgrade und Wiederherstellung aller vier Programme separat prüfen.
+
 ## Setup: Versionsprüfung und Neuerungen
 
 - [ ] Einstellung ergänzen: **„Darf NetMon beim Start auf neue Versionen prüfen?“**
@@ -212,12 +231,13 @@ Favoriten-Praxistest vom Benutzer als erledigt bestätigt.
   Vom Benutzer am 15.11.2026 als abgeschlossen bestätigt.
 - [ ] Beim späteren Installationstest den Zufallsmodus einschließlich
   Filterauswahl und Verlauf per Backup/Restore unter anderem Benutzer prüfen.
-- [ ] **Genau die heutige MilkDrop-Auswahl separat nachladen.** Die 9.037 Presets
-  und 137 Texturen aus `MilkDrop-Zufallsauswahl-100MB.zip` über den Preset-Import
-  nach dem Download von [`mdpresets.zip`](https://sourceforge.net/projects/mdpresetpack/files/mdpresets.zip/download)
-  bereitstellen. Die bytegenau geprüfte Auswahl anhand relativer Pfade und
-  SHA256-Prüfsummen aus `52kpresets` übernehmen. Nutzungsbedingungen mit
-  [ravermeister85, Maintainer des Milk Drop Preset Packs](https://sourceforge.net/projects/mdpresetpack/) klären.
+- [x] **MilkDrop-Download und lokalen ZIP-Import verlinken.** Der Preset-Manager
+  in NetMon und im Standalone-Radio öffnet
+  [`mdpresets.zip`](https://sourceforge.net/projects/mdpresetpack/files/mdpresets.zip/download)
+  im Browser. Das neue Radio-Paket enthält den Import und die projectM-Engine.
+  Der Sammler hat von der Weitergabe seines Archivs abgeraten.
+- [ ] Beim nächsten Website-Upload die bisherige Radio-DEB mit der beigepackten
+  MilkDrop-Auswahl durch die neue DEB ersetzen und die Downloadtexte angleichen.
 - [ ] **Vor Veröffentlichung: NetMon Radio einem Security-Scan unterziehen.**
   Die neuen Icon-/SVG-Abrufwege, den Zufallsmodus und die Schutzkapseln einbeziehen;
   außerdem die Mehrfachaufnahme einschließlich ICY-Metadatenkanal, Dateiveröffentlichung
