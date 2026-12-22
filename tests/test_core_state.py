@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from netmon.core import state
 
 
@@ -52,14 +54,21 @@ def test_documents_dir_uses_dokumente_when_documents_missing(monkeypatch, tmp_pa
     assert state.get_netmon_documents_dir() == str(home / "Dokumente" / "NetMon")
 
 
-def test_documents_dir_falls_back_to_documents(monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    "language,expected", [("C.UTF-8", "Documents"), ("de_DE.UTF-8", "Dokumente")]
+)
+def test_documents_dir_follows_system_language(
+    monkeypatch, tmp_path, language, expected
+):
+    monkeypatch.setenv("LC_ALL", language)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     home = tmp_path / "home"
     home.mkdir(mode=0o700)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.delenv("XDG_DOCUMENTS_DIR", raising=False)
 
-    assert state.get_netmon_documents_dir() == str(home / "Documents" / "NetMon")
-    assert (home / "Documents" / "NetMon").is_dir()
+    assert state.get_netmon_documents_dir() == str(home / expected / "NetMon")
+    assert (home / expected / "NetMon").is_dir()
 
 
 def test_documents_subdir_ignores_blank_parts(monkeypatch, tmp_path):

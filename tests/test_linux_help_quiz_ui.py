@@ -371,6 +371,13 @@ def test_full_app_builds_quiz_with_actual_catalog_and_smoke_startup_patches(
     )
 
     errors = []
+    # Production launches the separate Reader. Exercise the retained Tk quiz
+    # component explicitly instead of expecting its button on the launcher.
+    from netmon.ui.tabs.linux_help_tab import build_linux_help_tab
+
+    monkeypatch.setattr(
+        "netmon.app.build_linux_reader_launcher_tab", build_linux_help_tab
+    )
     # Startup queries are synthetic; this test exercises the real widget builders.
     monkeypatch.setattr(
         subprocess,

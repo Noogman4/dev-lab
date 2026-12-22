@@ -1,4 +1,5 @@
 import re
+import os
 import subprocess
 import sys
 import json
@@ -19,7 +20,11 @@ def test_main_deb_builder_uses_debian_compliant_install_locations():
     assert 'ASSETS_ROOT="$PKG_DIR/usr/share/netmon/assets"' in source
     assert 'FUN_ASSETS_ROOT="$ASSETS_ROOT/fun"' in source
     assert 'DOCS_ROOT="$PKG_DIR/usr/share/doc/netmon"' in source
-    assert 'NETMON_HOME="/usr/lib/netmon"' in source
+    assert '"$ROOT_DIR/packaging/netmon" "$PKG_DIR/usr/bin/netmon"' in source
+    launcher = (PROJECT_ROOT / "packaging/netmon").read_text()
+    assert 'NETMON_HOME="/usr/lib/netmon"' in launcher
+    assert 'exec /usr/bin/python3 -I "$NETMON_HOME/netmon/main.py" "$@"' in launcher
+    assert "PYTHONPATH" not in launcher
     assert "seed_netmon_log_pics_for_home" not in source
     assert 'APP_ROOT="$PKG_DIR/opt/netmon"' not in source
 
@@ -112,6 +117,7 @@ def test_final_permission_normalization_keeps_all_launchers_executable(tmp_path)
         "usr/bin/netmon",
         "usr/lib/netmon/netmon/app.py",
         "usr/lib/netmon/netmon/core/rkhunter_manager.py",
+        "usr/lib/netmon/netmon/core/mozilla_esr_apt.py",
         "usr/lib/netmon/tools/secure_browser_manager/browser_container_builder.py",
     ]
     for name in files:
@@ -227,6 +233,60 @@ def test_stable_suite_keeps_uninstall_manual_owned_by_manager(tmp_path, monkeypa
     assert sorted(path.name for path in manual.iterdir()) == ["netmon.1.gz"]
 
 
+def test_shell_builder_installs_esr_policy_at_declared_path(tmp_path):
+    source = (PROJECT_ROOT / "scripts/build_netmon_deb.sh").read_text()
+    function = re.search(r"(?ms)^copy_file\(\) \{.*?^\}", source)[0]
+    call = next(
+        line
+        for line in source.replace("\\\n", " ").splitlines()
+        if line.startswith(
+            'copy_file "$ROOT_DIR/packaging/com.netmonroots.NetMon.firefox-esr.policy"'
+        )
+    )
+    subprocess.run(
+        ["bash", "-eu", "-c", function + "\n" + call],
+        env=dict(os.environ, ROOT_DIR=str(PROJECT_ROOT), PKG_DIR=str(tmp_path)),
+        cwd=tmp_path,
+        check=True,
+    )
+    name = "com.netmonroots.NetMon.firefox-esr.policy"
+    policy = tmp_path / "usr/share/polkit-1/actions" / name
+    assert policy.read_bytes() == (PROJECT_ROOT / "packaging" / name).read_bytes()
+    assert policy.stat().st_mode & 0o777 == 0o644
+    assert not (tmp_path / "+").exists()
+
+
+def test_stable_suite_updates_browser_downloads_and_state_together(monkeypatch):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import promote_netmon_suite_deb as promotion
+
+    assert {
+        "core/state.py",
+        "features/web_browser_downloads.py",
+        "core/browser_domains.py",
+        "modules/secure_browser/manager.py",
+        "modules/secure_browser/service.py",
+        "ui/tabs/download_scan_tab.py",
+    }.issubset(promotion.RUNTIME_UPDATES)
+
+
+def test_esr_policy_directories_are_traversable_with_restrictive_umask(
+    tmp_path, monkeypatch
+):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import promote_netmon_suite_deb as promotion
+
+    previous_umask = os.umask(0o007)
+    try:
+        promotion.stage_esr_policy(tmp_path)
+    finally:
+        os.umask(previous_umask)
+
+    polkit = tmp_path / "usr/share/polkit-1"
+    assert polkit.stat().st_mode & 0o777 == 0o755
+    assert (polkit / "actions").stat().st_mode & 0o777 == 0o755
+
+
 def test_suite_rejects_runtime_file_unreadable_by_normal_users(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
     import promote_netmon_suite_deb as promotion
@@ -246,7 +306,9 @@ def test_suite_rejects_runtime_file_unreadable_by_normal_users(tmp_path, monkeyp
     assert not control.with_name("md5sums").exists()
 
     module.chmod(0o644)
+    module.parent.chmod(0o700)
     promotion.update_control(tmp_path, "1.1.22")
+    assert module.parent.stat().st_mode & 0o777 == 0o755
     assert (
         "usr/lib/netmon/netmon/core/projectm_pack_files.py"
         in control.with_name("md5sums").read_text()

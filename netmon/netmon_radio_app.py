@@ -7595,6 +7595,13 @@ def main(argv=None, *, prepare_start=None):
             if netmon_radio_core.standalone_radio_is_running():
                 netmon_radio_core.request_standalone_radio_show()
                 return 0
+        elif (
+            not args.headless_smoke
+            and not netmon_radio_core.radio_transition_in_progress("standalone")
+        ):
+            from netmon.main import _show_startup_splash
+
+            _show_startup_splash(radio=True)
 
         app = NetMonRadioApp(start_theme=args.theme, started_from=args.started_from)
         if args.headless_smoke:

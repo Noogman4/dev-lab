@@ -8,6 +8,18 @@ Gedanken einfach unter dem passenden Thema oder ganz unten ergänzen.
 
 ## Aktuellen Umbau abschließen
 
+- [ ] **NetMon-Startbild beim nächsten Paketbuild austauschen.**
+  Das bestätigte Wurzelleuchten aus `tools/netmon_roots_wurzelleuchten.gif`
+  als Startanimation von NetMon übernehmen. Das Startbild wie im Linux
+  Command Reader und im Secure Browser für 6.000 ms anzeigen. Das fertige
+  Paket auf das ausgelieferte GIF und die Anzeigedauer beim Start prüfen.
+- [ ] **Startbilder von Secure Browser und Command Reader in den nächsten Paketbuild übernehmen.**
+  Beide Programme zeigen im Quellstand den originalen NetMon-Roots-Schriftzug
+  unter der Baum-Animation. Darunter steht der jeweilige Programmname in
+  Baumblau und in der größeren, geprüften Schrift. Für Suite und separate
+  Downloads die Komponenten aus den aktualisierten Quellen bauen und die
+  gepinnten Paket-Eingaben für den Release aktualisieren. Im Paket jeweils das
+  Startbild mitsamt Schriftzug und die sechs Sekunden Anzeigezeit prüfen.
 - [x] **DNS-Anzeigen für die Beta vereinheitlichen.**
   Am 15.11.2026 lokal korrigiert: DNS-Status, Health-Bericht, Konfigurationsprüfung
   und DNS-Guard-Details verwenden dieselbe Darstellung der Routing-Auswertung.
@@ -71,6 +83,17 @@ Gedanken einfach unter dem passenden Thema oder ganz unten ergänzen.
 - [ ] Mit der Website unter `site/` abstimmen: Versionsangabe und Neuerungstexte
   müssen zur jeweiligen Veröffentlichung passen. Ausgangspunkt der vorhandenen
   manuellen Prüfung ist `netmonroots.com/latest-version.json`.
+- [ ] **Zwei Zeilen für NetMonRoots-Hinweise reservieren.** Oben rechts unter
+  „Über dieses Programm“ steht eine kurze Meldung. In Setup lässt sich
+  „Updates und Hinweise von NetMonRoots anzeigen“ ein- und ausschalten.
+  Vorschlag für den Standard: aus. Bei aktivierter Option fragt NetMon beim
+  Start im Hintergrund an, höchstens einmal täglich. Denkbare Quelle ist
+  `netmonroots.com/latest-version.json`, ergänzt um Meldung und Ablaufdatum.
+  Ein verfügbares NetMon-Update hat Vorrang vor allgemeinen Hinweisen, etwa
+  zum Digital Independence Day oder zu einem neuen Reader-Tutorial. Die
+  Meldung bleibt ruhig stehen. Ohne gültige Meldung bleiben die Zeilen leer.
+  Die Anzeige enthält Klartext und optional einen Link zu netmonroots.com.
+  Download und Installation erfolgen nach einer bewussten Nutzeraktion.
 
 Noch zu entscheiden: Standard der Einstellung, Prüfhäufigkeit, Text/Umfang des
 Popups und ob eine Meldung je Version nur einmal erscheint. Diese Einzelheiten
@@ -78,8 +101,9 @@ sind Brainstorming, keine bereits festgelegte Umsetzung.
 
 ## APT-Paketquelle auf netmonroots.com
 
-- [ ] **Internen NetMon-Browser später mit Mozillas Firefox-ESR-Paket betreiben.**
-  Im isolierten Test prüfen, ob das offizielle Paket direkt in der
+- [ ] **Direkten Firefox-ESR-Updateweg für den internen NetMon-Browser abnehmen.**
+  Der Update-Knopf verwendet Mozillas offizielles Paket und eine temporäre
+  APT-Konfiguration. Im isolierten Test prüfen, ob das Paket direkt in der
   NetMon-Sandbox mit eigenem Profil, Schutzregeln, Downloads und Ton läuft.
   Den bestehenden NetMonRoots-ESR-Update-Weg bis zu einem erfolgreichen
   Installations- und Update-Test weiter verwenden.

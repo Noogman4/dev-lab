@@ -831,8 +831,7 @@ class AiOnlineService:
             for idx, msg in enumerate(recent_messages):
                 role = msg.get("role", "user")
                 text = (msg.get("content") or "").strip()
-                if role != "assistant":
-                    text = self._redact_outbound(text, credentials[0]).strip()
+                text = self._redact_outbound(text, credentials[0]).strip()
                 if not text:
                     continue
 

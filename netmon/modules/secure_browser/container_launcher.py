@@ -17,7 +17,7 @@ from tools.secure_browser_manager.browser_container_builder import (
     maintenance_read,
 )
 
-from . import sandbox, session
+from . import sandbox, security_key, session
 from .sandbox import BrowserSandboxError
 
 
@@ -51,6 +51,17 @@ def _container_policies(container):
     return {"policies": policies}
 
 
+def _warn_security_key(message):
+    print(f"Secure Browser: {message}", file=sys.stderr)
+    if os.environ.get("MOZ_DESKTOP_FILE"):
+        from tkinter import TclError, messagebox
+
+        try:
+            messagebox.showwarning("Secure Browser", message)
+        except TclError:
+            pass
+
+
 def run_container(container):
     if not container.is_absolute() or not (container / "profile").is_dir():
         raise BrowserSandboxError("Der eigene Secure-Browser-Profilordner fehlt.")
@@ -69,6 +80,13 @@ def run_container(container):
                 [sys.executable, "-EsB", str(container / "browser_lock.py"), str(lock)],
                 check=True,
             )
+        try:
+            allow_security_key = security_key.enabled(container)
+        except (OSError, ValueError):
+            _warn_security_key(
+                "Die Freigabe des USB-Sicherheitsschlüssels konnte nicht gelesen werden."
+            )
+            allow_security_key = False
         with (
             session._display_socket(title="Secure Browser") as (
                 wayland,
@@ -76,7 +94,14 @@ def run_container(container):
             ),
             session._private_bus(wayland.parent) as (bus, daemon),
             sandbox._launch_link(
-                runtime, container, wayland, bus, None, policies=policies
+                runtime,
+                container,
+                wayland,
+                bus,
+                None,
+                policies=policies,
+                allow_security_key=allow_security_key,
+                warn_security_key=_warn_security_key,
             ) as processes,
         ):
             while session._display_running(

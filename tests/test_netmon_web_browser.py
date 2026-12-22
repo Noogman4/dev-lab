@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import stat
 import subprocess
+from threading import Event
 from types import SimpleNamespace
 import tkinter as tk
 from tkinter import ttk
@@ -13,7 +14,7 @@ from tkinter import ttk
 import pytest
 
 from netmon.app import App
-from netmon.core import standalone_menu
+from netmon.core import mozilla_esr_apt, standalone_menu
 from netmon.features import links_controller, web_browser_controller as routing
 from netmon.features import web_browser_downloads, web_browser_launcher
 from netmon.features import web_browser_updates
@@ -141,38 +142,33 @@ def test_setup_checkbox_is_default_off_and_saves_from_confirmed_row(
     assert [payload[routing.SETTING] for payload in saved] == [True, False]
 
 
-def test_setup_controls_bookmark_and_open_download_folder(
+def test_setup_checkbox_order_and_download_bookmark(
     tk_root, browser_setup_app, download_settings, monkeypatch
 ):
-    folder, bookmarks = download_settings
+    _folder, bookmarks = download_settings
     app = browser_setup_app
     monkeypatch.setattr(
         routing.messagebox,
         "showerror",
         lambda _title, text, **_kwargs: pytest.fail(text),
     )
-    opened = []
-
-    def open_path(path, **_kwargs):
-        opened.append(path)
-        return path.is_dir()
-
-    app._open_path_with_xdg_open = open_path
     build_settings_browser(app, tk_root)
     group = tk_root.winfo_children()[0]
-    bookmark, button = [
-        widget
-        for widget in group.winfo_children()
-        if int(widget.grid_info()["row"]) in (5, 6)
+    checks = [w for w in group.winfo_children() if isinstance(w, ttk.Checkbutton)]
+    assert [w.cget("text") for w in checks] == [
+        "Eigenen Browser aktivieren",
+        "Eigenen Browser im Menü anzeigen",
+        "Passwörter im Browser speichern erlauben",
+        "Browser-Downloads als Lesezeichen im Dateimanager anzeigen",
+        "Benachrichtigungsanfragen blockieren",
+        "Verlauf beim Beenden löschen",
     ]
-    assert isinstance(bookmark, ttk.Checkbutton)
-    assert isinstance(button, ttk.Button)
+    assert [int(w.grid_info()["row"]) for w in checks] == list(range(6))
+    assert {int(w.grid_info()["column"]) for w in checks} == {0}
+    bookmark = checks[3]
     assert not bookmark.instate(["selected"])
     assert not bookmarks.exists()
 
-    button.invoke()
-    assert opened == [folder]
-    assert folder.is_dir()
     bookmark.invoke()
     assert bookmark.instate(["selected"])
     assert web_browser_downloads.bookmark_enabled()
@@ -181,100 +177,143 @@ def test_setup_controls_bookmark_and_open_download_folder(
     assert not web_browser_downloads.bookmark_enabled()
 
 
-def test_setup_password_checkbox_saves_and_reverts_failed_writes(
-    tk_root, browser_setup_app, download_settings, monkeypatch
+@pytest.mark.parametrize(
+    ("setting", "variable", "default"),
+    [
+        (session.PASSWORD_SETTING, "var_netmon_browser_passwords", False),
+        (
+            session.BLOCK_NOTIFICATIONS_SETTING,
+            "var_netmon_browser_block_notifications",
+            True,
+        ),
+        (session.CLEAR_HISTORY_SETTING, "var_netmon_browser_clear_history", False),
+    ],
+)
+def test_setup_policy_checkbox_saves_and_reverts_failed_writes(
+    tk_root,
+    browser_setup_app,
+    download_settings,
+    monkeypatch,
+    setting,
+    variable,
+    default,
 ):
     app = browser_setup_app
     monkeypatch.setattr(routing.messagebox, "showerror", lambda *_args, **_kw: None)
     saved = []
 
     def save(**_kwargs):
-        saved.append(app.settings[session.PASSWORD_SETTING])
+        saved.append(app.settings[setting])
         return len(saved) != 2
 
     app.save_settings = save
     build_settings_browser(app, tk_root)
-    password = next(
+    check = next(
         widget
         for widget in tk_root.winfo_children()[0].winfo_children()
         if isinstance(widget, ttk.Checkbutton)
-        and str(widget.cget("variable")) == str(app.var_netmon_browser_passwords)
+        and str(widget.cget("variable")) == str(getattr(app, variable))
     )
-    assert not password.instate(["selected"])
-    password.invoke()
-    assert app.settings[session.PASSWORD_SETTING] is True
-    password.invoke()
-    assert password.instate(["selected"])
-    assert app.settings[session.PASSWORD_SETTING] is True
-    password.invoke()
-    assert not password.instate(["selected"])
-    assert saved == [True, False, False]
+    assert check.instate(["selected"]) is default
+    check.invoke()
+    assert app.settings[setting] is (not default)
+    check.invoke()
+    assert check.instate(["selected"]) is (not default)
+    assert app.settings[setting] is (not default)
+    check.invoke()
+    assert check.instate(["selected"]) is default
+    assert saved == [not default, default, default]
 
 
 @pytest.mark.parametrize("value", [True, False, "true", None])
-def test_password_policy_reads_saved_boolean_without_touching_logins(
+def test_browser_policies_read_saved_booleans_without_touching_logins(
     tmp_path, monkeypatch, value
 ):
     config = tmp_path / "Config" / "config.json"
     config.parent.mkdir()
     if value is not None:
-        config.write_text(json.dumps({session.PASSWORD_SETTING: value}))
+        config.write_text(
+            json.dumps(
+                {
+                    session.PASSWORD_SETTING: value,
+                    session.BLOCK_NOTIFICATIONS_SETTING: value,
+                    session.CLEAR_HISTORY_SETTING: value,
+                }
+            )
+        )
     monkeypatch.setattr(session, "netmon_documents_path", lambda: str(tmp_path))
     state = tmp_path / "state"
     login_file = state / "profile" / "logins.json"
     login_file.parent.mkdir(parents=True)
     login_file.write_text("test-sentinel")
-    enabled = session._password_manager_enabled()
     policy = session._browser_policies(
-        state, Path("/firefox"), allow_passwords=enabled
+        state, Path("/firefox"), settings=session._load_browser_settings()
     )["policies"]
     assert policy["PasswordManagerEnabled"] is (value is True)
     assert policy["OfferToSaveLogins"] is (value is True)
+    assert ("Notifications" in policy["Permissions"]) is (value is not False)
+    if value is True:
+        clearing = policy["SanitizeOnShutdown"]
+        assert {key for key, enabled in clearing.items() if enabled} == {
+            "History",
+            "Locked",
+        }
+        assert clearing["Cookies"] is False
+        assert clearing["Sessions"] is False
+    else:
+        assert "SanitizeOnShutdown" not in policy
     assert login_file.read_text() == "test-sentinel"
 
 
-def test_browser_update_button_reports_package_status(
+def test_invalid_selection_warns_in_setup_even_offline(
+    tk_root, browser_setup_app, monkeypatch, tmp_path
+):
+    def invalid_selection():
+        raise mozilla_esr_apt.RuntimeStateError("invalid")
+
+    monkeypatch.setattr(session, "FIREFOX_DIR", tmp_path)
+    monkeypatch.setattr(session, "FIREFOX_UPDATE_DIR", tmp_path / "missing")
+    monkeypatch.setattr(session, "_managed_runtime", lambda path: path)
+    monkeypatch.setattr(session, "_runtime_version", lambda path: (153, 7, 0))
+    monkeypatch.setattr(mozilla_esr_apt, "active_runtime", invalid_selection)
+    build_settings_browser(browser_setup_app, tk_root)
+    group = tk_root.winfo_children()[0]
+    version, _ = [w for w in group.winfo_children() if isinstance(w, ttk.Label)]
+    assert "Ersatzversion" in version.cget("text")
+    assert "153.7.0" in version.cget("text")
+
+
+def test_browser_update_button_reports_installed_mozilla_package(
     tk_root, browser_setup_app, download_settings, monkeypatch
 ):
-    monkeypatch.setattr(web_browser_updates, "installed_version", lambda: (153, 7, 0))
+    monkeypatch.setattr(
+        web_browser_updates, "installed_status", lambda: ((153, 7, 0), False)
+    )
     monkeypatch.setattr(
         web_browser_updates,
-        "check_for_update",
-        lambda: web_browser_updates.UpdateStatus((153, 7, 0), (153, 9, 0), False),
+        "update_browser",
+        lambda *_args: web_browser_updates.UpdateStatus((153, 9, 0), (153, 9, 0), True),
     )
     build_settings_browser(browser_setup_app, tk_root)
     group = tk_root.winfo_children()[0]
-    button = next(
-        widget
-        for widget in group.winfo_children()
-        if isinstance(widget, ttk.Button) and int(widget.grid_info()["row"]) == 3
-    )
-    status = next(
-        widget
-        for widget in group.winfo_children()
-        if isinstance(widget, ttk.Label) and int(widget.grid_info()["row"]) == 4
-    )
+    (button,) = [w for w in group.winfo_children() if isinstance(w, ttk.Button)]
+    version, status = [w for w in group.winfo_children() if isinstance(w, ttk.Label)]
+    assert button.cget("text") == "Firefox ESR aktualisieren"
+    assert int(version.grid_info()["row"]) == int(button.grid_info()["row"]) == 6
+    assert not status.winfo_manager()
     button.invoke()
+    assert int(status.grid_info()["row"]) == 7
     assert button.instate(["disabled"])
     tk_root.after(300, tk_root.quit)
     tk_root.mainloop()
     text = status.getvar(status.cget("textvariable"))
     assert "153.9.0" in text
-    assert "kein passendes NetMon-Paket" in text
+    assert "beim nächsten Browserstart verwendet" in text
+    assert version.getvar(version.cget("textvariable")) == "Firefox ESR 153.9.0"
     assert not button.instate(["disabled"])
 
 
-@pytest.mark.parametrize(
-    ("candidate", "available"),
-    [
-        ("153.9.0esr+netmon1", True),
-        ("153.8.0esr+netmon1", False),
-        ("(none)", False),
-    ],
-)
-def test_update_check_reads_mozilla_esr_and_consults_apt_cache(
-    monkeypatch, candidate, available
-):
+def test_legacy_esr_build_still_reads_mozilla_release_metadata(monkeypatch):
     class Response(BytesIO):
         status = 200
 
@@ -294,18 +333,99 @@ def test_update_check_reads_mozilla_esr_and_consults_apt_cache(
         def close(self):
             pass
 
-    def apt_policy(command, **_kwargs):
-        assert command == ["/usr/bin/apt-cache", "policy", "netmon-web-browser-esr"]
-        return SimpleNamespace(
-            stdout=f"netmon-web-browser-esr:\n  Candidate: {candidate}\n"
-        )
-
     monkeypatch.setattr(web_browser_updates.http.client, "HTTPSConnection", Connection)
-    monkeypatch.setattr(web_browser_updates, "installed_version", lambda: (153, 7, 0))
-    monkeypatch.setattr(web_browser_updates.subprocess, "run", apt_policy)
-    assert web_browser_updates.check_for_update() == web_browser_updates.UpdateStatus(
-        (153, 7, 0), (153, 9, 0), available
+    assert web_browser_updates.latest_esr_release() == "153.9.0esr"
+
+
+def test_esr_update_publishes_new_runtime_without_waiting_for_the_profile(
+    monkeypatch, tmp_path
+):
+    package = mozilla_esr_apt.Candidate("153.9.0esr~build1", "amd64", 1024, "a" * 64)
+    monkeypatch.setattr(mozilla_esr_apt, "available_package", lambda: package)
+    monkeypatch.setattr(mozilla_esr_apt, "installed_package", lambda: None)
+    monkeypatch.setattr(
+        web_browser_updates, "installed_version", lambda: package.release
     )
+    events = []
+    runtime = mozilla_esr_apt.ActiveRuntime(package.version, tmp_path / "mozilla", "")
+
+    def install(found, *, repair):
+        assert found is package
+        assert not repair
+        events.append("installed")
+
+    monkeypatch.setattr(
+        session,
+        "_lock_profile",
+        lambda _: pytest.fail("Update locked a running profile"),
+    )
+    monkeypatch.setattr(web_browser_updates, "_install_package", install)
+    monkeypatch.setattr(
+        mozilla_esr_apt,
+        "active_runtime",
+        lambda: runtime if "installed" in events else None,
+    )
+    monkeypatch.setattr(
+        session, "_internal_browser_runtime", lambda _path: runtime.directory
+    )
+    monkeypatch.setattr(session, "_runtime_version", lambda _path: package.release)
+    result = web_browser_updates.update_browser(events.append, Event())
+    assert events == ["installing", "installed"]
+    assert result == web_browser_updates.UpdateStatus(
+        package.release, package.release, True
+    )
+
+
+def test_esr_update_repairs_current_package_if_runtime_is_unusable(
+    monkeypatch, tmp_path
+):
+    package = mozilla_esr_apt.Candidate("153.9.0esr~build1", "amd64", 1024, "a" * 64)
+    monkeypatch.setattr(mozilla_esr_apt, "available_package", lambda: package)
+    monkeypatch.setattr(mozilla_esr_apt, "installed_package", lambda: package.version)
+    installed = []
+    active = mozilla_esr_apt.ActiveRuntime(package.version, tmp_path / "mozilla", "")
+
+    def runtime(_path):
+        if not installed:
+            raise session.BrowserSandboxError("Unvollständige Runtime")
+        return active.directory
+
+    def repair(found, *, repair):
+        assert found is package and repair
+        installed.append(package)
+
+    monkeypatch.setattr(session, "_internal_browser_runtime", runtime)
+    monkeypatch.setattr(session, "_runtime_version", lambda _path: package.release)
+    monkeypatch.setattr(
+        mozilla_esr_apt, "active_runtime", lambda: active if installed else None
+    )
+    monkeypatch.setattr(web_browser_updates, "_install_package", repair)
+    result = web_browser_updates.update_browser(lambda _step: None, Event())
+    assert result.updated and result.installed == package.release
+
+
+def test_internal_browser_runtime_prefers_verified_mozilla_at_equal_esr(
+    monkeypatch, tmp_path
+):
+    bundled, legacy, mozilla = (
+        tmp_path / name for name in ("bundled", "legacy", "mozilla")
+    )
+    for path in (bundled, legacy, mozilla):
+        path.mkdir()
+    monkeypatch.setattr(session, "FIREFOX_DIR", bundled)
+    monkeypatch.setattr(session, "FIREFOX_UPDATE_DIR", legacy)
+    monkeypatch.setattr(session, "_managed_runtime", lambda path: path)
+    monkeypatch.setattr(
+        session, "_runtime_version", lambda path: (153, 9 if path != bundled else 8, 0)
+    )
+    monkeypatch.setattr(mozilla_esr_apt, "active_runtime", lambda: None)
+    assert session._internal_browser_runtime(bundled) == legacy
+    monkeypatch.setattr(
+        mozilla_esr_apt,
+        "active_runtime",
+        lambda: mozilla_esr_apt.ActiveRuntime("153.9.0esr~build1", mozilla, ""),
+    )
+    assert session._internal_browser_runtime(bundled) == mozilla
 
 
 @pytest.mark.skipif(
@@ -422,9 +542,10 @@ def test_dedicated_browser_reuses_strict_policy_with_general_web_access():
     }
     assert policy["Permissions"] == {
         name: {"BlockNewRequests": True, "Locked": True}
-        for name in ("Camera", "Microphone", "Location")
+        for name in ("Camera", "Microphone", "Location", "Notifications")
     }
     assert "Autoplay" not in policy["Permissions"]
+    assert "SanitizeOnShutdown" not in policy
     assert policy["EnableTrackingProtection"] == {
         "Category": "strict",
         "Locked": True,
@@ -487,6 +608,32 @@ def test_missing_provisioned_runtime_is_reported_without_starting(
             "Bitte das Paket netmon-web-browser-runtime installieren.",
             None,
         )
+    finally:
+        browser.close()
+        browser._worker.join(timeout=5)
+
+
+def test_invalid_runtime_selection_is_reported_without_losing_worker(
+    tmp_path, monkeypatch
+):
+    url = "https://example.org/"
+    browser = session.BrowserSession(tmp_path / "profile")
+    started = Event()
+    start_attempts = []
+
+    def serve_profile(*_args):
+        start_attempts.append(True)
+        if len(start_attempts) == 1:
+            raise session.BrowserSandboxError("Ungültige Laufzeitauswahl")
+        started.set()
+
+    monkeypatch.setattr(browser, "_serve_profile", serve_profile)
+    browser.open(url)
+    try:
+        assert browser._errors.get(timeout=5) == ("Ungültige Laufzeitauswahl", None)
+        browser.open(url)
+        assert started.wait(5)
+        assert browser._worker.is_alive()
     finally:
         browser.close()
         browser._worker.join(timeout=5)

@@ -1,11 +1,11 @@
 # Git-ignored package assets admitted into signed release builds only with this exact SHA-256.
 # Format: <sha256>  <repository-relative path>
 bc956860c35c444f9e728c68795e34731947183eeb47cc11c59a93c763fc4997  netmon/features/Code-the-Classics.zip
-f3f53ddb53728fc03428e6a525f559e40f1aaa3d01dae5a4c42a2fe58e4c5975  site/packages/linux-command-reader-amd64.deb
+7aa536a2b433ac041091d137bfa60c90e5503d1e600256e6434598cb47b558fd  dist/qt-20261222/linux-command-reader-amd64.deb
 e6ebba35d9ab338a1010b0b38096fdf265309d208f7bee858d4a2c5410ac4f3c  site/packages/netmonroots-suite17-amd64.deb
-d1cfb061e6c3039bd7082b87eea482ec9a27ecdbef874e477eee29d9d0ea7daa  site/packages/secure-browser-amd64.deb
-cbeb1774ad5acc5516522fc79b2cadf5cbc0afe6e9c99d241741cb732634b799  dist/standalone-system/linux-command-reader-amd64.deb
-029a4725b4055d7621a900f4bca0464cd6f41268ff0e381655b86c05dc597fd1  dist/standalone-system/secure-browser-amd64.deb
+025bacfe9c70dd092b8cb56a65be1e28c8ca871aa51b0e8265819c09688eeee9  dist/qt-20261222/secure-browser-amd64.deb
+e3b5d100aebaf1ad907a09ddde79f062e0b3e9bb5cc28debc92b5dd7f4565d22  dist/standalone-system/qt-20261222/linux-command-reader-amd64.deb
+c00e9ca1730f6b0f7d13365c0c06ef8331730f7a90195dc6bd82d403c4eb4100  dist/standalone-system/qt-20261222/secure-browser-amd64.deb
 340545c07f25821cced51522372e3691a0370434090110687e25ae152f77147b  dist/radio-website/netmon-radio-amd64.deb
 59d3245692ab4522bac50a8fe06d55e5783f95fe0bae9416bc93b113d3d8bc99  dist/netmon-firefox-esr/153.9.0esr/firefox-153.9.0esr.tar.xz
 ae600791bb04def3f25485952741e3a63300a3456dda029fff7b8fe10a62240a  dist/netmon-firefox-esr/153.9.0esr/SHA256SUMS

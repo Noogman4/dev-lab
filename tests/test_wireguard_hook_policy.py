@@ -123,3 +123,28 @@ def test_comment_only_hook_names_do_not_block_safe_profiles(comment):
     data = SAFE + (comment + "\n").encode()
     payload = wg.ProfileSnapshot.from_bytes("synthetic", "safe", data).payload()
     assert own.checked_import_payload(payload) == ("safe", data.decode())
+
+
+@pytest.mark.parametrize("separator", ["\r", "\v", "\f", "\x1f", "\x85", "\u2028"])
+def test_unsupported_control_characters_reject_even_a_hook_free_profile(separator):
+    data = SAFE + f"# comment{separator}end\n".encode()
+    payload = {
+        "name": "safe",
+        "content": data.decode(),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "hooks": [],
+    }
+    with pytest.raises(own.OwnershipError, match="unzulässige Steuerzeichen"):
+        wg.ProfileSnapshot.from_bytes("synthetic", "safe", data)
+    with pytest.raises(own.OwnershipError, match="unzulässige Steuerzeichen"):
+        own.checked_import_payload(payload)
+    with pytest.raises(own.OwnershipError, match="unzulässige Steuerzeichen"):
+        own.reject_wireguard_hooks(data)
+
+
+def test_hook_free_profile_preserves_crlf_bytes_and_hash():
+    data = SAFE.replace(b"\n", b"\r\n") + b"\t# comment\r\n"
+    snapshot = wg.ProfileSnapshot.from_bytes("synthetic", "safe", data)
+    assert snapshot.data == data
+    assert snapshot.sha256 == hashlib.sha256(data).hexdigest()
+    assert own.checked_import_payload(snapshot.payload()) == ("safe", data.decode())

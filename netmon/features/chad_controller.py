@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import tempfile
 import threading
 import time
 from datetime import datetime
@@ -1322,13 +1323,24 @@ def save_chad_analysis_to_file(app):
 
     payload = _chad_transcript_snapshot(app, transcript, source_name)
 
+    temporary_path = None
     try:
-        if str(path).lower().endswith(".txt"):
-            with open(path, "w", encoding="utf-8") as handle:
+        destination = os.path.abspath(path)
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=os.path.dirname(destination),
+            prefix=".netmon-chad-",
+            delete=False,
+        ) as handle:
+            temporary_path = handle.name
+            os.fchmod(handle.fileno(), 0o600)
+            if destination.lower().endswith(".txt"):
                 handle.write(transcript)
-        else:
-            with open(path, "w", encoding="utf-8") as handle:
+            else:
                 json.dump(payload, handle, indent=2, ensure_ascii=False)
+        os.replace(temporary_path, destination)
+        temporary_path = None
         app.chad_analysis_status_var.set(
             _tr(app, "chad_status_analysis_saved", "Analyse gespeichert.")
             + f" {os.path.basename(path)}"
@@ -1342,6 +1354,12 @@ def save_chad_analysis_to_file(app):
             ).format(error=exc)
         )
         log_chad_error(app, "Save", str(exc))
+    finally:
+        if temporary_path is not None:
+            try:
+                os.unlink(temporary_path)
+            except OSError:
+                pass
 
 
 def load_chad_analysis_from_file(app):

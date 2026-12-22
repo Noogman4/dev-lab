@@ -1,7 +1,6 @@
 """Manage the private D-Bus and the lifetime of NetMon's Firefox profile."""
 
 from contextlib import ExitStack, contextmanager
-from configparser import ConfigParser, Error as ConfigError
 import fcntl
 import logging
 from functools import partial
@@ -17,6 +16,7 @@ from threading import Event, Thread
 import time
 from urllib.parse import quote_from_bytes
 
+from netmon.core import mozilla_esr_apt
 from netmon.core.import_limits import load_bounded_json
 from netmon.core.private_logs import _private_directory
 from netmon.core.state import netmon_documents_path
@@ -31,6 +31,8 @@ from .sandbox import BrowserSandboxError
 FIREFOX_DIR = Path("/opt/netmon-web-browser/firefox")
 FIREFOX_UPDATE_DIR = Path("/opt/netmon-web-browser-esr/firefox")
 PASSWORD_SETTING = "netmon_browser_passwords_enabled"
+BLOCK_NOTIFICATIONS_SETTING = "netmon_browser_block_notifications"
+CLEAR_HISTORY_SETTING = "netmon_browser_clear_history"
 _DAEMON = "/usr/bin/dbus-daemon"
 _SEND = "/usr/bin/dbus-send"
 _SETPRIV = "/usr/bin/setpriv"
@@ -101,41 +103,61 @@ def managed_runtime_error():
 
 
 def _runtime_version(runtime):
-    parser = ConfigParser(interpolation=None)
     try:
-        with (runtime / "platform.ini").open(encoding="utf-8") as source:
-            parser.read_file(source)
-        version = parser["Build"]["Milestone"]
-        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-            raise ValueError
-    except (OSError, UnicodeError, ConfigError, KeyError, ValueError) as exc:
-        raise BrowserSandboxError(
-            "Die Firefox-ESR-Version kann nicht geprüft werden."
-        ) from exc
-    return tuple(map(int, version.split(".")))
+        return mozilla_esr_apt.runtime_version(runtime)
+    except mozilla_esr_apt.RuntimeStateError as exc:
+        raise BrowserSandboxError(str(exc)) from exc
 
 
 def _internal_browser_runtime(path):
-    if path != FIREFOX_DIR or not os.path.lexists(FIREFOX_UPDATE_DIR):
+    if path != FIREFOX_DIR:
         return _managed_runtime(path)
-    update = _managed_runtime(FIREFOX_UPDATE_DIR)
-    if not os.path.lexists(path):
-        return update
-    bundled = _managed_runtime(path)
-    return update if _runtime_version(update) >= _runtime_version(bundled) else bundled
+    return _select_internal_runtime()[0]
+
+
+def _select_internal_runtime():
+    path = FIREFOX_DIR
+    paths = []
+    errors = []
+    active = None
+    fallback = False
+    try:
+        active = mozilla_esr_apt.active_runtime()
+        if active is not None:
+            paths.append(active.directory)
+    except (OSError, mozilla_esr_apt.RuntimeStateError) as exc:
+        errors.append(str(exc))
+        fallback = True
+    if os.path.lexists(FIREFOX_UPDATE_DIR):
+        paths.append(FIREFOX_UPDATE_DIR)
+    if not paths or os.path.lexists(path):
+        paths.append(path)
+    candidates = []
+    for candidate in paths:
+        try:
+            runtime = _managed_runtime(candidate)
+            candidates.append((_runtime_version(runtime), runtime))
+        except (OSError, BrowserSandboxError) as exc:
+            errors.append(str(exc))
+            if active is not None and active.directory == candidate:
+                fallback = True
+    if not candidates:
+        raise BrowserSandboxError("\n".join(errors))
+    version, runtime = max(candidates, key=lambda candidate: candidate[0])
+    return runtime, version, fallback
 
 
 def internal_browser_version():
     return _runtime_version(_internal_browser_runtime(FIREFOX_DIR))
 
 
-def _password_manager_enabled():
+def _load_browser_settings():
     config = Path(netmon_documents_path()) / "Config" / "config.json"
     try:
         settings = load_bounded_json(config, 8 * 1024 * 1024, label="NetMon")
     except (OSError, ValueError):
-        return False
-    return isinstance(settings, dict) and settings.get(PASSWORD_SETTING) is True
+        return {}
+    return settings if isinstance(settings, dict) else {}
 
 
 def _private_runtime_dir():
@@ -408,7 +430,8 @@ def _firefox_has_bus_name(path):
     return reply.returncode == 0 and b"org.mozilla." in reply.stdout
 
 
-def _browser_policies(state_dir, runtime, *, nested_x11=False, allow_passwords=False):
+def _browser_policies(state_dir, runtime, *, nested_x11=False, settings=None):
+    settings = settings if settings is not None else {}
     spec = ContainerSpec(
         name="NetMon Browser",
         path=state_dir,
@@ -416,11 +439,12 @@ def _browser_policies(state_dir, runtime, *, nested_x11=False, allow_passwords=F
         source_firefox_dir=runtime,
         homepage_url="about:blank",
         security_profile="strict",
-        allow_password_manager=allow_passwords is True,
+        allow_password_manager=settings.get(PASSWORD_SETTING) is True,
         enable_website_filter=False,
     )
     policies = build_policies_payload(spec)["policies"]
     policies.pop("DisablePocket", None)
+    policies["DisableAppUpdate"] = True
     policies["DNSOverHTTPS"] = {"Enabled": False, "Locked": True}
     policies["HttpsOnlyMode"] = "force_enabled"
     policies["DisableSecurityBypass"] = {
@@ -443,6 +467,22 @@ def _browser_policies(state_dir, runtime, *, nested_x11=False, allow_passwords=F
         capability: {"BlockNewRequests": True, "Locked": True}
         for capability in ("Camera", "Microphone", "Location")
     }
+    if settings.get(BLOCK_NOTIFICATIONS_SETTING) is not False:
+        policies["Permissions"]["Notifications"] = {
+            "BlockNewRequests": True,
+            "Locked": True,
+        }
+    if settings.get(CLEAR_HISTORY_SETTING) is True:
+        policies["SanitizeOnShutdown"] = {
+            "History": True,
+            "Cookies": False,
+            "Sessions": False,
+            "Cache": False,
+            "FormData": False,
+            "SiteSettings": False,
+            "OfflineApps": False,
+            "Locked": True,
+        }
     # Firefox skips locked exception preferences when applying the strict category.
     policies["EnableTrackingProtection"] = {
         "Category": "strict",
@@ -572,7 +612,7 @@ class BrowserSession:
                 self.state_dir,
                 runtime,
                 nested_x11=display_process is not None,
-                allow_passwords=_password_manager_enabled(),
+                settings=_load_browser_settings(),
             )
             args = (runtime, self.state_dir, wayland, bus)
             handoff = partial(self._handoff, args, policies=policies, audio_fd=audio_fd)

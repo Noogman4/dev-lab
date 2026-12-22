@@ -586,6 +586,10 @@ def _worker(root, output, parent_net, *, gui=False, security=False, projectm=Fal
     original_read = os.read
     recording_init_restore = None
     try:
+        if gui:
+            parent_mount = os.environ.get("NETMON_PARENT_MOUNT_NS")
+            if not parent_mount or os.readlink("/proc/self/ns/mnt") == parent_mount:
+                raise RuntimeError("Refusing GUI probe in host mount namespace")
         current_net = os.readlink("/proc/self/ns/net")
         assert current_net != parent_net, "Refusing to alter host loopback"
         assert [name for _index, name in socket.if_nameindex()] == ["lo"]
@@ -645,8 +649,22 @@ def _worker(root, output, parent_net, *, gui=False, security=False, projectm=Fal
         # This sysctl belongs to the verified NEW network namespace above.
         # Preserve the production icon policy's mandatory default ports.
         Path("/proc/sys/net/ipv4/ip_unprivileged_port_start").write_text("0")
-        # bwrap refuses unexpected inherited capabilities. These were needed
-        # only to bring up the already-verified private loopback interface.
+        if gui:
+            # Inside unshare's private mount namespace expose only this run's
+            # private output at /tmp. Its original ancestors are unmapped here.
+            # Playback helpers still create their usual first-level sandboxes.
+            private_tmp = Path("/tmp")
+            if root.is_relative_to(private_tmp):
+                raise RuntimeError("GUI probe requires a checkout outside /tmp")
+            if output.stat().st_uid != os.getuid() or output.stat().st_mode & 0o077:
+                raise RuntimeError("GUI probe requires private output")
+            subprocess.run(
+                ["/usr/bin/mount", "-n", "-i", "--bind", str(output), "/tmp"],
+                check=True,
+                env=ENV,
+            )
+            output = private_tmp
+        # Drop the setup capabilities before starting any service or GUI.
         _drop_namespace_caps()
         results["test_network_namespace"] = current_net
         from netmon.core import radio_sandbox as sandbox
@@ -1701,6 +1719,7 @@ def run(root, output, *, gui=False, security=False, projectm=False):
         "--map-current-user",
         "--keep-caps",
         "--net",
+        *(["--mount", "--propagation", "private"] if gui else []),
         "--fork",
         "--kill-child=KILL",
         str(root / ".venv/bin/python"),
@@ -1721,7 +1740,7 @@ def run(root, output, *, gui=False, security=False, projectm=False):
     try:
         result = subprocess.run(
             command,
-            env=ENV,
+            env={**ENV, "NETMON_PARENT_MOUNT_NS": os.readlink("/proc/self/ns/mnt")},
             cwd=root,
             capture_output=True,
             text=True,

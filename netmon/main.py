@@ -6,10 +6,16 @@ import argparse
 from contextlib import contextmanager
 import os
 import re
+import select
 import shutil
 import subprocess
 import sys
+from time import monotonic
 import traceback
+
+if __package__ in (None, "") and sys.flags.isolated:
+    # The installed launcher runs this file by its fixed absolute path.
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 try:
     from PIL import Image, ImageTk
@@ -352,13 +358,19 @@ def _show_startup_support_dialog(title: str, detail: str = "", log_path: str = "
     return result["package_path"]
 
 
+STARTUP_ART_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), os.pardir, "tools")
+)
+ROOTS_STARTUP_GIF = os.path.join(STARTUP_ART_DIR, "netmon_roots_wurzelleuchten.gif")
+
+
 def _startup_splash_candidates():
-    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
     return [
-        os.path.join(repo_root, "tools", "netmon_roots_splash.gif"),
-        os.path.join(repo_root, "tools", "netmon_roots_splash.png"),
-        os.path.join(repo_root, "tools", "netmon_roots_startup.png"),
-        os.path.join(repo_root, "tools", "netmon.png"),
+        ROOTS_STARTUP_GIF,
+        os.path.join(STARTUP_ART_DIR, "netmon_roots_splash.gif"),
+        os.path.join(STARTUP_ART_DIR, "netmon_roots_splash.png"),
+        os.path.join(STARTUP_ART_DIR, "netmon_roots_startup.png"),
+        os.path.join(STARTUP_ART_DIR, "netmon.png"),
     ]
 
 
@@ -459,16 +471,17 @@ def _center_geometry_on_primary_monitor(
     return width, height, pos_x, pos_y
 
 
-def _load_startup_splash_frames(root, splash_path):
+def _iter_startup_splash_frames(root, splash_path, *, max_side=576):
     with Image.open(splash_path) as image:
-        if getattr(image, "is_animated", False):
+        animated = getattr(image, "is_animated", False)
+        if animated:
             bounds = _detect_primary_monitor_bounds()
             screen_width, screen_height = (
                 bounds[2:]
                 if bounds
                 else (root.winfo_screenwidth(), root.winfo_screenheight())
             )
-            side = max(1, min(576, screen_width * 4 // 5, screen_height * 4 // 5))
+            side = max(1, min(max_side, screen_width * 4 // 5, screen_height * 4 // 5))
             scale = min(side / image.width, side / image.height)
         else:
             scale = 0.7
@@ -477,29 +490,36 @@ def _load_startup_splash_frames(root, splash_path):
             max(1, int(image.height * scale)),
         )
         resample = getattr(Image, "Resampling", Image).LANCZOS
-        frames = []
-        for index in range(getattr(image, "n_frames", 1)):
-            image.seek(index)
-            delay = max(20, image.info.get("duration", 100) or 100)
+        index = 0
+        while True:
+            try:
+                image.seek(index)
+            except EOFError:
+                return
+            delay = max(20, image.info.get("duration", 100) or 100) if animated else 0
             resized = image.convert("RGBA").resize(target_size, resample)
-            frames.append((ImageTk.PhotoImage(resized, master=root), delay))
-        return frames
+            yield ImageTk.PhotoImage(resized, master=root), delay
+            index += 1
 
 
-def _show_startup_splash(duration_ms: int = 6000):
-    splash_path = _startup_splash_path()
-    if not splash_path:
+def _show_startup_splash(
+    duration_ms: int = 6000, *, wait_for_window=False, radio=False
+):
+    splash_path = ROOTS_STARTUP_GIF if radio else _startup_splash_path()
+    if not splash_path or (radio and not os.path.isfile(splash_path)):
         return
+    max_side = 640 if radio else 576
 
     try:
         import tkinter as _tk
     except Exception:
         return
 
-    root = None
+    root = frames = None
     try:
         with x_input_method_bypass():
             root = _tk.Tk()
+        root.withdraw()
         root.overrideredirect(True)
         root.configure(bg="#05070d")
         try:
@@ -507,16 +527,18 @@ def _show_startup_splash(duration_ms: int = 6000):
         except Exception:
             pass
 
-        frames = []
+        scaled_photo = None
+        delay = 0
         if Image is not None and ImageTk is not None:
             try:
-                frames = _load_startup_splash_frames(root, splash_path)
+                frames = _iter_startup_splash_frames(
+                    root, splash_path, max_side=max_side
+                )
+                scaled_photo, delay = next(frames)
             except Exception:
                 pass
 
-        if frames:
-            scaled_photo = frames[0][0]
-        else:
+        if scaled_photo is None:
             photo = _tk.PhotoImage(file=splash_path)
             scaled_photo = photo
             try:
@@ -545,18 +567,22 @@ def _show_startup_splash(duration_ms: int = 6000):
         )
         label.pack()
 
-        if len(frames) > 1:
-
-            def show_frame(index):
-                photo, delay = frames[index]
-                label.configure(image=photo)
-                root.after(delay, show_frame, (index + 1) % len(frames))
-
-            root.after(frames[0][1], show_frame, 1)
-
         root.update_idletasks()
         width = max(1, label.winfo_reqwidth())
         height = max(1, label.winfo_reqheight())
+        if radio:
+            # The shared artwork has two taglines below the wordmark.
+            # Cover that area with the Radio caption at the same scale.
+            caption = _tk.Label(
+                label,
+                text="Radio",
+                bg="#030302",
+                fg="#17f7f8",
+                font=("DejaVu Sans", -max(1, round(32.5 * width / 1040)), "bold"),
+                bd=0,
+                pady=0,
+            )
+            caption.place(relwidth=1, rely=791 / 856, relheight=48 / 856)
         width, height, pos_x, pos_y = _center_geometry_on_primary_monitor(
             width,
             height,
@@ -564,7 +590,43 @@ def _show_startup_splash(duration_ms: int = 6000):
             fallback_screen_height=root.winfo_screenheight(),
         )
         root.geometry(f"{width}x{height}+{pos_x}+{pos_y}")
-        root.after(max(250, int(duration_ms)), root.destroy)
+        root.deiconify()
+        root.update_idletasks()
+
+        def show_frame():
+            nonlocal frames
+            started = monotonic()
+            try:
+                frame = next(frames, None)
+                if frame is None:
+                    frames = _iter_startup_splash_frames(
+                        root, splash_path, max_side=max_side
+                    )
+                    frame = next(frames)
+                photo, frame_delay = frame
+                label.configure(image=photo)
+                root._startup_splash_photo = photo
+                elapsed_ms = int((monotonic() - started) * 1000)
+                root.after(max(1, frame_delay - elapsed_ms), show_frame)
+            except Exception:
+                pass  # Keep the last available image visible.
+
+        def minimum_time_elapsed():
+            try:
+                sys.stdout.buffer.write(b"1")
+                sys.stdout.buffer.flush()
+            except OSError:
+                root.destroy()
+
+        def parent_pipe_closed(_file, _mask):
+            root.destroy()
+
+        close_splash = minimum_time_elapsed if wait_for_window else root.destroy
+        if wait_for_window:
+            root.createfilehandler(sys.stdin, _tk.READABLE, parent_pipe_closed)
+        root.after(max(250, int(duration_ms)), close_splash)
+        if delay:
+            root.after(delay, show_frame)
         root.mainloop()
     except Exception:
         if root is not None:
@@ -572,6 +634,64 @@ def _show_startup_splash(duration_ms: int = 6000):
                 root.destroy()
             except Exception:
                 pass
+    finally:
+        if frames is not None:
+            frames.close()
+
+
+@contextmanager
+def _startup_splash_process():
+    try:
+        splash = subprocess.Popen(
+            [
+                sys.executable,
+                "-I",
+                os.path.abspath(__file__),
+                "--startup-splash-worker",
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+        )
+    except OSError:
+        yield None
+        return
+    try:
+        yield splash
+    finally:
+        splash.stdin.close()
+        splash.stdout.close()
+        try:
+            splash.wait(timeout=0.5)
+        except subprocess.TimeoutExpired:
+            splash.kill()
+            splash.wait()
+
+
+def _show_main_window(app, tk, splash):
+    # The worker signals when its minimum display time has elapsed. EOF also
+    # releases the main window if the worker could not display the image.
+    readiness = select.poll()
+    readiness.register(splash.stdout, select.POLLIN)
+    readiness.poll(10_000)
+
+    mapped = tk.BooleanVar(master=app, value=False)
+
+    def mark_mapped(event):
+        if event.widget is app:
+            mapped.set(True)
+
+    binding = app.bind("<Map>", mark_mapped, add="+")
+    app.deiconify()
+    app.update_idletasks()
+    if not app.winfo_viewable():
+        timeout = app.after(1000, mapped.set, True)
+        try:
+            if not mapped.get():
+                app.wait_variable(mapped)
+        finally:
+            app.after_cancel(timeout)
+        app.update_idletasks()
+    app.unbind("<Map>", binding)
 
 
 def _smoke_noop(*_args, **_kwargs):
@@ -696,7 +816,14 @@ def main(argv=None):
         action="store_true",
         help="Create the NetMon GUI once, skip heavy startup actions, and exit.",
     )
+    parser.add_argument(
+        "--startup-splash-worker", action="store_true", help=argparse.SUPPRESS
+    )
     args, unknown_args = parser.parse_known_args(argv)
+
+    if args.startup_splash_worker:
+        _show_startup_splash(wait_for_window=True)
+        return 0
 
     if args.browser:
         from netmon.features.web_browser_launcher import run_from_menu
@@ -785,8 +912,10 @@ def main(argv=None):
         return 1
 
     try:
-        _show_startup_splash()
-        app = App(start_theme=args.theme)
+        with _startup_splash_process() as splash:
+            app = App(start_theme=args.theme, start_hidden=splash is not None)
+            if splash is not None:
+                _show_main_window(app, tk, splash)
         app.mainloop()
         return 0
     except TkError as e:

@@ -3,10 +3,14 @@
 
 import argparse
 import hashlib
+from inspect import getsource
 import json
 import os
 from pathlib import Path, PurePosixPath
 import pwd
+import re
+import select
+import signal
 import stat
 import subprocess
 import sys
@@ -36,10 +40,79 @@ MODULES = {
     "netmon/core/lifecycle.py",
 }
 
+
+def _process_application(process):
+    """Identify only the Python entry point, never arguments to that entry point."""
+    try:
+        argv = (process / "cmdline").read_bytes().split(b"\0")
+        executable = Path(os.fsdecode(argv[0])).name
+        launchers = {
+            "netmon": "NetMon",
+            "netmon-radio": "NetMon Radio",
+            "secure-browser": "Secure Browser",
+            "netmon-secure-browser": "Secure Browser",
+        }
+        if executable in launchers:
+            if executable == "netmon" and b"--browser" in argv[1:]:
+                return "NetMon-Browser"
+            return launchers[executable]
+        if not re.fullmatch(r"python(?:3(?:\.[0-9]+)?)?", executable):
+            return None
+        arguments = iter(argv[1:])
+        for argument in arguments:
+            if argument == b"-m":
+                module = next(arguments, b"")
+                if module in (b"netmon", b"netmon.main"):
+                    return "NetMon-Browser" if b"--browser" in arguments else "NetMon"
+                return {
+                    b"netmon.netmon_radio_app": "NetMon Radio",
+                    b"secure_browser": "Secure Browser",
+                    b"secure_browser.__main__": "Secure Browser",
+                }.get(module)
+            if argument == b"--":
+                argument = next(arguments, b"")
+                break
+            if argument in (b"-W", b"-X"):
+                next(arguments, None)
+            elif argument.startswith((b"-W", b"-X")) or re.fullmatch(
+                rb"-[bBdEhiIOPqRsSuvx]+", argument
+            ):
+                continue
+            elif argument.startswith(b"-") or not argument:
+                return None
+            else:
+                break
+        else:
+            return None
+        script = Path(os.fsdecode(argument))
+        if not script.is_absolute():
+            script = (process / "cwd").readlink() / script
+        if script.parent.name == "netmon":
+            return {
+                "app.py": "NetMon",
+                "main.py": "NetMon",
+                "netmon_radio_app.py": "NetMon Radio",
+            }.get(script.name)
+    except (FileNotFoundError, PermissionError, ProcessLookupError):
+        pass
+    return None
+
+
+def _running_applications():
+    applications = []
+    for process in Path("/proc").iterdir():
+        if process.name.isdecimal():
+            application = _process_application(process)
+            if application is not None:
+                applications.append((int(process.name), application))
+    return sorted(applications)
+
+
 # Only this fixed, standard-library program runs under sudo. It never imports
 # Python from the selected package. APT alone runs package maintainer scripts.
-ROOT_INSTALL = r"""
-import hashlib, os, stat, subprocess, sys, tempfile
+ROOT_INSTALL = (
+    getsource(_process_application) + "\n" + getsource(_running_applications) + r"""
+import hashlib, os, re, stat, subprocess, sys, tempfile
 from pathlib import Path
 SYSTEM_ENV = {"PATH":"/usr/sbin:/usr/bin:/sbin:/bin", "LANG":"C.UTF-8", "LC_ALL":"C.UTF-8", "HOME":"/root", "TMPDIR":"/var/tmp"}
 
@@ -70,21 +143,10 @@ def check_firewall():
     subprocess.run(['/usr/bin/python3', '-I', str(helper), 'removal'], input='{}', text=True, check=True, env=SYSTEM_ENV)
 
 def check_closed():
-    for process in Path('/proc').iterdir():
-        if not process.name.isdigit():
-            continue
-        try:
-            args = (process / 'cmdline').read_bytes().split(bytes([0]))
-        except (FileNotFoundError, PermissionError, ProcessLookupError):
-            continue
-        name = Path(os.fsdecode(args[0])).name
-        modules = {b'netmon', b'netmon.main', b'netmon.netmon_radio_app', b'secure_browser'}
-        scripts = (b'/netmon/app.py', b'/netmon/main.py', b'/netmon_radio_app.py')
-        python_app = name.startswith('python') and (
-            any(a.endswith(scripts) for a in args[1:]) or
-            any(a == b'-m' and i + 1 < len(args) and args[i + 1] in modules for i, a in enumerate(args)))
-        if name in {'netmon', 'netmon-radio', 'secure-browser', 'netmon-secure-browser'} or python_app:
-            raise ValueError('Close NetMon, Radio and Secure Browser first (PID ' + process.name + ')')
+    applications = _running_applications()
+    if applications:
+        pid, application = applications[0]
+        raise ValueError(f'Close {application} (PID {pid}) before installing.')
 
 def install(source, expected_hash, expected_version):
     if os.geteuid() != 0:
@@ -123,6 +185,7 @@ def install(source, expected_hash, expected_version):
             subprocess.run(['/usr/bin/dpkg', '--compare-versions', version, 'gt', expected_version], check=True, env=SYSTEM_ENV)
         if installed_version() != expected_version:
             raise ValueError('Installed version changed while preparing the package')
+        check_closed()
         return subprocess.run(['/usr/bin/apt-get', '--no-remove', 'install', '--no-install-recommends', package], env=SYSTEM_ENV).returncode
 
 if __name__ == '__main__':
@@ -132,6 +195,7 @@ if __name__ == '__main__':
         print('Installation stopped: ' + str(exc), file=sys.stderr)
         sys.exit(1)
 """
+)
 
 
 def installed_version():
@@ -153,40 +217,17 @@ def installed_version():
     raise ValueError("NetMon-Paketstatus muss zuerst mit APT geklaert werden: " + state)
 
 
+class ApplicationsRunning(ValueError):
+    def __init__(self, applications):
+        self.applications = applications
+        names = ", ".join(f"{name} (PID {pid})" for pid, name in applications)
+        super().__init__(f"Beende zuerst {names}.")
+
+
 def ensure_closed():
-    """Recognize exact application arguments, never command text embedded in -c."""
-    for process in Path("/proc").iterdir():
-        if not process.name.isdigit():
-            continue
-        try:
-            args = (process / "cmdline").read_bytes().split(b"\0")
-        except (FileNotFoundError, PermissionError, ProcessLookupError):
-            continue
-        name = Path(os.fsdecode(args[0])).name
-        modules = {
-            b"netmon",
-            b"netmon.main",
-            b"netmon.netmon_radio_app",
-            b"secure_browser",
-        }
-        scripts = (b"/netmon/app.py", b"/netmon/main.py", b"/netmon_radio_app.py")
-        python_app = name.startswith("python") and (
-            any(a.endswith(scripts) for a in args[1:])
-            or any(
-                a == b"-m" and i + 1 < len(args) and args[i + 1] in modules
-                for i, a in enumerate(args)
-            )
-        )
-        if (
-            name
-            in {"netmon", "netmon-radio", "secure-browser", "netmon-secure-browser"}
-            or python_app
-        ):
-            raise ValueError(
-                "NetMon, Radio und Secure Browser zuerst schliessen (PID "
-                + process.name
-                + ")."
-            )
+    applications = _running_applications()
+    if applications:
+        raise ApplicationsRunning(applications)
 
 
 def copy_package(source, destination):
@@ -342,12 +383,75 @@ def confirm(message):
         return False
 
 
+def _require_own_process(process):
+    uid = os.geteuid()
+    for line in (process / "status").read_text().splitlines():
+        if line.startswith("Uid:"):
+            if uid != 0 and line.split()[1:] == [str(uid)] * 4:
+                return
+            break
+    raise ValueError(
+        f"PID {process.name} laeuft unter einem anderen Konto. Bitte dort beenden."
+    )
+
+
+def _ask_to_close_application(pid, application):
+    process = Path("/proc") / str(pid)
+    target = f"{application} (PID {pid})"
+    try:
+        fd = os.pidfd_open(pid)
+    except ProcessLookupError:
+        return
+    try:
+        waiter = select.poll()
+        waiter.register(fd, select.POLLIN)
+        for signum, timeout, question in (
+            (
+                signal.SIGTERM,
+                6000,
+                f"{target} ist noch offen. Prozess beenden? Ungespeicherte Arbeit kann verloren gehen.",
+            ),
+            (
+                signal.SIGKILL,
+                2000,
+                f"{target} läuft noch. Beenden erzwingen?",
+            ),
+        ):
+            if waiter.poll(0) or _process_application(process) != application:
+                return
+            _require_own_process(process)
+            approved = confirm(question)
+            if waiter.poll(0) or _process_application(process) != application:
+                return
+            if not approved:
+                raise ValueError(f"{target} bleibt geoeffnet.")
+            _require_own_process(process)
+            signal.pidfd_send_signal(fd, signum)
+            if waiter.poll(timeout):
+                print(f"{target} wurde beendet.", flush=True)
+                return
+        raise ValueError(f"{target} konnte nicht beendet werden.")
+    except (FileNotFoundError, ProcessLookupError):
+        return
+    finally:
+        os.close(fd)
+
+
+def _ensure_closed_interactively():
+    try:
+        ensure_closed()
+    except ApplicationsRunning as exc:
+        for pid, application in exc.applications:
+            _ask_to_close_application(pid, application)
+        ensure_closed()
+
+
 def run_assistant(package, backup_parent=None):
     if os.geteuid() == 0:
         raise ValueError(
             "Diesen Assistenten ohne sudo starten. Root wird erst fuer APT angefordert."
         )
-    ensure_closed()
+    _ensure_closed_interactively()
     current = installed_version()
     print(
         "Vorbereitung, Sicherung und Installation koennen je nach Datenmenge und Datentraeger mehrere Minuten dauern. "
@@ -403,7 +507,7 @@ def run_assistant(package, backup_parent=None):
                 "Keine bekannten NetMon-Benutzerdaten vorhanden; kein Backup erforderlich.",
                 flush=True,
             )
-        ensure_closed()
+        _ensure_closed_interactively()
         # The elevated fixed program rechecks version, identity and the exact
         # reviewed bytes before asking APT to install its root-owned snapshot.
         return subprocess.run(

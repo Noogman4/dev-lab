@@ -1282,7 +1282,7 @@ def test_import_wg_profiles_from_folder_rejects_hook_directives(monkeypatch, tmp
     monkeypatch.setattr(vpn_controller, "_owned_nm_command", lambda *a, **k: None)
     app.import_wg_profiles_from_folder()
 
-    assert warnings and warnings[0][0] == "WireGuard-Hooks nicht erlaubt"
+    assert warnings and warnings[0][0] == "WireGuard-Profil abgelehnt"
     assert any("PostDown" in text and "abgelehnt" in text for text in logs)
     assert not any("1 importiert" in text for text in logs)
 

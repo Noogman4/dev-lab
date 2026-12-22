@@ -80,7 +80,11 @@ def bundle(tmp_path):
     config = (ROOT / "site/download-config.php").read_bytes()
     (source / "download-config.php").write_bytes(config)
     targets = exporter.download_targets(config.decode())
-    for target in targets.values():
+    for target in (
+        *targets.values(),
+        "/verify/RELEASE-SHA256SUMS",
+        "/verify/RELEASE-SHA256SUMS.minisig",
+    ):
         path = source / target[1:]
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -179,7 +183,13 @@ def test_export_keeps_source_and_public_binary_bytes_and_download_targets(bundle
             "linux-command-reader",
         ):
             assert targets[product] + "?dl=1" in text
-        assert targets["sha256sums"] + "?dl=1" in text
+        if page.endswith("downloads.html"):
+            assert "/verify/RELEASE-SHA256SUMS " in text
+            assert "/verify/RELEASE-SHA256SUMS.minisig " in text
+            assert 'minisign -Vm "$verify_dir/RELEASE-SHA256SUMS"' in text
+        else:
+            assert 'href="./downloads.html#netmon-verify"' in text
+            assert 'href="./downloads.html#verify"' in text
     assert "download.php?id=" in (source / "downloads.html").read_text()
 
 
@@ -600,6 +610,8 @@ def test_real_caddy_denies_private_paths_and_serves_public_content(
                 "/en/",
                 "/styles.css",
                 "/app.js",
+                "/verify/RELEASE-SHA256SUMS",
+                "/verify/RELEASE-SHA256SUMS.minisig",
                 *targets.values(),
             ]:
                 status, data, headers = request(path)

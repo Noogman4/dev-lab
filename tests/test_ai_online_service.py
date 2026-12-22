@@ -1,4 +1,5 @@
 import base64
+import json
 
 import pytest
 
@@ -35,6 +36,29 @@ def test_chat_returns_unknown_api_error_when_parsing_fails():
 
     assert success is False
     assert result == "Fehler: Unbekannter API-Fehler\nHTTP-Status: 500"
+
+
+def test_chat_redacts_assistant_history_before_sending(monkeypatch):
+    service = AiOnlineService()
+    service.api_key = "demo"
+    requests = []
+
+    def post(_url, _headers, payload, _timeout=None, **_kwargs):
+        requests.append(payload)
+        return 200, '{"output_text": "ok"}'
+
+    monkeypatch.setattr(service, "_post_json", post)
+    assert service.chat(
+        [
+            {"role": "assistant", "content": "token=synthetic-history-value"},
+            {"role": "user", "content": "Hallo"},
+        ]
+    ) == (True, "ok")
+    assert "synthetic-history-value" not in json.dumps(requests)
+    assistant = next(
+        item for item in requests[0]["input"] if item["role"] == "assistant"
+    )
+    assert assistant["content"][0]["text"] == "token=[REDACTED]"
 
 
 def test_analyze_tracks_token_usage_from_response():

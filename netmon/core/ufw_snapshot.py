@@ -16,6 +16,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import pwd
 import re
 import secrets
 import shlex
@@ -144,6 +145,7 @@ class UfwSnapshotClient:
                 "preflight": "Vorhandene UFW-Regeln widersprechen dem Killswitch; keine Firewalländerung ausgeführt.",
                 "busy": "UFW ist vorübergehend belegt; Vorgang unverändert erneut versuchen.",
                 "not_active": "Geschützter Killswitch ist nicht mehr aktiv; keine erneute Aktivierung angefordert.",
+                "log_unsafe": "Die UFW-Logdatei konnte nicht sicher geöffnet werden.",
             }
             try:
                 response = json.loads(output)
@@ -1944,6 +1946,61 @@ def _ufw_lock(timeout=10):
         os.close(fd)
 
 
+def _truncate_ufw_log(directory, allowed_owners):
+    name = "ufw.log"
+
+    def checked_identity(info):
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid not in allowed_owners
+            or info.st_nlink != 1
+            or info.st_mode & 0o022
+        ):
+            raise SnapshotError("Unsafe UFW log", "log_unsafe")
+        return info.st_dev, info.st_ino
+
+    expected = checked_identity(os.stat(name, dir_fd=directory, follow_symlinks=False))
+    fd = os.open(
+        name,
+        os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
+        dir_fd=directory,
+    )
+    try:
+        if checked_identity(os.fstat(fd)) != expected:
+            raise SnapshotError("UFW log changed while opening", "log_unsafe")
+        os.ftruncate(fd, 0)
+    finally:
+        os.close(fd)
+
+
+def _clear_ufw_log():
+    owners = {0}
+    try:
+        owners.add(pwd.getpwnam("syslog").pw_uid)
+    except KeyError:
+        pass
+
+    try:
+        var_fd = _directory(Path("/var"), 0, Path("/"))
+        try:
+            log_fd = os.open(
+                "log",
+                os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                dir_fd=var_fd,
+            )
+            try:
+                # On supported systems /var/log can be writable by syslog.
+                if os.fstat(log_fd).st_uid != 0:
+                    raise SnapshotError("Unsafe log directory owner", "log_unsafe")
+                _truncate_ufw_log(log_fd, owners)
+            finally:
+                os.close(log_fd)
+        finally:
+            os.close(var_fd)
+    except OSError as exc:
+        raise SnapshotError("Cannot open UFW log", "log_unsafe") from exc
+
+
 def main():
     if (
         os.geteuid() != 0
@@ -1970,15 +2027,22 @@ def main():
             "acknowledge",
             "abort_unmodified",
             "removal",
+            "clear_log",
         }:
             raise SnapshotError("Invalid operation")
         data = sys.stdin.buffer.read(65537)
         if len(data) > 65536:
             raise SnapshotError("Request too large")
         payload = json.loads(data)
+        operation = sys.argv[1]
+        if operation == "clear_log":
+            if payload != {}:
+                raise SnapshotError("Unexpected payload")
+            _clear_ufw_log()
+            print(json.dumps({"protocol": PROTOCOL}))
+            return 0
         with _ufw_lock():
             store = SnapshotStore(NativeUfw())
-            operation = sys.argv[1]
             if operation == "begin":
                 result = store.begin(payload)
             elif operation == "command":

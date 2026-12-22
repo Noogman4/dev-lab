@@ -5,6 +5,12 @@ Das Paket `netmon-manager` stellt „NetMon verwalten“, `netmon-manage`,
 NetMon-App. Seine eigenen Backup- und Prüfhilfen liegen geschützt unter
 `/usr/lib/netmon-manager`; gemeinsam benutzte Dateien gehören nie beiden Paketen.
 
+- **Installieren oder aktualisieren** zeigt noch laufende NetMon-Programme mit
+  Namen und Prozess-ID im Terminal. Nach deiner Zustimmung sendet der Assistent
+  ein reguläres Beendigungssignal an den Prozess deines Kontos. Hängt das
+  Programm weiter, fragt der Assistent erneut, bevor er das Beenden erzwingt.
+- Direkt aus dem Projektordner gestartete NetMon-Sitzungen, etwa über
+  `python3 app.py`, werden ebenfalls erkannt.
 - **Sicherung erstellen** sichert den kompletten NetMon-Ordner oder ausgewählte
   Unterordner an ein externes Ziel und prüft die Sicherung anhand der Prüfsummen.
 - **Sicherung prüfen und wiederherstellen …** zeigt nach der Prüfung eine

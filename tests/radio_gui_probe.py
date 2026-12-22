@@ -100,7 +100,9 @@ def _install_guards(role):
             if kwargs.get("shell") or (name in blocked and not readonly_flatpak):
                 _write(WORK / "guard-error.json", {"command": name})
                 raise AssertionError("Unexpected command in GUI fixture")
-            if name in {"bwrap", "systemd-run"} and "/usr/bin/mpv" in command:
+            if name in {"bwrap", "systemd-run"} and (
+                "/usr/bin/mpv" in command or kwargs.get("stderr") == subprocess.DEVNULL
+            ):
                 kwargs["stderr"] = playback_log
             super().__init__(command, *args, **kwargs)
             standalone = str(Path(__file__).resolve()) in command and name.startswith(
@@ -319,11 +321,13 @@ def _snapshot(app, role, *, handled=0):
         photo = target.__dict__.get("_radio_logo_photo")
         if target.__dict__.get("_radio_logo_loaded_key") and photo is not None:
             result["logo_dimensions"] = [photo.width(), photo.height()]
-            result["logo_pixel"] = target.tk.call(str(photo), "get", 0, 0)
-            result["logo_transparent"] = (
-                target.tk.call(str(photo), "transparency", "get", 1, 0)
-                if photo.width() == 2
-                else None
+            # The two source pixels are scaled and centered in a square.
+            # Sample their outer edges, away from the interpolation boundary.
+            middle = photo.height() // 2
+            result["logo_expected_size"] = target._radio_logo_size()
+            result["logo_pixel"] = target.tk.call(str(photo), "get", 0, middle)
+            result["logo_transparent"] = target.tk.call(
+                str(photo), "transparency", "get", photo.width() - 1, middle
             )
         result.update(
             {
@@ -547,6 +551,8 @@ def _ui_loop(role):
                     panel._test_preset_download_ok = (
                         panel.download_projectm_preset_pack()
                     )
+                    if not panel._test_preset_download_ok:
+                        raise AssertionError(panel.radio_projectm_preset_hint_var.get())
                 finally:
                     ui.simpledialog.askstring = original_prompt
                 panel._test_preset_files = [
@@ -782,8 +788,9 @@ def _scenario():
         assert data["eq"] == [2, -1, 3]
         assert data["search"] == "Sandbox Test"
         assert data["sandbox_state"] == "started"
-        if data.get("logo_dimensions") != [2, 1]:
+        if not data.get("logo_dimensions"):
             return False
+        assert data["logo_dimensions"] == data["logo_expected_size"]
         assert data["logo_pixel"] == [255, 0, 0]
         assert data["logo_transparent"] == 1
         wrapper_pids.add(data["wrapper_pid"])

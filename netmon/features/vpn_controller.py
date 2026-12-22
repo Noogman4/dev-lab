@@ -489,12 +489,13 @@ def _wireguard_import_initialdir(app):
 
 
 def _log_wireguard_import_error(app, operation, error):
-    if isinstance(error, nm_ownership.WireGuardHooksError):
+    if isinstance(
+        error,
+        (nm_ownership.WireGuardHooksError, nm_ownership.WireGuardProfileFormatError),
+    ):
         app.log(f"{operation} abgebrochen: {error}")
         try:
-            messagebox.showwarning(
-                "WireGuard-Hooks nicht erlaubt", str(error), parent=app
-            )
+            messagebox.showwarning("WireGuard-Profil abgelehnt", str(error), parent=app)
         except Exception:
             pass
     elif isinstance(
@@ -4117,7 +4118,10 @@ def import_wireguard_paths_to_networkmanager(
                     job,
                     "Sitzungsaktualisierung fehlgeschlagen; Importreferenz gesichert, Bereinigung separat bestätigen.",
                 )
-    except nm_ownership.WireGuardHooksError as exc:
+    except (
+        nm_ownership.WireGuardHooksError,
+        nm_ownership.WireGuardProfileFormatError,
+    ) as exc:
         failed += 1
         _nm_job_error(session, job, str(exc))
         call_in_ui_thread(

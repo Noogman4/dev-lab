@@ -4,6 +4,7 @@
 import argparse
 import gzip
 import hashlib
+import json
 from pathlib import Path
 import re
 import shutil
@@ -13,6 +14,8 @@ import sys
 from tempfile import TemporaryDirectory
 
 from build_netmon_browser_runtime_deb import BUNDLED_ESR, extract_runtime
+from build_netmon_secure_browser_deb import install_secure_browser_icon
+from build_netmon_standalone_download_debs import COMPONENT_DIR, PACKAGES, digest
 from netmon_appstream import stage_catalog
 from read_netmon_version import (
     ROOT,
@@ -24,21 +27,46 @@ from read_netmon_version import (
 SUITE_SOURCE = "site/packages/netmonroots-suite17-amd64.deb"
 SUITE_VERSION = "1.1.22~beta4+projectm1+suite17"
 SUITE_APP_VERSION = "1.1.22~beta4"
+STARTUP_SPLASH = "tools/netmon_roots_wurzelleuchten.gif"
+CONTAINER_BUILDER = "tools/secure_browser_manager/browser_container_builder.py"
 RUNTIME_UPDATES = (
+    "app.py",
+    "main.py",
+    "core/browser_domains.py",
+    "core/mozilla_esr_apt.py",
+    "core/nm_ownership.py",
     "core/projectm_frontend.py",
     "core/projectm_import_plan.py",
     "core/projectm_pack_files.py",
+    "core/projectm_pixels.py",
+    "core/release_version.py",
+    "core/state.py",
+    "core/support_bundle.py",
+    "core/ufw_snapshot.py",
     "core/user_backup.py",
+    "features/chad_controller.py",
+    "features/vpn_controller.py",
     "features/web_browser_downloads.py",
     "features/web_browser_updates.py",
     "lang/de.json",
     "lang/en.json",
     "modules/secure_browser/browser_audio.py",
+    "modules/secure_browser/container_launcher.py",
+    "modules/secure_browser/manager.py",
+    "modules/secure_browser/network_policy.py",
+    "modules/secure_browser/service.py",
+    "modules/secure_browser/sandbox.py",
+    "modules/secure_browser/security_key.py",
     "modules/secure_browser/session.py",
+    "modules/secure_browser/ui.py",
     "netmon_projectm_sidecar.py",
     "netmon_radio_app.py",
     "netmon_radio_core.py",
+    "services/ai_online_service.py",
+    "ui/assets/netmon-roots-browser.png",
+    "ui/assets/secure-browser.png",
     "ui/radio_preset_progress.py",
+    "ui/tabs/download_scan_tab.py",
     "ui/tabs/settings_browser.py",
     "ui/tabs/settings_tab.py",
 )
@@ -104,29 +132,85 @@ def stage_desktop_catalog(stage):
     stage_catalog(share, metainfo, "netmon", "netmon")
 
 
+def stage_esr_policy(stage):
+    policy = "com.netmonroots.NetMon.firefox-esr.policy"
+    actions = stage / "usr/share/polkit-1/actions"
+    actions.mkdir(parents=True, exist_ok=True)
+    actions.parent.chmod(0o755)
+    actions.chmod(0o755)
+    shutil.copyfile(ROOT / "packaging" / policy, actions / policy)
+    (actions / policy).chmod(0o644)
+
+
+def stage_components(stage):
+    """Replace complete runtime trees so old shared libraries cannot survive."""
+    pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()
+    versions = {}
+    inputs = {}
+    for filename, package, launcher, runtime, _ in PACKAGES:
+        relative = f"{COMPONENT_DIR}/{filename}"
+        with TemporaryDirectory(dir=stage.parent) as directory:
+            # Use the same private copy for hashing, inspection and extraction.
+            base = Path(directory)
+            source = base / filename
+            shutil.copyfile(ROOT / relative, source)
+            inputs[relative] = digest(source)
+            if f"{inputs[relative]}  {relative}" not in pins:
+                raise ValueError(f"Ungültige Paketprüfsumme: {filename}")
+            fields = subprocess.check_output(
+                ["dpkg-deb", "-f", source, "Package", "Architecture", "Version"],
+                text=True,
+            ).splitlines()
+            if (
+                len(fields) != 3
+                or fields[:2] != [f"Package: {package}", "Architecture: amd64"]
+                or not fields[2].startswith("Version: ")
+            ):
+                raise ValueError(f"Unerwartete Paketidentität: {filename}")
+            versions[package] = fields[2].removeprefix("Version: ")
+            payload = base / "payload"
+            subprocess.run(["dpkg-deb", "--extract", source, payload], check=True)
+            binary = Path("usr/bin") / launcher
+            if (payload / binary).is_symlink():
+                if (payload / binary).readlink() != (stage / binary).readlink():
+                    raise ValueError(f"Abweichender Starter: {launcher}")
+            else:
+                if (stage / binary).is_symlink():
+                    raise ValueError(f"Abweichender Starter: {launcher}")
+                shutil.copyfile(payload / binary, stage / binary)
+            shutil.rmtree(stage / runtime)
+            (payload / runtime).rename(stage / runtime)
+    marker = stage / (
+        "usr/lib/netmon-secure-browser/runtime/lib/python3.12/site-packages/"
+        "secure_browser/resources/netmon-managed-runtime"
+    )
+    marker.write_text("NetMonRoots\n", encoding="utf-8")
+    marker.chmod(0o644)
+    return versions, inputs
+
+
 def stage_runtime_updates(stage):
     source = ROOT / "netmon"
     runtime = stage / "usr/lib/netmon/netmon"
     for relative in RUNTIME_UPDATES:
         target = runtime / relative
         shutil.copyfile(source / relative, target)
-        target.chmod(0o644)
-
-    # Keep the pinned suite's additional browser network and USB protections.
-    for patch in ("suite17-browser-playback.patch", "suite17-browser-settings.patch"):
-        subprocess.run(
-            [
-                "patch",
-                "--batch",
-                "--forward",
-                "--fuzz=0",
-                "-p1",
-                "-i",
-                str(ROOT / "packaging/stable" / patch),
-            ],
-            cwd=stage,
-            check=True,
+        target.chmod(
+            0o755 if relative in {"app.py", "core/mozilla_esr_apt.py"} else 0o644
         )
+    builder = runtime.parent / CONTAINER_BUILDER
+    shutil.copyfile(ROOT / CONTAINER_BUILDER, builder)
+    builder.chmod(0o755)
+    splash = runtime.parent / STARTUP_SPLASH
+    shutil.copyfile(ROOT / STARTUP_SPLASH, splash)
+    splash.chmod(0o644)
+
+    launcher = stage / "usr/bin/netmon"
+    shutil.copyfile(ROOT / "packaging/netmon", launcher)
+    launcher.chmod(0o755)
+    stage_esr_policy(stage)
+
+    install_secure_browser_icon(stage, stage / "usr/lib/netmon-secure-browser")
 
     firefox = stage / "opt/netmon-web-browser/firefox"
     with TemporaryDirectory(prefix="verified-esr-", dir=stage.parent) as directory:
@@ -155,7 +239,30 @@ def stage_runtime_updates(stage):
         target.chmod(0o755 if relative.endswith("-renderer") else 0o644)
 
 
-def update_control(stage, version, previous_version=SUITE_VERSION):
+def record_browser_build_inputs(stage, suite_source, components):
+    """Bind the browser-related source overlays and the pinned base to the DEB."""
+
+    inputs = {
+        **components,
+        CONTAINER_BUILDER: digest(stage / "usr/lib/netmon" / CONTAINER_BUILDER),
+        SUITE_SOURCE: digest(suite_source),
+        STARTUP_SPLASH: digest(stage / "usr/lib/netmon" / STARTUP_SPLASH),
+        "packaging/netmon": digest(stage / "usr/bin/netmon"),
+        "packaging/com.netmonroots.NetMon.firefox-esr.policy": digest(
+            stage
+            / "usr/share/polkit-1/actions/com.netmonroots.NetMon.firefox-esr.policy"
+        ),
+        **{
+            f"netmon/{relative}": digest(stage / "usr/lib/netmon/netmon" / relative)
+            for relative in RUNTIME_UPDATES
+        },
+    }
+    manifest = stage / "usr/share/doc/netmon/browser-build-inputs.json"
+    manifest.write_text(json.dumps(inputs, sort_keys=True, indent=2) + "\n")
+    manifest.chmod(0o644)
+
+
+def update_control(stage, version, previous_version=SUITE_VERSION, *, components=None):
     control = stage / "DEBIAN/control"
     new, count = re.subn(
         rf"^Version: {re.escape(previous_version)}$",
@@ -166,6 +273,15 @@ def update_control(stage, version, previous_version=SUITE_VERSION):
     if count != 1:
         raise ValueError("DEB-Version ist nicht eindeutig")
     new = re.sub(
+        r"(?m)^Recommends: (.+)$",
+        lambda line: (
+            line[0]
+            if "pkexec | policykit-1" in line[1]
+            else f"{line[0]}, pkexec | policykit-1"
+        ),
+        new,
+    )
+    new = re.sub(
         r"(?m)^(Provides|Replaces): .+$",
         lambda line: re.sub(
             r"netmon-web-browser-runtime \(= [^)]+\)",
@@ -175,12 +291,24 @@ def update_control(stage, version, previous_version=SUITE_VERSION):
         ),
         new,
     )
+    for package, component_version in (components or {}).items():
+        for field, operator in (("Provides", "="), ("Replaces", "<=")):
+            new, count = re.subn(
+                rf"(?m)^({field}: .*?\b{re.escape(package)} \(){operator} [^)]+\)",
+                lambda match: f"{match[1]}{operator} {component_version})",
+                new,
+            )
+            if count != 1:
+                raise ValueError(f"Fehlender Eintrag für {package} in {field}")
     total = 0
     checksums = []
     for path in sorted(stage.rglob("*")):
         if path.is_relative_to(control.parent):
             continue
         info = path.lstat()
+        if stat.S_ISDIR(info.st_mode):
+            path.chmod(0o755)
+            continue
         if not stat.S_ISREG(info.st_mode):
             continue
         if stat.S_IMODE(info.st_mode) not in {0o644, 0o755}:
@@ -217,10 +345,12 @@ def build(output):
         subprocess.run(
             ["dpkg-deb", "--raw-extract", str(source), str(stage)], check=True
         )
+        versions, inputs = stage_components(stage)
         stage_runtime_updates(stage)
         stage_release_files(stage, version)
         stage_desktop_catalog(stage)
-        update_control(stage, version)
+        record_browser_build_inputs(stage, source, inputs)
+        update_control(stage, version, components=versions)
         result = Path(temp) / output.name
         subprocess.run(
             [

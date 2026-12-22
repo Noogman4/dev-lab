@@ -44,6 +44,7 @@ PACKAGE_INPUTS = (
     "tools/netmon_roots_banner.png",
     "tools/netmon_roots_splash.gif",
     "tools/netmon_roots_splash.png",
+    "tools/netmon_roots_wurzelleuchten.gif",
     "tools/netmon_roots_startup.png",
     "tools/netmon-linux-befehlsdatenbank-v1.csv",
     "tools/secure_browser_manager",

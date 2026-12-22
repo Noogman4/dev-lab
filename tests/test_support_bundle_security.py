@@ -58,10 +58,49 @@ def test_every_candidate_symlink_is_excluded(export_tree, slot):
     assert json.loads(content["manifest.json"])["files"] == []
 
 
+@pytest.mark.parametrize("stem", ["runtime", "network_debug"])
+def test_duplicate_log_names_are_preserved_in_manifest_and_zip(export_tree, stem):
+    _, _, logs, state, _ = export_tree
+    write_private(logs / f"{stem}.log", b"first")
+    write_private(state / "logs" / f"{stem}.log", b"second")
+    with zipfile.ZipFile(bundle.create_support_package()) as archive:
+        names = [f"files/{stem}.log", f"files/{stem}.2.log"]
+        assert archive.namelist() == ["manifest.json", *names]
+        assert json.loads(archive.read("manifest.json"))["files"] == names
+        assert [archive.read(name) for name in names] == [b"first", b"second"]
+
+
 def test_central_network_debug_log_is_included(export_tree):
     _, _, logs, _, _ = export_tree
     write_private(logs / "network_debug.log", b"synthetic central network log")
     assert b"synthetic central network log" in archived_bytes().values()
+
+
+def test_exports_redact_old_logs_and_structured_diagnostics(export_tree):
+    _, reports, logs, _, _ = export_tree
+    write_private(
+        logs / "network_debug.log",
+        b"before\npassword=synthetic-old-value\n"
+        b"-----BEGIN PRIVATE KEY-----\nsynthetic-key-marker\n"
+        b"-----END PRIVATE KEY-----\nafter\n",
+    )
+    write_private(
+        reports / "netmon-report.json",
+        b'{"token": "synthetic-json-value", "message": "kept"}',
+    )
+    contents = archived_bytes()
+    assert b"before" in contents["files/network_debug.log"]
+    assert b"after" in contents["files/network_debug.log"]
+    assert b"synthetic-old-value" not in contents["files/network_debug.log"]
+    assert b"synthetic-key-marker" not in contents["files/network_debug.log"]
+    assert json.loads(contents["files/netmon-report.json"]) == {
+        "token": "[REDACTED]",
+        "message": "kept",
+    }
+    assert set(json.loads(contents["manifest.json"])["files"]) == {
+        "files/network_debug.log",
+        "files/netmon-report.json",
+    }
 
 
 def test_latest_report_ignores_newer_symlink(export_tree):

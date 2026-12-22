@@ -91,6 +91,7 @@ copy_file "$ROOT_DIR/tools/netmon.png" "$TOOLS_ROOT/netmon.png"
 copy_file_if_exists "$ROOT_DIR/tools/netmon-radio.png" "$TOOLS_ROOT/netmon-radio.png"
 copy_file_if_exists "$ROOT_DIR/tools/it_lexikon_linux_hilfe.json" "$TOOLS_ROOT/it_lexikon_linux_hilfe.json"
 copy_file_if_exists "$ROOT_DIR/tools/netmon_roots_banner.png" "$TOOLS_ROOT/netmon_roots_banner.png"
+copy_file "$ROOT_DIR/tools/netmon_roots_wurzelleuchten.gif" "$TOOLS_ROOT/netmon_roots_wurzelleuchten.gif"
 copy_file_if_exists "$ROOT_DIR/tools/netmon_roots_splash.gif" "$TOOLS_ROOT/netmon_roots_splash.gif"
 copy_file_if_exists "$ROOT_DIR/tools/netmon_roots_splash.png" "$TOOLS_ROOT/netmon_roots_splash.png"
 copy_tree_if_exists "$ROOT_DIR/tools/secure_browser_manager" "$TOOLS_ROOT/secure_browser_manager"
@@ -109,14 +110,7 @@ find "$APP_ROOT" -type d \( -name "__pycache__" -o -name ".pytest_cache" -o -nam
 find "$APP_ROOT" -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete
 find "$APP_ROOT" -type d -empty -delete
 
-cat > "$PKG_DIR/usr/bin/netmon" <<'EOF'
-#!/bin/sh
-set -eu
-NETMON_HOME="/usr/lib/netmon"
-export PYTHONPATH="$NETMON_HOME${PYTHONPATH:+:$PYTHONPATH}"
-exec /usr/bin/python3 -m netmon "$@"
-EOF
-chmod 755 "$PKG_DIR/usr/bin/netmon"
+install -m 0755 "$ROOT_DIR/packaging/netmon" "$PKG_DIR/usr/bin/netmon"
 
 cat > "$PKG_DIR/usr/share/applications/netmon.desktop" <<'EOF'
 [Desktop Entry]

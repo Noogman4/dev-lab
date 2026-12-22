@@ -2508,12 +2508,14 @@ class App(TkBase):
         self.minsize(900, 600)
         self.maxsize(screen_width, screen_height)
 
-    def __init__(self, start_theme: str | None = None):
+    def __init__(self, start_theme: str | None = None, *, start_hidden: bool = False):
         prepare_user_files()
         if tk is None:
             raise RuntimeError("tkinter is not available")
         with x_input_method_bypass():
             super().__init__(className="NetMon")
+        if start_hidden:
+            self.withdraw()
         # Widget initialization must not persist partially loaded preferences.
         self._initializing_preferences = True
         self._apply_window_icon()
@@ -9214,7 +9216,15 @@ class App(TkBase):
                         ),
                         "body": self.tr(
                             "tour_tab_settings_sections_body",
-                            "Setup contains General, Backup, Tour and Support.",
+                            "Setup contains General, Browser, Backup, Tour and Support.",
+                        ),
+                    },
+                    {
+                        "target": "btn_browser_update",
+                        "title": self.tr("tour_browser_setup_title", "Setup → Browser"),
+                        "body": self.tr(
+                            "tour_browser_setup_body",
+                            "Review privacy settings and check for Firefox ESR updates here.",
                         ),
                     },
                     {
@@ -20740,6 +20750,8 @@ class App(TkBase):
             "button_sound_enabled": True,
             "netmon_browser_enabled": False,
             "netmon_browser_passwords_enabled": False,
+            "netmon_browser_block_notifications": True,
+            "netmon_browser_clear_history": False,
             "auto_log_clear": False,
             "debug_network_logging": False,
             "strict_protection": True,
@@ -20877,6 +20889,12 @@ class App(TkBase):
             "var_netmon_browser": self.settings.get("netmon_browser_enabled") is True,
             "var_netmon_browser_passwords": (
                 self.settings.get("netmon_browser_passwords_enabled") is True
+            ),
+            "var_netmon_browser_block_notifications": (
+                self.settings.get("netmon_browser_block_notifications") is not False
+            ),
+            "var_netmon_browser_clear_history": (
+                self.settings.get("netmon_browser_clear_history") is True
             ),
             "var_auto_log_clear": bool(self.settings.get("auto_log_clear", False)),
             "var_debug_network_logging": bool(
@@ -23324,11 +23342,8 @@ class App(TkBase):
             pass
 
         python = sys.executable or shutil.which("python3") or "python3"
-        current_argv = [arg for arg in sys.argv if arg is not None]
-        if current_argv and current_argv[0]:
-            argv = [python] + current_argv
-        else:
-            argv = [python, "-m", "netmon"]
+        # Restart the original Python invocation, including isolation flags.
+        argv = [python, *sys.orig_argv[1:]]
 
         try:
             self.destroy()
@@ -36841,13 +36856,11 @@ class App(TkBase):
         if not self.ensure_sudo_session("UFW Log leeren"):
             return False
 
-        rc, out = run_cmd(["sudo", "-n", "truncate", "-s", "0", target], timeout=10)
-        if rc != 0:
+        try:
+            self.firewall_snapshots.request("clear_log", {})
+        except Exception:
             try:
-                self.log_safe(
-                    "UFW Log konnte nicht geleert werden: "
-                    + (str(out or "").strip() or f"Rückgabecode {rc}")
-                )
+                self.log_safe("UFW Log konnte nicht sicher geleert werden.")
             except Exception:
                 pass
             return False

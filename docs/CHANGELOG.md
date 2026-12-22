@@ -2,6 +2,24 @@
 
 Release-Hinweise und Eintraege aus der Git-Historie des Repositories.
 
+## 2026-12-22 – Version 1.1.26 (lokaler Audit-Kandidat)
+
+- Der Paketstarter verwendet isoliertes Python und einen festen NetMon-Paketpfad.
+- Die Suite übernimmt Browser-Netzfilter, Schlüsselunterstützung und ESR-Helfer aus dem Quellbaum und hält die verwendeten Browser-Eingaben mit Prüfsummen fest.
+- Die Browser-Einstellungen melden veraltete oder unbrauchbare ESR-Laufzeiten. Ein gleiches, geprüftes Mozilla-Paket kann über die Update-Funktion erneut installiert werden.
+- Die Browser-Sandbox berücksichtigt spezifisch geroutete Zielnetze. Die ESR-Installation nutzt eine benannte Polkit-Freigabe. Eine lokale Schreibsperre bleibt dem Administrator vorbehalten.
+
+## 2026-12-22 – Version 1.1.25 (lokaler Testbuild)
+
+- Der interne Browser kann das originale Firefox-ESR-Paket direkt über Mozillas APT-Quelle prüfen und aktualisieren.
+- Die Browser-Einstellungen bündeln die Checkboxen und zeigen die Update-Funktion am Ende an.
+- Die DEB-Version ermöglicht das Upgrade von 1.1.24 über „NetMon verwalten“.
+
+## 2026-12-22 – Version 1.1.24 (lokaler Build für das Audit)
+
+- Das vollständige AMD64-Paket enthält das Zustandsmodul für die Download-Einstellungen des internen Browsers. Damit startet NetMon wieder aus dem Paket.
+- Der interne NetMonRoots Browser hat ein rundes Symbol im Anwendungsmenü.
+
 ## 2026-12-21 - Version 1.1.23 (Stable)
 
 - Reguläres DEB-Upgrade von NetMonRoots 1.1.22 und lokalen 1.1.22-Testpaketen über „NetMon verwalten“.

@@ -162,8 +162,8 @@ def isolated_repo(root, sources=None):
     product_checksums = []
     product_pins = []
     for relative in (
-        "dist/standalone-system/linux-command-reader-amd64.deb",
-        "dist/standalone-system/secure-browser-amd64.deb",
+        "dist/standalone-system/qt-20261222/linux-command-reader-amd64.deb",
+        "dist/standalone-system/qt-20261222/secure-browser-amd64.deb",
         "dist/radio-website/netmon-radio-amd64.deb",
     ):
         product = root / relative

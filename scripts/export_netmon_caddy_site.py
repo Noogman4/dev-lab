@@ -33,7 +33,7 @@ PUBLIC_PATH = (
     r"tools/(?:netmon|netmon-radio)\.png|docs/CHANGELOG\.md|"
     r"dist/(?:netmon_[0-9][0-9A-Za-z.+~_-]*_(?:all|amd64)\.deb|SHA256SUMS(?:\.minisig)?)|"
     r"dist/docs/netmon_dokumentation_[0-9][0-9A-Za-z.+~_-]*\.(?:html|pdf)|"
-    r"verify/(?:verify_netmon_download\.sh|verify_netmon_signature\.sh|netmonroots\.minisign\.pub)"
+    r"verify/(?:RELEASE-SHA256SUMS(?:\.minisig)?|verify_netmon_download\.sh|verify_netmon_signature\.sh|netmonroots\.minisign\.pub)"
     r")$"
 )
 PUBLIC = re.compile(PUBLIC_PATH)

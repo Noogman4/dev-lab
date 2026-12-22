@@ -4,8 +4,10 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import signal
 import subprocess
 import stat
+import sys
 import tarfile
 from types import SimpleNamespace
 
@@ -353,6 +355,8 @@ def test_saved_profile_inspection_never_creates_canonical_data(account):
         ([b"/usr/bin/python3", b"-m", b"netmon"], True),
         ([b"python3", b"-u", b"-m", b"netmon.main"], True),
         ([b"python3", b"/workspace/netmon/app.py"], True),
+        ([b"python3", b"./app.py"], True),
+        ([b"python3", b"--", b"./app.py"], True),
         ([b"/usr/bin/netmon"], True),
         (
             [
@@ -366,6 +370,9 @@ def test_saved_profile_inspection_never_creates_canonical_data(account):
         ([b"/usr/bin/secure-browser"], True),
         ([b"grep", b"netmon"], False),
         ([b"python3", b"-c", b"print('netmon')"], False),
+        ([b"python3", b"-c", b"pass", b"-m", b"netmon"], False),
+        ([b"python3", b"-m", b"pytest", b"-m", b"netmon"], False),
+        ([b"python3", b"test.py", b"/workspace/netmon/app.py"], False),
     ],
 )
 def test_user_and_root_process_checks_agree(monkeypatch, command, blocked):
@@ -373,6 +380,8 @@ def test_user_and_root_process_checks_agree(monkeypatch, command, blocked):
         name = "900001"
 
         def __truediv__(self, name):
+            if name == "cwd":
+                return SimpleNamespace(readlink=lambda: Path("/workspace/netmon"))
             return SimpleNamespace(read_bytes=lambda: bytes([0]).join(command))
 
     original = Path.iterdir
@@ -389,6 +398,79 @@ def test_user_and_root_process_checks_agree(monkeypatch, command, blocked):
                 check()
         else:
             check()
+
+
+@pytest.mark.parametrize(
+    ("hanging", "answers", "expected"),
+    [
+        (False, [False], None),
+        (False, [True], -signal.SIGTERM),
+        (True, [True, False], None),
+        (True, [True, True], -signal.SIGKILL),
+    ],
+)
+def test_interactive_stop_only_signals_the_confirmed_child(
+    tmp_path, monkeypatch, hanging, answers, expected
+):
+    folder = tmp_path / "netmon"
+    folder.mkdir()
+    script = folder / "app.py"
+    script.write_text(
+        "import signal\n"
+        + ("signal.signal(signal.SIGTERM, signal.SIG_IGN)\n" if hanging else "")
+        + "print('ready', flush=True)\n"
+        + "while True: signal.pause()\n"
+    )
+    original_poll = assistant.select.poll
+
+    class ShortPoll:
+        def __init__(self):
+            self.wrapped = original_poll()
+
+        def register(self, *args):
+            self.wrapped.register(*args)
+
+        def poll(self, timeout):
+            return self.wrapped.poll(100 if hanging and timeout == 6000 else timeout)
+
+    questions = []
+    replies = iter(answers)
+
+    def confirm(question):
+        questions.append(question)
+        return next(replies)
+
+    monkeypatch.setattr(assistant.select, "poll", ShortPoll)
+    monkeypatch.setattr(assistant, "confirm", confirm)
+    child = subprocess.Popen(
+        [sys.executable, "app.py"],
+        cwd=folder,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert child.stdout.readline().strip() == "ready"
+        monkeypatch.setattr(
+            assistant,
+            "_running_applications",
+            lambda: [(child.pid, "NetMon")] if child.poll() is None else [],
+        )
+        if expected is None:
+            with pytest.raises(ValueError, match="bleibt geoeffnet"):
+                assistant._ensure_closed_interactively()
+            assert child.poll() is None
+        else:
+            assistant._ensure_closed_interactively()
+            assert child.wait(timeout=2) == expected
+        assert len(questions) == len(answers)
+        assert f"NetMon (PID {child.pid})" in questions[0]
+        if hanging:
+            assert "Beenden erzwingen" in questions[1]
+    finally:
+        if child.poll() is None:
+            child.kill()
+        child.wait(timeout=5)
+        child.stdout.close()
 
 
 @pytest.mark.parametrize(

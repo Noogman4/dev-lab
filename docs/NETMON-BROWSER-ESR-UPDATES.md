@@ -1,8 +1,48 @@
 # Firefox-ESR-Updates für den NetMonRoots Browser
 
+## Direkt von Mozilla aktualisieren
+
+**Einstellungen → Browser → Firefox ESR aktualisieren** fragt das offizielle
+Mozilla-APT-Repository ab. NetMon nutzt dafür eine temporäre APT-Konfiguration
+wie der Secure Browser. APT prüft die signierten Paketlisten. Der NetMon-Helfer
+prüft die Paket-Prüfsumme vor der Installation des originalen `firefox-esr`-DEB.
+
+Beim ersten Wechsel kann NetMon auch dieselbe ESR-Version als Mozilla-Paket
+installieren. Polkit fragt nach Administratorrechten. NetMon bereitet die
+Browser-Basis aus dem geprüften DEB in einem geschützten Laufzeitordner vor.
+Erst wenn APT die erwartete Version meldet, schaltet NetMon auf die vorbereitete
+Basis um. Ein abgebrochenes Update lässt die bisherige Auswahl erhalten.
+
+Eine bereits laufende Sitzung verwendet ihre bisherige Basis weiter. Beim
+nächsten Browserstart lädt NetMon die neue Version mit dem bestehenden Profil,
+der Sandbox, den Richtlinien und dem Downloadordner. Nach einem Systemneustart
+räumt der nächste Update-Lauf ältere, inaktive Kopien auf. Die Sperre gilt
+nur zwischen privilegierten Update-Vorgängen.
+
+Beim Umstieg von NetMon-Versionen, die direkt aus `/usr/lib/firefox-esr`
+starteten, vor dem ersten ESR-Update noch offene Browserfenster der älteren
+NetMon-Version schließen.
+
+Der Ablauf benötigt einen installierten NetMon-Build mit ESR-Helfer und Polkit
+(`pkexec`). Die temporäre Paketquelle wird nach jedem Lauf aufgeräumt. Mozilla
+liefert die fertigen ESR-Updates, die über den Button in NetMon angestoßen werden.
+
+Bei aktivem NetMon-Browser prüft NetMon im Hintergrund den verfügbaren
+ESR-Stand und zeigt bei Bedarf einen Hinweis im Browser-Setup. Die Anzeige
+berücksichtigt, ob die Firefox-Basis tatsächlich verwendbar ist. Dieselbe
+offizielle ESR-Version lässt sich bei einer beschädigten Basis über den
+Update-Knopf und die Systemfreigabe reparieren.
+
+NetMon greift für die Verbindung der Browser-Sandbox weiterhin auf den
+Host-Resolver und in einer Wayland-Sitzung auf den Host-Compositor zurück.
+Der systemweite rkhunter-APT-Hook arbeitet unabhängig vom ESR-Update. Seine
+Konfiguration liegt unter `/etc/apt/apt.conf.d/89netmon-rkhunter-reference`.
+
+## Bisheriger NetMonRoots-Paketweg
+
 Das Laufzeitpaket `netmon-web-browser-esr` hat einen eigenen Update-Weg.
 Das NetMon-Komplettpaket enthält weiterhin eine Firefox-Basis. Eine NetMon-Version mit
-Unterstützung für das separate Paket wählt beim Browserstart die neuere geprüfte Laufzeit.
+Unterstützung für das separate Paket kann diese Basis weiterhin verwenden.
 
 ## Prüfpaket vorbereiten
 
@@ -73,6 +113,3 @@ separater Freigabe zusätzlich berücksichtigen:
 ```text
 Unattended-Upgrade::Origins-Pattern:: "origin=NetMonRoots Browser ESR,suite=esr,codename=esr";
 ```
-
-Der Knopf **Auf Firefox-Update prüfen** im Setup zeigt weiterhin die
-Mozilla-Version und die Paketverfügbarkeit laut den lokalen APT-Paketlisten.

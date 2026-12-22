@@ -14,8 +14,8 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 BROWSER = ROOT / "secure-browser"
 PACKAGE = "netmon-secure-browser"
-VERSION = "0.1.0~local2"
-QT_VERSION = "6.11.2"
+VERSION = "0.1.0~local3"
+QT_VERSION = "6.11.3"
 PYTHON_VERSION = (3, 12)
 DEPENDENCIES = (
     "python3 (>= 3.12)",
@@ -118,22 +118,13 @@ def _prepare_runtime(app_root):
     )
 
 
-def _install_icon(tree, app_root):
-    from PySide6.QtCore import Qt
-    from PySide6.QtGui import QImage
-
+def install_secure_browser_icon(tree, app_root, icon_name="secure-browser"):
     asset = ROOT / "netmon/ui/assets/secure-browser.png"
-    shutil.copyfile(asset, app_root / "secure-browser.png")
-    icon = tree / "usr/share/icons/hicolor/256x256/apps/secure-browser.png"
-    icon.parent.mkdir(parents=True)
-    image = QImage(str(asset)).scaled(
-        256,
-        256,
-        Qt.AspectRatioMode.KeepAspectRatio,
-        Qt.TransformationMode.SmoothTransformation,
-    )
-    if image.isNull() or not image.save(str(icon)):
-        raise ValueError("Cannot create Secure Browser menu icon")
+    icon = tree / "usr/share/icons/hicolor/256x256/apps" / f"{icon_name}.png"
+    icon.parent.mkdir(parents=True, exist_ok=True)
+    for destination in (app_root / "secure-browser.png", icon):
+        shutil.copyfile(asset, destination)
+        destination.chmod(0o644)
 
 
 def build(output):
@@ -153,7 +144,7 @@ def build(output):
         tree = Path(work) / "package"
         app_root = tree / "usr/lib" / PACKAGE
         _prepare_runtime(app_root)
-        _install_icon(tree, app_root)
+        install_secure_browser_icon(tree, app_root)
         launcher = tree / "usr/bin/secure-browser"
         launcher.parent.mkdir(parents=True)
         launcher.write_text(LAUNCHER, encoding="utf-8")

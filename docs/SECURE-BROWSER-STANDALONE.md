@@ -84,6 +84,12 @@ jeweilige Profil:
   Profilregeln. Unter **Details** siehst du die gespeicherte Domainliste.
   Vergleiche bei einer blockierten Anmeldung die Adresse mit dieser Liste.
 - **Nur-HTTPS-Modus aktivieren** ist für neue Profile vorausgewählt.
+- **DNS über HTTPS für dieses Profil verwenden** ist standardmäßig aus. Nach
+  dem Aktivieren wählst du Quad9 oder Cloudflare. Firefox ab ESR 128 verwendet
+  den gewählten Anbieter für DNS-Anfragen von Webseiten. Bei einem Ausfall
+  schlägt deren Auflösung fehl. Für interne VPN-Namen und lokale DNS-Filter
+  lässt du die Option aus, damit das Profil System-DNS verwendet. Die Auswahl
+  gilt ab dem nächsten Browserstart.
 - **Cookies behalten** und **Login-/Passwortspeicher erlauben** steuern
   unterschiedliche Dinge. Die Cookie-Einstellung beeinflusst Anmeldesitzungen.
 - **Verlauf beim Schließen löschen** betrifft den Surf- und Download-Verlauf

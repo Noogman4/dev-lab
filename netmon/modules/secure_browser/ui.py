@@ -8,6 +8,7 @@ from tkinter import messagebox
 from tkinter import simpledialog
 from tkinter import ttk
 
+from . import security_key
 from .manager import SecureBrowserManager
 
 LOGGER = logging.getLogger(__name__)
@@ -819,6 +820,20 @@ def create_secure_browser_tab(
     )
     detail_paste_button.grid(row=0, column=1)
 
+    security_key_var = _make_bool_var()
+    security_key_label = T(
+        "secure_browser_usb_security_key",
+        "USB-Sicherheitsschlüssel für dieses Profil erlauben",
+    )
+    security_key_check = checkbutton_factory(
+        content_frame,
+        text=security_key_label,
+        variable=security_key_var,
+        state="disabled",
+    )
+    security_key_check.grid(row=3, column=0, columnspan=4, sticky="w", pady=(6, 0))
+    security_key_target = None
+
     current_admin_action: str | None = None
     current_admin_target: str | None = None
     current_detail_mode = "readonly"
@@ -927,6 +942,7 @@ def create_secure_browser_tab(
         )
 
     def update_copy_buttons() -> None:
+        nonlocal security_key_target
         selection = container_list.curselection()
         has_selection = bool(selection)
         selected_name = container_list.get(selection[0]) if selection else None
@@ -946,6 +962,20 @@ def create_secure_browser_tab(
                     )
             except Exception:
                 LOGGER.exception("Secure Browser action state refresh failed")
+        security_key_target = None
+        security_key_var.set(False)
+        if selected_container is not None and security_key.profile_supported(
+            selected_container.path
+        ):
+            try:
+                security_key_var.set(security_key.enabled(selected_container.path))
+            except (OSError, ValueError):
+                LOGGER.warning("Secure Browser FIDO setting could not be read")
+            else:
+                security_key_target = selected_container.path
+        security_key_check.configure(
+            state="normal" if security_key_target else "disabled"
+        )
         needs_registration = False
         if selected_container is not None:
             needs_registration = (
@@ -990,6 +1020,36 @@ def create_secure_browser_tab(
                 pass
             if hasattr(button, "kwargs"):
                 button.kwargs["state"] = "normal" if is_enabled else "disabled"
+
+    def save_security_key_setting() -> None:
+        if security_key_target is None:
+            return
+        enabled = bool(security_key_var.get())
+        try:
+            security_key.set_enabled(security_key_target, enabled)
+        except (OSError, ValueError):
+            security_key_var.set(not enabled)
+            set_status(
+                T(
+                    "secure_browser_usb_security_key_save_error",
+                    "Fehler: USB-Freigabe konnte nicht gespeichert werden.",
+                )
+            )
+            return
+        if enabled:
+            set_status(
+                T(
+                    "secure_browser_usb_security_key_on",
+                    "OK: Schlüssel einstecken und Browser neu starten.",
+                )
+            )
+        else:
+            set_status(
+                T(
+                    "secure_browser_usb_security_key_off",
+                    "OK: USB-Freigabe aus. Browser neu starten.",
+                )
+            )
 
     def load_policy_editor_for_selection() -> str | None:
         nonlocal current_detail_mode
@@ -1532,6 +1592,7 @@ def create_secure_browser_tab(
     draft_inventory_button.configure(command=render_inventory)
     detail_copy_button.configure(command=copy_detail_text)
     detail_paste_button.configure(command=paste_detail_text)
+    security_key_check.configure(command=save_security_key_setting)
     if hasattr(draft_inventory_button, "kwargs"):
         draft_inventory_button.kwargs["command"] = render_inventory
 

@@ -13,6 +13,12 @@ import netmon.app as am
 def closed(system, monkeypatch):
     profile("wg0", "peer.example.test:51820")
     app, env, logs = real_app(system, monkeypatch)
+    app._wg_activation_links = {"wg0": 42}
+    monkeypatch.setattr(
+        vc,
+        "_network_links",
+        lambda: {"wg0": (42, "wireguard")} if "wg0" in env.live else {},
+    )
     app.debug_nm_state = None
     app.prepare_dns_for_vpn_profile_switch = lambda: None
     app._schedule_dns_finalize_after_vpn_profile_switch = lambda **_kw: None

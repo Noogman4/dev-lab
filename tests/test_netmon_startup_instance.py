@@ -1,4 +1,6 @@
+from contextlib import closing
 import inspect
+from itertools import islice
 
 from netmon import app as netmon_app
 from netmon import main as netmon_main
@@ -329,19 +331,29 @@ def test_apply_primary_monitor_start_geometry_uses_detected_bounds(monkeypatch):
 
 
 def test_animated_startup_splash_preserves_frames_and_scales_to_the_screen(monkeypatch):
-    splash_path = netmon_main._startup_splash_path()
-    assert splash_path.endswith("netmon_roots_splash.gif")
+    splash_path, fallback_path, *_ = netmon_main._startup_splash_candidates()
+    assert splash_path.endswith("netmon_roots_wurzelleuchten.gif")
+    assert netmon_main._startup_splash_path() == splash_path
+    with netmon_main.Image.open(splash_path) as image:
+        assert image.n_frames == 160
+    assert fallback_path.endswith("netmon_roots_splash.gif")
     monkeypatch.setattr(netmon_main.ImageTk, "PhotoImage", lambda image, master: image)
 
-    for screen_size, expected_size in (((1920, 1080), 576), ((800, 500), 400)):
+    for screen_size, expected_size in (
+        ((1920, 1080), (576, 474)),
+        ((800, 500), (400, 329)),
+    ):
         monkeypatch.setattr(
             netmon_main, "_detect_primary_monitor_bounds", lambda: (0, 0, *screen_size)
         )
-        frames = netmon_main._load_startup_splash_frames(None, splash_path)
-        assert len(frames) == 16
-        assert all(image.size == (expected_size, expected_size) for image, _ in frames)
-        assert [delay for _, delay in frames] == [100] * len(frames)
-        assert frames[0][0].tobytes() != frames[1][0].tobytes()
+        with closing(
+            netmon_main._iter_startup_splash_frames(None, splash_path)
+        ) as frames:
+            first, first_delay = next(frames)
+            later, later_delay = next(islice(frames, 9, None))
+        assert first.size == later.size == expected_size
+        assert first_delay == later_delay == 40
+        assert first.tobytes() != later.tobytes()
 
 
 def test_show_startup_splash_centers_on_primary_monitor(monkeypatch):
@@ -361,6 +373,12 @@ def test_show_startup_splash_centers_on_primary_monitor(monkeypatch):
             return 400
 
     class DummyRoot:
+        def withdraw(self):
+            return None
+
+        def deiconify(self):
+            return None
+
         def overrideredirect(self, *_args):
             return None
 
@@ -572,3 +590,21 @@ def test_main_source_contains_headless_smoke_flag():
     assert "self._apply_primary_monitor_start_geometry()" in init_source
     assert "_center_geometry_on_primary_monitor(" in splash_source
     assert "_center_geometry_on_primary_monitor(" in support_source
+
+
+def test_restart_preserves_interpreter_flags_and_app_arguments(monkeypatch):
+    app = netmon_app.App.__new__(netmon_app.App)
+    app.log_safe = lambda *_: None
+    app.stop_radio = lambda: None
+    app.destroy = lambda: None
+    monkeypatch.setattr(netmon_app, "release_netmon_instance_lock", lambda: None)
+    monkeypatch.setattr(netmon_app.sys, "executable", "/usr/bin/python3")
+    invocation = ["python3", "-I", "netmon/main.py", "--theme", "dark"]
+    monkeypatch.setattr(netmon_app.sys, "orig_argv", invocation)
+    monkeypatch.setattr(netmon_app.sys, "argv", invocation[2:])
+    calls = []
+    monkeypatch.setattr(netmon_app.os, "execv", lambda *args: calls.append(args))
+
+    app.restart_netmon_process()
+
+    assert calls == [("/usr/bin/python3", ["/usr/bin/python3", *invocation[1:]])]

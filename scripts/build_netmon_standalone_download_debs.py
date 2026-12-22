@@ -9,9 +9,11 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
+from build_netmon_secure_browser_deb import install_secure_browser_icon
 from netmon_appstream import stage_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
+COMPONENT_DIR = "dist/qt-20261222"
 PACKAGES = (
     (
         "linux-command-reader-amd64.deb",
@@ -95,6 +97,8 @@ def stage(source, tree, package, launcher, runtime, component):
 
     icon = tree / "usr/share/icons/hicolor/256x256/apps" / f"{launcher}.png"
     icon.rename(icon.with_name(f"{standalone}.png"))
+    if package == "netmon-secure-browser":
+        install_secure_browser_icon(tree, tree / standalone_runtime, standalone)
     documentation = tree / "usr/share/doc" / package
     documentation.rename(documentation.with_name(standalone))
     documentation = documentation.with_name(standalone)
@@ -173,7 +177,7 @@ def build(output):
         finished = Path(work)
         checksums = []
         for filename, *package in PACKAGES:
-            source = ROOT / "site/packages" / filename
+            source = ROOT / COMPONENT_DIR / filename
             if f"{digest(source)}  {source.relative_to(ROOT)}" not in pins:
                 raise ValueError(f"Unexpected source package: {filename}")
             with TemporaryDirectory(prefix="package-tree-", dir=finished) as tree:
@@ -199,5 +203,7 @@ def build(output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "dist/standalone-system")
+    parser.add_argument(
+        "--output", type=Path, default=ROOT / "dist/standalone-system/qt-20261222"
+    )
     build(parser.parse_args().output.absolute())

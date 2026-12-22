@@ -58,6 +58,31 @@ def test_standalone_start_holds_lock_before_splash_and_until_close(states, monke
     assert calls == ["splash", "show", "create", "show"]
 
 
+@pytest.mark.parametrize("detaching", [False, True])
+def test_netmon_radio_splash_with_legacy_desktop_args(states, monkeypatch, detaching):
+    from netmon import main as netmon_main
+
+    calls = []
+    if detaching:
+        assert core.begin_radio_transition(
+            from_mode="embedded", target_mode="standalone", owner_pid=101
+        )
+    monkeypatch.setattr(
+        netmon_main, "_show_startup_splash", lambda *, radio: calls.append(radio)
+    )
+
+    class App:
+        def __init__(self, **_):
+            calls.append("create")
+
+        def mainloop(self):
+            pass
+
+    monkeypatch.setattr(radio, "NetMonRadioApp", App)
+    assert radio.main(["--started-from", "netmon_detach"]) == 0
+    assert calls == (["create"] if detaching else [True, "create"])
+
+
 def test_register_and_unregister_host_preserve_running_standalone(states):
     paths, _identities = states
     assert core.write_radio_host_state(mode="standalone", owner_pid=202)

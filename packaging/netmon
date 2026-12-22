@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+NETMON_HOME="/usr/lib/netmon"
+exec /usr/bin/python3 -I "$NETMON_HOME/netmon/main.py" "$@"

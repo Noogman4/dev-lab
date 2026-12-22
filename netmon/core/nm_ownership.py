@@ -131,17 +131,23 @@ def verified_interface(name):
 
 
 def wireguard_hooks(data):
+    text = data.decode("utf-8", errors="strict")
+    # Only LF and CRLF end lines. Keep the reviewed bytes unchanged, including
+    # valid CRLF, so import proofs and saved teardown receipts still match.
+    if re.search(r"\r(?!\n)|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029]", text):
+        raise WireGuardProfileFormatError(
+            "WireGuard-Profil enthält unzulässige Steuerzeichen. "
+            "Bitte ein Profil mit LF- oder CRLF-Zeilenenden verwenden."
+        )
     found = []
-    for line in data.decode("utf-8", errors="strict").splitlines():
-        key = line.split("#", 1)[0].split(";", 1)[0].split("=", 1)
-        if len(key) != 2:
-            continue
+    for line in text.split("\n"):
+        key = line.partition("#")[0].partition("=")[0].strip().lower()
         canonical = {
             "preup": "PreUp",
             "postup": "PostUp",
             "predown": "PreDown",
             "postdown": "PostDown",
-        }.get(key[0].strip().lower())
+        }.get(key)
         if canonical and canonical not in found:
             found.append(canonical)
     return tuple(found)
@@ -244,6 +250,10 @@ class OwnershipError(RuntimeError):
 
 class WireGuardHooksError(OwnershipError):
     """Safe fixed diagnostic with directive names only, never command content."""
+
+
+class WireGuardProfileFormatError(OwnershipError):
+    """The profile uses ambiguous control characters."""
 
 
 class ProfileExistsError(OwnershipError):
@@ -1036,7 +1046,7 @@ def main(arguments=None):
         else:
             raise OwnershipError("Unknown ownership operation")
         return 0
-    except WireGuardHooksError as exc:
+    except (WireGuardHooksError, WireGuardProfileFormatError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     except ProfileExistsError:

@@ -13,12 +13,12 @@ PACKAGE_SUMMARY="Linux-Netzwerkmonitor mit Security-, VPN- und Radio-Funktionen"
 PYTHON_DEPENDS="python3 (>= 3.11), python3-tk, python3-psutil, python3-pil, python3-pil.imagetk"
 FEATURE_TOOLS="network-manager, systemd-resolved, dnsutils, wireguard-tools, ufw, traceroute, mtr, nmap, iproute2, iftop, htop, lynis, rkhunter, python3-apt, clamav, clamav-freshclam, speedtest-cli, mpv, pipewire-bin, librsvg2-2 (>= 2.46), libcairo2, whois, python3-keyring, python3-gi, gir1.2-vte-2.91"
 EXTRA_TOOLS="wireshark, tshark, projectm, projectm-pulseaudio, python3-pypdf2, python3-docx, python3-openpyxl, python3-pygame, python3-pgzero, sudo, gnome-keyring"
-BROWSER_DEPENDS="bubblewrap (>= 0.9.0), slirp4netns (>= 1.2.1), dbus-daemon, dbus-bin"
+BROWSER_DEPENDS="bubblewrap (>= 0.9.0), slirp4netns (>= 1.2.1), dbus-daemon, dbus-bin, iproute2, nftables"
 BROWSER_AUDIO_TOOLS="pipewire-pulse, wireplumber, pulseaudio-utils"
 BROWSER_RUNTIME_PACKAGES="netmon-web-browser-esr | netmon-web-browser-runtime"
 CHAD_ACCOUNT_DEPENDS="python3-gi, gir1.2-secret-1, python3-jwt, python3-cryptography, xdg-utils"
 DEPENDENCIES="$PYTHON_DEPENDS, udisks2, cryptsetup, $BROWSER_DEPENDS, $CHAD_ACCOUNT_DEPENDS"
-RELATIONSHIPS="Recommends: netmon-manager (>= 1.0.0~beta1), $BROWSER_RUNTIME_PACKAGES, weston, $BROWSER_AUDIO_TOOLS, $FEATURE_TOOLS
+RELATIONSHIPS="Recommends: netmon-manager (>= 1.0.0~beta1), $BROWSER_RUNTIME_PACKAGES, weston, pkexec | policykit-1, $BROWSER_AUDIO_TOOLS, $FEATURE_TOOLS
 Suggests: $EXTRA_TOOLS"
 RELEASE_BUILD=0
 RELEASE_COMMIT=""
@@ -109,6 +109,7 @@ cleanup() {
 trap cleanup EXIT
 
 copy_file() {
+  [[ $# -eq 2 ]] || return 2
   local src="$1"
   local dst="$2"
   install -D -m 0644 "$src" "$dst"
@@ -243,6 +244,8 @@ copy_file_if_exists "$ROOT_DIR/netmon_radio_app.py" "$APP_ROOT/netmon_radio_app.
 
 copy_tree "$ROOT_DIR/netmon/config" "$APP_PY_ROOT/config"
 copy_tree "$ROOT_DIR/netmon/core" "$APP_PY_ROOT/core"
+copy_file "$ROOT_DIR/packaging/com.netmonroots.NetMon.firefox-esr.policy" \
+  "$PKG_DIR/usr/share/polkit-1/actions/com.netmonroots.NetMon.firefox-esr.policy"
 copy_file "$ROOT_DIR/packaging/89netmon-rkhunter-reference" "$PKG_DIR/etc/apt/apt.conf.d/89netmon-rkhunter-reference"
 printf '%s\n' /etc/apt/apt.conf.d/89netmon-rkhunter-reference > "$PKG_DIR/DEBIAN/conffiles"
 copy_tree "$ROOT_DIR/netmon/features" "$APP_PY_ROOT/features"
@@ -287,6 +290,7 @@ copy_file "$ROOT_DIR/tools/netmon.png" "$TOOLS_ROOT/netmon.png"
 copy_file_if_exists "$ROOT_DIR/tools/netmon-radio.png" "$TOOLS_ROOT/netmon-radio.png"
 copy_file_if_exists "$ROOT_DIR/tools/it_lexikon_linux_hilfe.json" "$TOOLS_ROOT/it_lexikon_linux_hilfe.json"
 copy_file_if_exists "$ROOT_DIR/tools/netmon_roots_banner.png" "$TOOLS_ROOT/netmon_roots_banner.png"
+copy_file "$ROOT_DIR/tools/netmon_roots_wurzelleuchten.gif" "$TOOLS_ROOT/netmon_roots_wurzelleuchten.gif"
 copy_file "$ROOT_DIR/tools/netmon_roots_splash.gif" "$TOOLS_ROOT/netmon_roots_splash.gif"
 copy_file_if_exists "$ROOT_DIR/tools/netmon_roots_splash.png" "$TOOLS_ROOT/netmon_roots_splash.png"
 copy_file_if_exists "$ROOT_DIR/tools/netmon_roots_startup.png" "$TOOLS_ROOT/netmon_roots_startup.png"
@@ -358,14 +362,7 @@ find "$APP_ROOT" -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete
 find "$APP_ROOT" -type d -empty -delete
 
 # Launcher
-cat > "$PKG_DIR/usr/bin/netmon" <<'EOF'
-#!/bin/sh
-set -eu
-NETMON_HOME="/usr/lib/netmon"
-export PYTHONPATH="$NETMON_HOME${PYTHONPATH:+:$PYTHONPATH}"
-exec /usr/bin/python3 -m netmon "$@"
-EOF
-chmod 755 "$PKG_DIR/usr/bin/netmon"
+install -m 0755 "$ROOT_DIR/packaging/netmon" "$PKG_DIR/usr/bin/netmon"
 
 # Desktop entry
 cat > "$PKG_DIR/usr/share/applications/netmon.desktop" <<'EOF'
@@ -506,6 +503,7 @@ chmod 0755 \
   "$PKG_DIR/DEBIAN/prerm" \
   "$PKG_DIR/usr/bin/netmon" \
   "$APP_PY_ROOT/app.py" \
+  "$APP_PY_ROOT/core/mozilla_esr_apt.py" \
   "$APP_PY_ROOT/core/rkhunter_manager.py" \
   "$TOOLS_ROOT/secure_browser_manager/browser_container_builder.py"
 if (( WITH_PROJECTM_ADAPTERS )); then

@@ -1,3 +1,28 @@
+netmon (1.1.26) stable; urgency=medium
+
+  * Run the packaged application with an isolated Python entry point.
+  * Ship browser protections from source and record the suite build inputs.
+  * Report unavailable and outdated ESR runtimes and authorize repair clearly.
+  * Filter routed browser destinations and restrict the runtime write lock.
+
+ -- Mr. Happy <netmon.proglab@protonmail.ch>  Tue, 22 Dec 2026 10:45:00 +0100
+
+netmon (1.1.25) stable; urgency=medium
+
+  * Update the internal browser with the original Mozilla Firefox ESR package.
+  * Group browser preferences and place the ESR update action below them.
+  * Build the complete local amd64 upgrade package for NetMon 1.1.24.
+
+ -- Mr. Happy <netmon.proglab@protonmail.ch>  Tue, 22 Dec 2026 09:39:13 +0100
+
+netmon (1.1.24) stable; urgency=medium
+
+  * Build the complete amd64 package for local audit testing.
+  * Ship the state module required by the internal browser's download settings.
+  * Use the round NetMonRoots icon for the internal browser menu entry.
+
+ -- Mr. Happy <netmon.proglab@protonmail.ch>  Tue, 22 Dec 2026 00:00:00 +0100
+
 netmon (1.1.23) stable; urgency=medium
 
   * Make the stable package an upgrade from 1.1.22 and local 1.1.22 test builds.

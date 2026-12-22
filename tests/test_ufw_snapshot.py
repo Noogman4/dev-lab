@@ -14,6 +14,35 @@ from netmon.features import vpn_controller as vpn
 from test_killswitch_incident import app_context, configured_model
 
 
+@pytest.mark.parametrize("file_kind", ["regular", "symlink", "hardlink", "fifo"])
+def test_ufw_log_truncation_only_accepts_owned_regular_file(tmp_path, file_kind):
+    log = tmp_path / "ufw.log"
+    other = tmp_path / "other.log"
+    other.write_text("other message")
+    if file_kind == "regular":
+        log.write_text("logged message")
+        log.chmod(0o640)
+    elif file_kind == "symlink":
+        log.symlink_to(other)
+    elif file_kind == "hardlink":
+        log.hardlink_to(other)
+    else:
+        os.mkfifo(log)
+
+    fd = os.open(tmp_path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        if file_kind == "regular":
+            snapshot._truncate_ufw_log(fd, {os.geteuid()})
+            assert log.read_bytes() == b""
+            assert log.stat().st_mode & 0o777 == 0o640
+        else:
+            with pytest.raises(snapshot.SnapshotError, match="Unsafe UFW log"):
+                snapshot._truncate_ufw_log(fd, {os.geteuid()})
+    finally:
+        os.close(fd)
+    assert other.read_text() == "other message"
+
+
 class Backend:
     def __init__(self, root, model):
         self.root, self.model = root, model

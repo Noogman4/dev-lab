@@ -171,6 +171,7 @@ def test_internal_browser_uses_only_a_current_managed_esr_update(
         (update / "platform.ini").write_text(f"[Build]\nMilestone={update_version}\n")
     monkeypatch.setattr(session, "FIREFOX_DIR", bundled)
     monkeypatch.setattr(session, "FIREFOX_UPDATE_DIR", update)
+    monkeypatch.setattr(session.mozilla_esr_apt, "active_runtime", lambda: None)
     monkeypatch.setattr(session, "_managed_runtime", lambda path: path)
     assert session._internal_browser_runtime(bundled) == (
         update if use_update else bundled
@@ -257,6 +258,7 @@ def test_secure_browser_tab_creates_a_sandboxed_browser_in_compatible_mode(
     runtime.mkdir()
     for binary in ("firefox", "firefox-bin"):
         (runtime / binary).touch(mode=0o755)
+    (runtime / "platform.ini").write_text("[Build]\nMilestone=153.9.0\n")
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
@@ -301,6 +303,7 @@ def test_secure_browser_migration_backs_up_closed_profile_before_switching(
     runtime = tmp_path / "firefox-source"
     runtime.mkdir()
     (runtime / "firefox").touch(mode=0o755)
+    (runtime / "platform.ini").write_text("[Build]\nMilestone=153.9.0\n")
     (runtime / "application.ini").write_text(
         "[App]\nVersion=153.7.0\nBuildID=20261103151912\n"
     )
@@ -433,19 +436,28 @@ def test_browser_waits_for_isolated_network_without_fallback(
     monkeypatch.setattr(sandbox, "_network_user_namespace", user_namespace)
     monkeypatch.setattr(sandbox, "_process", process)
 
+    def install_filter(net_ns, user_ns):
+        assert (net_ns, user_ns) == (3001, 3002)
+        assert not select.select([browser.start_fd], [], [], 0)[0]
+        calls.append("filter")
+
+    monkeypatch.setattr(sandbox, "_install_network_filter", install_filter)
+
     def start_and_poll():
-        with (
-            ExitStack() as stack,
-            sandbox._networked_browser(stack, [sandbox._BWRAP], ()) as processes,
-        ):
-            assert sandbox._browser_running(*processes) is False
+        monitor, notifier = socket.socketpair()
+        with monitor, notifier, ExitStack() as stack:
+            monkeypatch.setattr(
+                sandbox.network_policy, "host_network_monitor", lambda: monitor
+            )
+            with sandbox._networked_browser(stack, [sandbox._BWRAP], ()) as processes:
+                assert sandbox._browser_running(*processes) is False
 
     if network_outcome == "ready":
         start_and_poll()
     else:
         with pytest.raises(sandbox.BrowserSandboxError, match="Browser-Netzwerk"):
             start_and_poll()
-    assert calls == [sandbox._BWRAP, sandbox._NSENTER]
+    assert calls == [sandbox._BWRAP, "filter", sandbox._NSENTER]
 
 
 def test_launcher_declines_the_regular_session_bus_before_starting(monkeypatch):

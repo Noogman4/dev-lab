@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.0.0~beta3"
+VERSION = "1.0.0~beta4"
 FIRST_SPLIT_APP = "1.1.22~beta3"
 MODULES = (
     "netmon/__init__.py",

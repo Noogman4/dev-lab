@@ -118,7 +118,7 @@ def _replace_functions(path, source_path, names, *, class_name=None):
 def _update_netmon_sources(stage):
     package = stage / "usr/lib/netmon/netmon"
     (package / "core/suite-version").write_text(VERSION + "\n", encoding="ascii")
-    splash_name = "tools/netmon_roots_splash.gif"
+    splash_name = "tools/netmon_roots_wurzelleuchten.gif"
     splash = stage / "usr/lib/netmon" / splash_name
     shutil.copyfile(ROOT / splash_name, splash)
     splash.chmod(0o644)
@@ -174,10 +174,13 @@ def _update_netmon_sources(stage):
         "main.py",
         "app.py",
         "core/lifecycle.py",
+        "core/nm_ownership.py",
         "core/release_version.py",
         "core/private_state.py",
         "core/user_backup.py",
         "core/standalone_menu.py",
+        "core/support_bundle.py",
+        "core/ufw_snapshot.py",
         "ui/tabs/standalone_module_tab.py",
         "features/chad_composer.py",
         "features/chad_controller.py",
@@ -187,6 +190,7 @@ def _update_netmon_sources(stage):
         "features/hdd_controller.py",
         "features/process_guard_controller.py",
         "features/repository_guard_controller.py",
+        "features/vpn_controller.py",
         "features/roots_baseline_guard_controller.py",
         "features/security_audit_controller.py",
         "features/terminal_dock.py",
@@ -204,6 +208,7 @@ def _update_netmon_sources(stage):
         "services/rkhunter_analysis_service.py",
         "ui/chad_connection.py",
         "ui/assets/netmon-roots-browser.png",
+        "ui/assets/secure-browser.png",
         "ui/chad_model_selectors.py",
         "ui/tour_specs.py",
         "ui/terminal_helper.py",

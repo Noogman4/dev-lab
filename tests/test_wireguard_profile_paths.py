@@ -11,6 +11,7 @@ from netmon.features import vpn_controller as vpn
 
 @pytest.fixture
 def home(tmp_path, monkeypatch):
+    monkeypatch.setenv("LC_ALL", "C.UTF-8")
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / ".config"))
     monkeypatch.delenv("XDG_DOCUMENTS_DIR", raising=False)

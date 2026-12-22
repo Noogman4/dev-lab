@@ -158,7 +158,7 @@ class PixelStream:
         last_frame = budget_time = time.monotonic()
         capacity = self.profile.frame_bytes * self.profile.burst_frames
         credit = capacity
-        marker = self.marker
+        marker = self.marker or b""
         try:
             with selectors.DefaultSelector() as selector:
                 selector.register(self.reader, selectors.EVENT_READ)
@@ -170,7 +170,10 @@ class PixelStream:
                         )
                     if not selector.select(0.05):
                         continue
-                    data = os.read(self.reader.fileno(), CHUNK)
+                    # A partial pipe read must not discard the last complete
+                    # allowed frame when the following chunk exceeds the budget.
+                    limit = max(1, int(credit) + len(marker))
+                    data = os.read(self.reader.fileno(), min(CHUNK, limit))
                     if not data:
                         raise ValueError("Private pixel stream ended")
                     if marker:

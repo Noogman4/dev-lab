@@ -520,7 +520,7 @@ def test_save_and_load_chad_analysis_json_roundtrip(tmp_path):
 
         chad_controller.save_chad_analysis_to_file(app)
 
-        assert (tmp_path / "saved_analysis.json").exists()
+        assert (tmp_path / "saved_analysis.json").stat().st_mode & 0o777 == 0o600
 
         loaded = App.__new__(App)
         loaded.chad_enabled_var = DummyVar(True)

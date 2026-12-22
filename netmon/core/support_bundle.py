@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import stat
 import zipfile
 from contextlib import ExitStack, contextmanager
@@ -18,6 +17,7 @@ from netmon.core.diagnostics import (
     latest_diagnostic_report_path,
     redact_diagnostic_value,
 )
+from netmon.core.log_redaction import redact_sensitive_text
 from netmon.core.state import (
     get_netmon_documents_dir,
     get_netmon_documents_subdir,
@@ -28,6 +28,8 @@ try:
     from netmon.core.performance_monitor import measure
 except ModuleNotFoundError:
     from core.performance_monitor import measure
+
+MAX_SUPPORT_INPUT_BYTES = 8 * 1024 * 1024
 
 
 def support_packages_dir() -> str:
@@ -174,6 +176,38 @@ def build_support_manifest(*, metadata: dict | None = None, files=None) -> dict:
     }
 
 
+def _redacted_support_input(path, source):
+    is_json = path.endswith(".json")
+    try:
+        data = source.read(MAX_SUPPORT_INPUT_BYTES + 1)
+        if len(data) > MAX_SUPPORT_INPUT_BYTES:
+            raise ValueError("Support input exceeds the export limit")
+        text = data.decode("utf-8")
+        if is_json:
+            value = json.loads(text)
+            redacted = redact_diagnostic_value(value)
+            return (
+                text
+                if redacted == value
+                else json.dumps(redacted, ensure_ascii=False, indent=2)
+            )
+        # Filter key blocks across multiple lines, then redact individual records
+        # so embedded structured log entries receive their own JSON filtering.
+        lines = redact_sensitive_text(text).splitlines(keepends=True)
+        redacted = []
+        for line in lines:
+            record = line.rstrip("\r\n")
+            redacted.append(redact_sensitive_text(record) + line[len(record) :])
+        return "".join(redacted)
+    except (OSError, ValueError, RecursionError):
+        notice = "Datei beim Export ausgelassen: zu groß, ungültig oder nicht lesbar."
+        return (
+            json.dumps({"export_notice": notice}, ensure_ascii=False)
+            if is_json
+            else notice
+        )
+
+
 def create_support_package(*, metadata: dict | None = None) -> str:
     with measure(
         area="diagnostics",
@@ -183,16 +217,23 @@ def create_support_package(*, metadata: dict | None = None) -> str:
         package_path = support_package_path()
         files = support_bundle_inputs()
         with ExitStack() as stack:
-            sources = []
+            sources = {}
             for path in files:
                 try:
                     source = stack.enter_context(_open_support_input(path))
                 except OSError:
                     continue
-                sources.append((path, source))
+                name = "files/" + os.path.basename(path)
+                stem, extension = os.path.splitext(name)
+                number = 1
+                while name in sources:
+                    number += 1
+                    name = f"{stem}.{number}{extension}"
+                sources[name] = (path, source)
             measurement.add_metadata(file_count=len(sources))
             manifest = build_support_manifest(
-                metadata=metadata, files=[path for path, _source in sources]
+                metadata=metadata,
+                files=list(sources),
             )
             # Exclusive, private output: never follow or overwrite a preexisting ZIP.
             with _open_directory(os.path.dirname(package_path)) as directory_fd:
@@ -212,11 +253,11 @@ def create_support_package(*, metadata: dict | None = None) -> str:
                     "manifest.json",
                     json.dumps(manifest, indent=2, ensure_ascii=False),
                 )
-                for path, source in sources:
-                    with archive.open(
-                        "files/" + os.path.basename(path), "w"
-                    ) as destination:
-                        shutil.copyfileobj(source, destination, length=64 * 1024)
+                for name, (path, source) in sources.items():
+                    archive.writestr(
+                        name,
+                        _redacted_support_input(path, source),
+                    )
         return package_path
 
 
