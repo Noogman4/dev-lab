@@ -129,6 +129,41 @@ def install_secure_browser_icon(tree, app_root, icon_name="secure-browser"):
         destination.chmod(0o644)
 
 
+def stage_profile_launcher_migration(tree, runtime):
+    """Add the per-user migration when the packaged runtime supports it."""
+    runtime = Path(runtime) / "runtime"
+    module = (
+        runtime
+        / "lib/python3.12/site-packages/secure_browser/services/firefox"
+        / "profile_launcher_migration.py"
+    )
+    if not (tree / module).is_file():
+        return
+    postinst = tree / "DEBIAN/postinst"
+    script = f"""if [ "${{1:-}}" = configure ] && [ -z "${{DPKG_ROOT:-}}" ]; then
+    while IFS=: read -r user unused uid gid description home shell; do
+        case "$uid" in ""|*[!0-9]*) continue ;; esac
+        [ "$uid" -ge 1000 ] && [ "$uid" -lt 65534 ] || continue
+        case "$home" in /*) ;; *) continue ;; esac
+        [ -d "$home/.local/share/secure-browser" ] || continue
+        /usr/sbin/runuser -u "$user" -- /usr/bin/env -i HOME="$home" PATH=/usr/bin:/bin \
+            /{runtime}/bin/python3 -IB \
+            -m secure_browser.services.firefox.profile_launcher_migration </dev/null
+    done < /etc/passwd
+fi
+"""
+    if postinst.exists():
+        original = postinst.read_text()
+        body, separator, tail = original.rpartition("\nexit 0")
+        if not separator or tail.strip():
+            raise ValueError("Unexpected postinst ending for Secure Browser migration")
+        script = body + "\n" + script + "exit 0\n"
+    else:
+        script = "#!/bin/sh\nset -eu\n" + script
+    postinst.write_text(script)
+    postinst.chmod(0o755)
+
+
 def build(output):
     if (
         sys.version_info[:2] != PYTHON_VERSION

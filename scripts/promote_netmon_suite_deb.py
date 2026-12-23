@@ -14,7 +14,10 @@ import sys
 from tempfile import TemporaryDirectory
 
 from build_netmon_browser_runtime_deb import BUNDLED_ESR, extract_runtime
-from build_netmon_secure_browser_deb import install_secure_browser_icon
+from build_netmon_secure_browser_deb import (
+    install_secure_browser_icon,
+    stage_profile_launcher_migration,
+)
 from build_netmon_standalone_download_debs import (
     COMPONENT_DIR,
     PACKAGES,
@@ -211,6 +214,7 @@ def stage_components(stage):
     )
     marker.write_text("NetMonRoots\n", encoding="utf-8")
     marker.chmod(0o644)
+    stage_profile_launcher_migration(stage, "usr/lib/netmon-secure-browser")
     return versions, inputs
 
 
