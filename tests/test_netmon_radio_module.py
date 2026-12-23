@@ -6569,6 +6569,78 @@ def test_save_radio_playlist_to_file_writes_m3u_and_updates_settings(tmp_path):
     )
 
 
+def test_playlist_save_replaces_entry_without_writing_link_target(tmp_path):
+    protected = tmp_path / "existing.txt"
+    protected.write_text("existing contents\n")
+    playlist = tmp_path / "selection.m3u"
+    playlist.symlink_to(protected)
+
+    assert radio_controller._write_m3u_playlist(playlist, ["sample.ogg"]) == (True, "")
+    assert protected.read_text() == "existing contents\n"
+    assert not playlist.is_symlink()
+    assert playlist.read_text() == "#EXTM3U\nsample.ogg\n"
+    assert playlist.stat().st_mode & 0o777 == 0o600
+
+
+def test_playlist_save_refuses_linked_parent(tmp_path):
+    folder = tmp_path / "existing"
+    folder.mkdir()
+    link = tmp_path / "linked"
+    link.symlink_to(folder, target_is_directory=True)
+
+    assert not radio_controller._write_m3u_playlist(link / "new.m3u", ["sample.ogg"])[0]
+    assert not list(folder.iterdir())
+
+
+def test_playlist_dialog_saves_into_linked_music_folder(tmp_path, monkeypatch):
+    disk = tmp_path / "second-disk"
+    disk.mkdir()
+    music = tmp_path / "Musik"
+    music.symlink_to(disk, target_is_directory=True)
+    protected = tmp_path / "existing.txt"
+    protected.write_text("existing contents\n")
+    (disk / "selection.m3u").symlink_to(protected)
+    chosen = music / "selection.m3u"
+
+    app = type("DummyApp", (), {})()
+    app.radio_playlist_entries = ["sample.ogg"]
+    app.radio_playlist_path = ""
+    app.radio_playlists_dir = str(tmp_path)
+    app.radio_record_status_var = DummyVar("")
+    app.radio_settings = radio_controller.default_radio_settings()
+    app.radio_host_app = None
+    monkeypatch.setattr(
+        radio_controller.filedialog, "asksaveasfilename", lambda **_kwargs: str(chosen)
+    )
+    monkeypatch.setattr(radio_controller, "save_radio_settings", lambda _app: True)
+
+    assert radio_controller.save_radio_playlist_to_file(app) is True
+    saved = disk / "selection.m3u"
+    assert not saved.is_symlink()
+    assert saved.read_text() == "#EXTM3U\nsample.ogg\n"
+    assert saved.stat().st_mode & 0o777 == 0o600
+    assert protected.read_text() == "existing contents\n"
+    assert music.is_symlink()
+    assert app.radio_playlist_path == str(chosen)
+    assert app.radio_settings["playlists_dir"] == str(music)
+
+
+def test_playlist_save_can_traverse_a_directory_without_read_access(tmp_path):
+    parent = tmp_path / "traverse-only"
+    destination = parent / "writable"
+    destination.mkdir(parents=True)
+    parent.chmod(0o111)
+    try:
+        playlist = destination / "selection.m3u"
+        assert radio_controller._write_m3u_playlist(playlist, ["sample.ogg"]) == (
+            True,
+            "",
+        )
+        assert playlist.read_text() == "#EXTM3U\nsample.ogg\n"
+    finally:
+        parent.chmod(0o700)
+
+
 def test_load_radio_playlist_from_file_reads_entries_and_persists(tmp_path):
     playlist_path = tmp_path / "loaded-playlist.m3u"
     playlist_path.write_text(

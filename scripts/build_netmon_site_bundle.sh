@@ -1,11 +1,11 @@
-#!/usr/bin/env bash
+#!/usr/bin/bash -p
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ "${NETMON_RELEASE_SOURCE_DIR:-}" != "$(dirname "$SCRIPT_DIR")" ]]; then
+SCRIPT_DIR="$(CDPATH= cd -- "$(/usr/bin/dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+if [[ "${NETMON_RELEASE_SOURCE_DIR:-}" != "${SCRIPT_DIR%/*}" ]]; then
   # Production bundles are built only from a committed snapshot: re-run this
   # script from a private git export of the pinned HEAD commit.
-  exec python3 -I "$SCRIPT_DIR/netmon_release_source.py" run "${BASH_SOURCE[0]##*/}" "$@"
+  exec /usr/bin/python3 -I "$SCRIPT_DIR/netmon_release_source.py" run "${BASH_SOURCE[0]##*/}" "$@"
 fi
 ROOT_DIR="$NETMON_RELEASE_SOURCE_DIR"
 # shellcheck source=scripts/netmon_release_common.sh
@@ -140,10 +140,7 @@ mkdir -p "$DIST_DOCS_DIR" "$TOOLS_DIR" "$DOCS_DIR" "$VERIFY_DIR" "$EN_DIR" "$SCR
 
 mkdir -p "$PUBLIC_DIR/packages" "$PUBLIC_DIR/videos"
 copy_release_file "$ROOT_DIR/site/products.css" "$PUBLIC_DIR/products.css"
-stage_standalone_downloads
-if [[ "$RELEASE_DEB" == *_all.deb ]]; then
-  copy_release_file "$ROOT_DIR/site/packages/netmonroots-suite17-amd64.deb" "$PUBLIC_DIR/packages/netmonroots-suite17-amd64.deb"
-fi
+stage_product_downloads
 copy_release_file "$ROOT_DIR/site/videos/netmonroots.mp4" "$PUBLIC_DIR/videos/netmonroots.mp4"
 copy_release_file "$ROOT_DIR/site/videos/netmonroots.jpg" "$PUBLIC_DIR/videos/netmonroots.jpg"
 copy_release_file "$ROOT_DIR/site/videos/netmonroots-de.vtt" "$PUBLIC_DIR/videos/netmonroots-de.vtt"

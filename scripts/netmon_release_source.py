@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -I
 """Run a signed production bundle build from one committed snapshot.
 
 Production bundle scripts used to read site files, assets, documentation,
@@ -33,6 +33,8 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
+RELEASE_PATH = "/usr/bin:/bin"
+SIGNING_OPTIONS = ("NETMON_MINISIGN_SECRET_KEY", "NETMON_MINISIGN_PUBKEY")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 BUNDLE_SCRIPTS = (
     "build_netmon_site_bundle.sh",
@@ -43,6 +45,13 @@ RELEASE_INPUTS = (
     "site",
     "packaging/stable",
     "packaging/release-assets.sha256",
+    "packaging/component-sources.json",
+    "packaging/component-wheels.sha256",
+    "packaging/reader-runtime.json",
+    "scripts/netmon_reader_runtime.py",
+    "scripts/rebuild_netmon_components.sh",
+    "scripts/netmon_component_build.sh",
+    "scripts/build_netmon_reader_update.py",
     "packaging/standalone-downloads.sha256",
     "tools/Favicon.png",
     "tools/bannericon.png",
@@ -53,6 +62,7 @@ RELEASE_INPUTS = (
     "docs/SECURE-BROWSER-STANDALONE.md",
     "docs/security/netmonroots.minisign.pub",
     "netmon/config/constants.py",
+    "Makefile",
     # Read by check_release_consistency.py for version consistency.
     "README.md",
     "SECURITY.md",
@@ -68,8 +78,10 @@ RELEASE_INPUTS = (
     "scripts/promote_netmon_suite_deb.py",
     "scripts/build_netmon_browser_runtime_deb.py",
     "scripts/build_netmon_secure_browser_deb.py",
+    "scripts/build_netmon_standalone_download_debs.py",
     "scripts/build_projectm_pcm.py",
     "scripts/netmon_appstream.py",
+    "scripts/netmon_qt_runtime.py",
     "scripts/verify_netmon_release_bundle.py",
     "scripts/check_release_consistency.py",
     "scripts/read_netmon_version.py",
@@ -100,13 +112,32 @@ class ReleaseSourceError(Exception):
     pass
 
 
+def release_tool_environment():
+    return {
+        "PATH": RELEASE_PATH,
+        "LC_ALL": "C.UTF-8",
+        "PYTHONNOUSERSITE": "1",
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_OPTIONAL_LOCKS": "0",
+    }
+
+
 def _git(*args, stdout=subprocess.PIPE):
-    env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "LC_ALL": "C"}
     result = subprocess.run(
-        ["git", "-C", str(ROOT), *args],
+        [
+            "/usr/bin/git",
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-C",
+            str(ROOT),
+            *args,
+        ],
         stdout=stdout,
         stderr=subprocess.PIPE,
-        env=env,
+        env=release_tool_environment(),
         check=False,
         timeout=300,
     )
@@ -211,7 +242,7 @@ def run(script, arguments):
         raise ReleaseSourceError(f"Unbekanntes Bundle-Skript: {script}")
     commit = head_commit()
     require_clean_inputs()
-    work = Path(tempfile.mkdtemp(prefix="netmon-release-source-"))
+    work = Path(tempfile.mkdtemp(prefix="netmon-release-source-", dir="/tmp"))
     try:
         snapshot = work / "source"
         snapshot.mkdir(mode=0o700)
@@ -221,14 +252,22 @@ def run(script, arguments):
         for relative in import_pinned_assets(snapshot):
             print(f"Gepinnte Release-Datei geprueft: {relative}", file=sys.stderr)
         env = {
-            **os.environ,
+            **release_tool_environment(),
+            **{
+                name: os.path.abspath(os.environ[name])
+                for name in SIGNING_OPTIONS
+                if os.environ.get(name)
+            },
+            "HOME": str(work),
+            "TMPDIR": str(work),
             "NETMON_RELEASE_SOURCE_DIR": str(snapshot),
             "NETMON_RELEASE_WORKSPACE": str(ROOT),
             "NETMON_RELEASE_COMMIT": commit,
         }
         print(f"Release-Quelle: Commit {commit}", file=sys.stderr)
         return subprocess.run(
-            ["bash", str(snapshot / "scripts" / script), *arguments],
+            ["/usr/bin/bash", "-p", str(snapshot / "scripts" / script), *arguments],
+            cwd=snapshot,
             env=env,
             check=False,
         ).returncode

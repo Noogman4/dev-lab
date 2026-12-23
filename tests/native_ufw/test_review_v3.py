@@ -1,7 +1,18 @@
 """Independent-review regressions, only in the capability-free native runner."""
 
+from pathlib import Path
+
 from test_review_regressions import native_application
-from support import ON, PLAN, activate, fresh_system, reboot, store, ufw_cli
+from support import (
+    ON,
+    PLAN,
+    activate,
+    fresh_system,
+    reboot,
+    simulate_wireguard_activations,
+    store,
+    ufw_cli,
+)
 from netmon.core.ufw_snapshot import SnapshotError
 import pytest
 
@@ -103,7 +114,7 @@ def test_on_power_cut_then_boot_recovers_exactly(system, monkeypatch, cut):
     assert store().capture() == before
 
 
-@pytest.mark.parametrize("cut", range(1, 7))
+@pytest.mark.parametrize("cut", range(1, 9))
 def test_off_power_cut_then_boot_recovers_exactly(system, monkeypatch, cut):
     before = boot_baseline(system)
     token, commands = activate(system)
@@ -115,6 +126,45 @@ def test_off_power_cut_then_boot_recovers_exactly(system, monkeypatch, cut):
     assert reboot().returncode == 0
     assert store().restore()["state"] == "off"
     assert store().capture() == before
+
+
+@pytest.mark.parametrize("cut", [1, 2])
+def test_tracking_rules_interrupted_during_commit_can_restore(system, monkeypatch, cut):
+    before = boot_baseline(system)
+    token, commands = activate(system)
+    assert all(rc == 0 for _, rc in commands)
+    crash_write(system, monkeypatch, cut)
+    with pytest.raises(SystemExit):
+        system.commit(token)
+    assert reboot().returncode == 0
+    assert store().state() == {"state": "recovery"}
+    assert store().restore() == {"state": "off"}
+    assert store().capture() == before
+
+
+def test_legacy_activation_requests_reactivation_without_changing_ufw(system):
+    before = boot_baseline(system)
+    _, commands = activate(system)
+    assert all(rc == 0 for _, rc in commands)
+    record = system.load()
+    record["phase"] = "active"
+    system.save(record)
+    legacy = system.capture()
+    assert system.state() == {"state": "unknown", "needs_reactivation": True}
+    assert system.capture() == legacy
+
+    foreign = Path("/etc/ufw/before.rules")
+    saved = foreign.read_bytes()
+    foreign.write_bytes(saved + b"# Administrator note\n")
+    assert system.state() == {"state": "unknown"}
+    foreign.write_bytes(saved)
+
+    token, commands = activate(system)
+    assert all(rc == 0 for _, rc in commands)
+    assert system.commit(token) == {"state": "on"}
+    assert system.state() == {"state": "on"}
+    assert system.restore() == {"state": "off"}
+    assert system.capture() == before
 
 
 def test_boot_recovery_still_refuses_foreign_rule(system, monkeypatch):
@@ -188,11 +238,12 @@ def test_replan_releases_only_temporary_fence_and_preserves_original(
     app, logs = native_application(system)
     app._collect_interface_rules_for_profiles = lambda *_a, **_k: {"wg0", "wg1"}
     live = {"wg0"}
+    activate_interface = simulate_wireguard_activations(app, monkeypatch, live)
     monkeypatch.setattr(
         fc.nm_ownership, "verified_interface", lambda name: name in live
     )
     assert fc.killswitch_on_sync(app, refresh_ui=False), logs
-    live.add("wg1")
+    activate_interface("wg1")
     assert fc.killswitch_on_sync(app, refresh_ui=False), logs
     for family, prefix in (("4", "ufw-"), ("6", "ufw6-")):
         assert (

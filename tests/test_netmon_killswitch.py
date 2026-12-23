@@ -235,6 +235,37 @@ def test_startup_keeps_enabled_killswitch_with_vpn_without_detection_or_sudo(
     ]
 
 
+@pytest.mark.parametrize("needs_reactivation", [False, True])
+def test_startup_warns_only_for_confirmed_older_killswitch(needs_reactivation):
+    app = netmon.App.__new__(netmon.App)
+    app.privacy_config = {}
+    app._network_operation_active_elsewhere = lambda: False
+    app.tr = lambda _key, fallback: fallback
+    logs = []
+    app.log_safe = logs.append
+
+    def request(operation, payload):
+        assert operation == "state" and payload == {}
+        result = {"state": "unknown"}
+        if needs_reactivation:
+            result["needs_reactivation"] = True
+        return result
+
+    app.firewall_snapshots = netmon.firewall_controller.UfwSnapshotClient(request)
+
+    def forbidden():
+        pytest.fail("The startup check must use the protected firewall state")
+
+    app.killswitch_is_on = forbidden
+    assert app.repair_orphaned_killswitch_on_startup() is False
+    if needs_reactivation:
+        assert len(logs) == 1
+        assert "bereits offene Verbindungen" in logs[0]
+        assert "„Killswitch AN“" in logs[0]
+    else:
+        assert logs == []
+
+
 def test_startup_repair_skips_stealth_autostart():
     app = netmon.App.__new__(netmon.App)
     app.privacy_config = {"enabled": True, "autostart": True}

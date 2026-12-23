@@ -42,9 +42,12 @@ Diese Haertung erzeugt keinen neuen Release-Schluessel und rotiert keinen Key.
 
 ## Signierten Website-Build erzeugen
 
+Die Produktions-Builds verwenden die Systemwerkzeuge unter `/usr/bin`
+und `/bin`. Für den PDF-Bau wird das Systempaket `python3-reportlab` benötigt.
+
 ```bash
 NETMON_MINISIGN_SECRET_KEY=~/.config/netmonroots/minisign/netmonroots.minisign.key \
-make site-build
+/usr/bin/make site-build
 ```
 
 Ohne `NETMON_MINISIGN_PUBKEY` verwendet der Build automatisch den im
@@ -94,7 +97,7 @@ Wenn nur Paket, Doku, `SHA256SUMS` und Signatur aktualisiert werden muessen:
 
 ```bash
 NETMON_MINISIGN_SECRET_KEY=~/.config/netmonroots/minisign/netmonroots.minisign.key \
-make site-release-update
+/usr/bin/make site-release-update
 ```
 
 Dabei entsteht ein kleines Upload-Bundle unter:
@@ -114,10 +117,10 @@ Pruefung ist eine lokale Schranke, keine behauptete serverseitige CI-Garantie.
 Unmittelbar vor einem Upload aus einem unabhaengig geprueften Checkout ausfuehren:
 
 ```bash
-python3 scripts/verify_netmon_release_bundle.py \
+PATH=/usr/bin:/bin /usr/bin/python3 -Es scripts/verify_netmon_release_bundle.py \
   dist/site-build/netmonroots_public_html.zip --kind site
 # oder fuer das kleine Update-Bundle:
-python3 scripts/verify_netmon_release_bundle.py \
+PATH=/usr/bin:/bin /usr/bin/python3 -Es scripts/verify_netmon_release_bundle.py \
   dist/site-release-update/netmonroots_release_update.zip --kind update
 ```
 

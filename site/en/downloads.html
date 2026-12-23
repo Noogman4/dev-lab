@@ -6,7 +6,7 @@
   <title>NetMonRoots | Download, Docs, and Verification</title>
   <meta
     name="description"
-    content="Download NetMonRoots 1.1.23 Stable, Secure Browser or Linux Command Reader for Linux. Watch the product videos and check the package checksums."
+    content="Download NetMonRoots 1.1.27 Stable, Secure Browser or Linux Command Reader for Linux. Watch the product videos and check the package checksums."
   >
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../favicon.png">
@@ -15,7 +15,7 @@
   <link rel="alternate" hreflang="en" href="https://netmonroots.com/en/downloads.html">
   <link rel="alternate" hreflang="x-default" href="https://netmonroots.com/downloads.html">
   <meta property="og:title" content="NetMonRoots | Download, Docs, and Verification">
-  <meta property="og:description" content="Download NetMonRoots 1.1.23 Stable, Secure Browser or Linux Command Reader for Linux. Watch the product videos and check the package checksums.">
+  <meta property="og:description" content="Download NetMonRoots 1.1.27 Stable, Secure Browser or Linux Command Reader for Linux. Watch the product videos and check the package checksums.">
   <meta property="og:url" content="https://netmonroots.com/en/downloads.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NetMon Roots">
@@ -24,7 +24,7 @@
   <meta property="og:image" content="https://netmonroots.com/favicon.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="NetMonRoots | Download, Docs, and Verification">
-  <meta name="twitter:description" content="Download NetMonRoots 1.1.23 Stable, Secure Browser or Linux Command Reader for Linux. Watch the product videos and check the package checksums.">
+  <meta name="twitter:description" content="Download NetMonRoots 1.1.27 Stable, Secure Browser or Linux Command Reader for Linux. Watch the product videos and check the package checksums.">
   <meta name="twitter:image" content="https://netmonroots.com/favicon.png">
   <link rel="stylesheet" href="../styles.css">
   <link id="theme-style" rel="stylesheet" href="../theme-bright.css">
@@ -73,7 +73,7 @@
         <div class="product-list">
           <article class="download-card product-row" id="netmon-deb">
             <div class="product-info">
-              <p class="download-label">1.1.23 · Stable</p>
+              <p class="download-label">1.1.27 · Stable</p>
               <h2>NetMonRoots</h2>
               <p>Monitor your network, manage the firewall and diagnose your Linux system. The suite also includes the Secure Browser and Linux Command Reader.</p>
               <a class="button button-primary" href="/download.php?id=netmon-deb&amp;src=downloads-en&amp;lang=en" aria-label="NetMonRoots – Download .deb">Download .deb</a>
@@ -82,9 +82,9 @@
                 <summary>Verify download</summary>
                 <p>Wait until the DEB has been saved in your Downloads folder. Open a terminal and paste only the entire command block. You need <code>curl</code> and <code>minisign</code>.</p>
                 <p>You can check the public key used by the command in the <a href="https://github.com/Noogman4/dev-lab/blob/main/docs/security/netmonroots.minisign.pub">project repository</a>.</p>
-                <p>The final line shows <code>netmon_1.1.23_amd64.deb: OK</code> when verification succeeds.</p>
+                <p>The final line shows <code>netmon_1.1.27_amd64.deb: OK</code> when verification succeeds.</p>
                 <pre><code>(
-  package="netmon_1.1.23_amd64.deb"
+  package="netmon_1.1.27_amd64.deb"
   if [ ! -f "$package" ]; then
     cd -- "$(xdg-user-dir DOWNLOAD 2&gt;/dev/null || printf '%s\n' "$HOME/Downloads")" || exit 1
   fi
@@ -99,7 +99,7 @@
     -o "$verify_dir/RELEASE-SHA256SUMS.minisig" &amp;&amp;
   minisign -Vm "$verify_dir/RELEASE-SHA256SUMS" \
     -P 'RWQE0L1nGF+/VDIfeLCEp4x2UutfhhdCmPKSMTZY05kXJprqXyXfzo9R' &amp;&amp;
-  awk '$2 == "dist/netmon_1.1.23_amd64.deb" { print $1 "  netmon_1.1.23_amd64.deb" }' "$verify_dir/RELEASE-SHA256SUMS" |
+  awk '$2 == "dist/netmon_1.1.27_amd64.deb" { print $1 "  netmon_1.1.27_amd64.deb" }' "$verify_dir/RELEASE-SHA256SUMS" |
     sha256sum --strict -c -
 )</code></pre>
               </details>
@@ -115,7 +115,7 @@
           </article>
           <article class="download-card product-row" id="secure-browser">
             <div class="product-info">
-              <p class="download-label">Standalone · 0.1.0~local3+standalone2</p>
+              <p class="download-label">Standalone · 0.1.0~local6+standalone4</p>
               <h2>Secure Browser</h2>
               <p>Create separate Firefox profiles and choose which sites each profile can open. Launch the standalone app with <code>netmon-secure-browser-standalone</code>.</p>
               <a class="button button-primary" href="/download.php?id=secure-browser&amp;src=downloads-en&amp;lang=en" aria-label="Secure Browser – Download .deb">Download .deb</a>
@@ -156,7 +156,7 @@
           </article>
           <article class="download-card product-row" id="linux-command-reader">
             <div class="product-info">
-              <p class="download-label">Standalone · 0.1.0~dev0+git.20261222.6d99dd4+qt1+standalone2</p>
+              <p class="download-label">Standalone · 0.1.0~dev0+git.20261222.9797a77+qt1+standalone4</p>
               <h2>Linux Command Reader</h2>
               <p>Look up Linux commands, explore examples and practise with the built-in quizzes.</p>
               <a class="button button-primary" href="/download.php?id=linux-command-reader&amp;src=downloads-en&amp;lang=en" aria-label="Linux Command Reader – Download .deb">Download .deb</a>
@@ -197,7 +197,7 @@
           </article>
           <article class="download-card product-row" id="netmon-radio">
             <div class="product-info">
-              <p class="download-label">Standalone · 1.1.22+radio10</p>
+              <p class="download-label">Standalone · 1.1.22+radio11</p>
               <h2>NetMon Radio</h2>
               <p>Listen to internet radio, search your recordings and play local music with MilkDrop visualisations.</p>
               <a class="button button-primary" href="/download.php?id=netmon-radio&amp;src=downloads-en&amp;lang=en" aria-label="NetMon Radio – download .deb">Download .deb</a>
@@ -272,13 +272,13 @@
           </article>
           <article class="download-card featured">
             <p class="download-label">HTML</p>
-            <h3>NetMon Documentation 1.1.23</h3>
+            <h3>NetMon Documentation 1.1.27</h3>
             <p>Browser version for quick access.</p>
             <a class="button button-primary" href="/download.php?id=docs-html&amp;src=downloads-en-docs-html&amp;lang=en">Open HTML</a>
           </article>
           <article class="download-card">
             <p class="download-label">PDF</p>
-            <h3>PDF Manual 1.1.23</h3>
+            <h3>PDF Manual 1.1.27</h3>
             <p>Offline version for storage or handoff.</p>
             <a class="button button-secondary" href="/download.php?id=docs-pdf&amp;src=downloads-en-docs-pdf&amp;lang=en">Download PDF</a>
           </article>
@@ -302,7 +302,7 @@
 
       <section class="section" id="verify">
         <div class="section-heading">
-          <p class="eyebrow">Verification · NetMon 1.1.23</p>
+          <p class="eyebrow">Verification · NetMon 1.1.27</p>
         </div>
         <p>To check a DEB you already downloaded, use the command <a href="#package">under the corresponding download</a>.</p>
         <div class="faq-grid">
@@ -322,11 +322,11 @@
   verify_dir=$(mktemp -d) &amp;&amp;
   mkdir -p "$verify_dir/docs" &amp;&amp;
   cd "$verify_dir" &amp;&amp;
-  wget https://netmonroots.com/dist/netmon_1.1.23_amd64.deb &amp;&amp;
+  wget https://netmonroots.com/dist/netmon_1.1.27_amd64.deb &amp;&amp;
   wget https://netmonroots.com/dist/SHA256SUMS &amp;&amp;
   wget https://netmonroots.com/dist/SHA256SUMS.minisig &amp;&amp;
-  wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.pdf -O docs/netmon_dokumentation_1.1.23.pdf &amp;&amp;
-  wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.23.html -O docs/netmon_dokumentation_1.1.23.html &amp;&amp;
+  wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.27.pdf -O docs/netmon_dokumentation_1.1.27.pdf &amp;&amp;
+  wget https://netmonroots.com/dist/docs/netmon_dokumentation_1.1.27.html -O docs/netmon_dokumentation_1.1.27.html &amp;&amp;
   wget https://netmonroots.com/verify/netmonroots.minisign.pub &amp;&amp;
   bash "$NETMON_REPO/scripts/verify_netmon_signature.sh" \
     netmonroots.minisign.pub \
@@ -340,8 +340,8 @@
 
       <section class="section">
         <div class="version-note">
-          <p><strong>Package:</strong> <code>1.1.23</code></p>
-          <p><strong>Docs:</strong> <code>1.1.23</code></p>
+          <p><strong>Package:</strong> <code>1.1.27</code></p>
+          <p><strong>Docs:</strong> <code>1.1.27</code></p>
           <p><strong>Status:</strong> Final Release. Please check <a href="./updates.html">Updates</a> before installing.</p>
           <p><strong>Signature:</strong> Signed releases are supported via Minisign.</p>
         </div>

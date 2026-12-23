@@ -24,6 +24,7 @@ from . import browser_audio, network_policy, security_key
 _BWRAP = "/usr/bin/bwrap"
 _SLIRP = "/usr/bin/slirp4netns"
 _NSENTER = "/usr/bin/nsenter"
+_BWRAP_LAUNCHER = "/usr/lib/netmon/browser/bwrap"
 _CHROME_DIR = Path(__file__).with_name("resources") / "browser-chrome"
 _BROWSER_ICON = Path(__file__).resolve().parents[3] / "tools" / "netmon.png"
 _HOST_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
@@ -310,6 +311,12 @@ def _stop_network_on_host_change(stack, monitor, network):
     stack.callback(cancel_write.close)
 
 
+def bwrap_launcher():
+    if os.access(_BWRAP_LAUNCHER, os.X_OK):
+        return _BWRAP_LAUNCHER
+    return _BWRAP
+
+
 @contextmanager
 def _networked_browser(stack, command, fds):
     info_read, info_write = _pipe(stack)
@@ -323,7 +330,10 @@ def _networked_browser(stack, command, fds):
         str(start_read.fileno()),
     ]
     browser = stack.enter_context(
-        _process(command, (*fds, info_write.fileno(), start_read.fileno()))
+        _process(
+            [bwrap_launcher(), *command[1:]],
+            (*fds, info_write.fileno(), start_read.fileno()),
+        )
     )
     info_write.close()
     start_read.close()

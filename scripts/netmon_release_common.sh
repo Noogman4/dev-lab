@@ -69,10 +69,11 @@ release_cleanup() {
 }
 
 require_release_signing() {
-  if ! command -v minisign >/dev/null 2>&1; then
+  if ! RELEASE_MINISIGN_BIN="$(type -P minisign)" || [[ "$RELEASE_MINISIGN_BIN" != /* ]]; then
     echo "Release-Abbruch: minisign ist nicht installiert." >&2
     return 1
   fi
+  readonly RELEASE_MINISIGN_BIN
   if [[ -z "${NETMON_MINISIGN_SECRET_KEY:-}" || ! -f "$NETMON_MINISIGN_SECRET_KEY" || ! -r "$NETMON_MINISIGN_SECRET_KEY" ]]; then
     echo "Release-Abbruch: NETMON_MINISIGN_SECRET_KEY fehlt oder ist nicht lesbar." >&2
     return 1
@@ -97,13 +98,17 @@ copy_release_file() {
     "$BUILD_DIR" "$source" "$target"
 }
 
-stage_standalone_downloads() {
-  local name
+stage_product_downloads() {
+  local name suite
   for name in linux-command-reader-amd64.deb secure-browser-amd64.deb; do
-    copy_release_file "$ROOT_DIR/dist/standalone-system/qt-20261222/$name" "$PUBLIC_DIR/packages/$name"
+    copy_release_file "$ROOT_DIR/dist/standalone-system/qt-20261222-r4/$name" "$PUBLIC_DIR/packages/$name"
   done
-  copy_release_file "$ROOT_DIR/dist/radio-website/netmon-radio-amd64.deb" "$PUBLIC_DIR/packages/netmon-radio-amd64.deb"
+  copy_release_file "$ROOT_DIR/dist/radio-website/radio11/netmon-radio-amd64.deb" "$PUBLIC_DIR/packages/netmon-radio-amd64.deb"
   copy_release_file "$ROOT_DIR/packaging/standalone-downloads.sha256" "$PUBLIC_DIR/packages/SHA256SUMS"
+  if [[ "$APP_VERSION" != "$PKG_VERSION" ]]; then
+    suite="$(python3 "$ROOT_DIR/scripts/read_netmon_version.py" --website-beta-suite)"
+    copy_release_file "$ROOT_DIR/site/packages/$suite" "$PUBLIC_DIR/packages/$suite"
+  fi
 }
 
 build_release_deb() {
@@ -192,7 +197,7 @@ sign_release() {
   # The optional override was compared with this pin at preflight. Publish
   # only the workspace pin, through the same no-follow staging path.
   copy_release_file "$PINNED_MINISIGN_PUBKEY" "$MINISIGN_PUBKEY_TARGET"
-  minisign -S -s "$NETMON_MINISIGN_SECRET_KEY" -m "$SUMS_FILE" -x "$PUBLIC_DIR/dist/SHA256SUMS.minisig"
+  "$RELEASE_MINISIGN_BIN" -S -s "$NETMON_MINISIGN_SECRET_KEY" -m "$SUMS_FILE" -x "$PUBLIC_DIR/dist/SHA256SUMS.minisig"
   bash "$ROOT_DIR/scripts/verify_netmon_signature.sh" \
     "$MINISIGN_PUBKEY_TARGET" "$PUBLIC_DIR/dist/SHA256SUMS.minisig" "$SUMS_FILE"
 }
@@ -203,7 +208,7 @@ finish_release_build() {
   # complete deployable tree, excluding only itself and its own signature.
   python3 "$ROOT_DIR/scripts/verify_netmon_release_bundle.py" "$PUBLIC_DIR" \
     --kind "$kind" --write-manifest --release-deb-sha256 "$RELEASE_DEB_SHA256"
-  minisign -S -s "$NETMON_MINISIGN_SECRET_KEY" \
+  "$RELEASE_MINISIGN_BIN" -S -s "$NETMON_MINISIGN_SECRET_KEY" \
     -m "$PUBLIC_DIR/verify/RELEASE-SHA256SUMS" \
     -x "$PUBLIC_DIR/verify/RELEASE-SHA256SUMS.minisig"
   find "$PUBLIC_DIR" -type d -exec chmod 755 {} +

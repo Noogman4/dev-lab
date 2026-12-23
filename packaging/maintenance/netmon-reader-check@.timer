@@ -1,0 +1,10 @@
+[Unit]
+Description=NetMon Reader – tägliche Prüfung auf dem Bausystem
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

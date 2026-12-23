@@ -1,8 +1,6 @@
 # NetMon Roots
 
-> **NetMonRoots 1.1.23 (Stable):** Suite für Linux auf amd64. Downloadpaket `netmon_1.1.23_amd64.deb`. [Paketierung](docs/DEB_PACKAGING_PLAN.md)
-
-Der lokale Testbuild für das erneute Sicherheitsaudit heißt `netmon_1.1.26_amd64.deb`.
+> **NetMonRoots 1.1.27 (Stable):** Suite für Linux auf amd64. Downloadpaket `netmon_1.1.27_amd64.deb`. [Paketierung](docs/DEB_PACKAGING_PLAN.md)
 
 **NetMon Roots** is an all-in-one Linux network and security toolkit that combines network diagnostics, DNS management, firewall control, VPN support, security monitoring, AI-assisted analysis, radio features, and system utilities in a single graphical application.
 
@@ -87,7 +85,7 @@ or from the GitHub Releases page.
 Install the package:
 
 ```bash
-sudo apt install ./netmon_1.1.23_amd64.deb
+sudo apt install ./netmon_1.1.27_amd64.deb
 sudo apt -f install
 ```
 

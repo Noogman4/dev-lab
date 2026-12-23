@@ -3,7 +3,7 @@
 Secure Browser verwaltet getrennte Firefox-Profile. Du legst pro Profil eine
 Startseite, erlaubte Domains und die Regeln für Cookies, Logins und weitere
 Browserfunktionen fest. Diese Anleitung beschreibt das eigenständige AMD64-Paket
-`netmon-secure-browser-standalone` in Version `0.1.0~local2+standalone2`.
+`netmon-secure-browser-standalone` in Version `0.1.0~local6+standalone4`.
 
 ## Installation und Start
 

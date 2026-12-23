@@ -278,6 +278,41 @@ def test_multi_recording_selection_audio_and_title_history_survive_restore(
     assert [row["id"] for row in mode.snapshot()[0]] == [data.station["id"]]
 
 
+@pytest.mark.parametrize("mask", [0o022, 0o007])
+def test_game_files_are_restored_only_as_references(data, mask):
+    game = Path("Fun/code_the_classics/example/main.py")
+    asset = game.parent / "data.txt"
+    empty = game.parent / "empty"
+    previous_mask = os.umask(mask)
+    try:
+        put(data.root / game, "# Sample game file\n").chmod(0o700)
+        put(data.root / asset, "sample game data\n")
+        (data.root / empty).mkdir(mode=0o700)
+        existing = put(data.target / game, "# Previously installed game\n")
+        for folder in (existing.parent, *existing.parent.parents):
+            folder.chmod(0o700)
+            if folder == data.target:
+                break
+    finally:
+        os.umask(previous_mask)
+
+    exported = backup.export_backup(data.root, data.parent)
+    plan = backup.preview_restore(exported, data.target)
+    assert {
+        entry.action for entry in plan.entries if entry.path.startswith("Fun/")
+    } == {"archive"}
+
+    report_path, _ = backup.restore_backup(plan, replace_conflicts=True)
+    reference = report_path.parent / "Pruefreferenzen"
+    assert (reference / game).read_bytes() == (data.root / game).read_bytes()
+    assert (reference / game).stat().st_mode & 0o777 == 0o600
+    assert (reference / asset).read_text() == "sample game data\n"
+    assert (reference / empty).is_dir()
+    assert existing.read_text() == "# Previously installed game\n"
+    assert not (data.target / asset).exists()
+    assert not (data.target / empty).exists()
+
+
 def test_existing_conflicts_are_preserved_by_default(data, exported):
     original = json_file(data.target / "Config/config.json", {"theme": "light"})
     data.target.chmod(0o700)

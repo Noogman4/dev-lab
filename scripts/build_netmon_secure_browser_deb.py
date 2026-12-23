@@ -11,10 +11,12 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from netmon_qt_runtime import check_qt_runtime
+
 ROOT = Path(__file__).resolve().parents[1]
 BROWSER = ROOT / "secure-browser"
 PACKAGE = "netmon-secure-browser"
-VERSION = "0.1.0~local3"
+VERSION = "0.1.0~local6"
 QT_VERSION = "6.11.3"
 PYTHON_VERSION = (3, 12)
 DEPENDENCIES = (
@@ -181,7 +183,15 @@ def build(output):
         manifest = control / "md5sums"
         manifest.write_text("".join(sums), encoding="utf-8")
         manifest.chmod(0o644)
-        subprocess.run([str(launcher), "--check-runtime"], check=True, timeout=20)
+        version = check_qt_runtime(tree, PACKAGE)
+        loaded = subprocess.check_output(
+            [str(launcher), "--check-runtime"], text=True, timeout=20
+        ).strip()
+        if loaded != version or loaded != QT_VERSION:
+            raise ValueError(
+                f"Qt {QT_VERSION} erwartet, verpackt {version}, geladen {loaded}"
+            )
+        print(loaded)
         subprocess.run(
             [
                 "/usr/bin/dpkg-deb",

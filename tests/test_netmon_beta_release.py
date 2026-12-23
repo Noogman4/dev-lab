@@ -33,6 +33,7 @@ from test_netmon_release_security import (  # noqa: E402
     gate,
     git,
     isolated_repo,
+    no_production_output,
     run_build,
 )
 
@@ -621,11 +622,18 @@ def test_suite_update_within_same_beta(about, monkeypatch, local, expected, open
 
 
 @pytest.mark.parametrize("profile", PROFILES, ids=[p[3] for p in PROFILES])
-def test_suite_bundle_preserves_published_stable_payload(beta_repo, profile):
+@pytest.mark.parametrize("browser_qt", ["6.11.3", "6.11.2"])
+def test_suite_bundle_preserves_published_stable_payload(
+    beta_repo, profile, browser_qt, monkeypatch
+):
+    import netmon_qt_runtime as qt
+    import verify_netmon_release_bundle as verifier
+    from tests.test_netmon_qt_runtime import build_suite_fixture
+
     root, secret = beta_repo
     stable = "1.1.21"
     beta = "1.1.22~beta4"
-    suite = beta + "+projectm1+suite17"
+    suite = beta + "+projectm1+suite18"
     first = build_and_keep(root, secret, profile, stable)
     stable_dir = root / "packaging/stable" / stable
     with zipfile.ZipFile(first) as previous:
@@ -637,29 +645,59 @@ def test_suite_bundle_preserves_published_stable_payload(beta_repo, profile):
             originals[name] = previous.read("public_html/dist/" + name)
             dest.write_bytes(originals[name])
     packages = root / "site/packages"
-    checksums = []
+    packages.mkdir(exist_ok=True)
+    # An explicit beta uses a real, inert amd64 fixture alongside stable.
+    package = packages / "netmonroots-suite18-amd64.deb"
+    build_suite_fixture(root / "kept/suite", package, suite, browser=browser_qt)
+    digest = hashlib.sha256(package.read_bytes()).hexdigest()
     with (root / "packaging/release-assets.sha256").open("a") as pins:
-        for deb in sorted(packages.glob("*.deb")):
-            digest = hashlib.sha256(deb.read_bytes()).hexdigest()
-            checksums.append(f"{digest}  {deb.name}\n")
-            pins.write(f"{digest}  site/packages/{deb.name}\n")
-            git(root, "rm", "--cached", str(deb.relative_to(root)))
+        pins.write(f"{digest}  site/packages/{package.name}\n")
         deb = stable_dir / f"netmon_{stable}_all.deb"
         pins.write(
             f"{hashlib.sha256(deb.read_bytes()).hexdigest()}  {deb.relative_to(root)}\n"
         )
     with (root / ".gitignore").open("a") as ignored:
         ignored.write("*.deb\n")
-    (packages / "SHA256SUMS").write_text("".join(checksums))
+    (packages / "SHA256SUMS").write_text(f"{digest}  {package.name}\n")
     metadata = latest(stable, beta)
     metadata["beta"]["package_version"] = suite
     set_release(root, beta, metadata)
+    if browser_qt == "6.11.2":
+        failed = run_build(root, profile, NETMON_MINISIGN_SECRET_KEY=str(secret))
+        assert failed.returncode != 0
+        assert "Qt 6.11.2" in failed.stdout + failed.stderr
+        no_production_output(root, profile)
+        return
     result = build_and_keep(root, secret, profile, suite)
     assert gate(root, result, profile[3]).returncode == 0
     with zipfile.ZipFile(result) as bundle:
+        assert (
+            bundle.read(f"public_html/packages/{package.name}") == package.read_bytes()
+        )
+        assert (
+            "public_html/packages/netmonroots-suite17-amd64.deb"
+            not in bundle.namelist()
+        )
         for name, old_bytes in originals.items():
             assert bundle.read("public_html/dist/" + name) == old_bytes
         assert json.loads(bundle.read("public_html/latest-version.json")) == metadata
+
+    # A signed archive must still meet the verifier's current Qt policy.
+    monkeypatch.setattr(verifier, "ROOT", root)
+    monkeypatch.setattr(verifier, "read_netmon_version", lambda: beta)
+    runtime, _ = qt.RUNTIMES[qt.BROWSER]
+    monkeypatch.setitem(qt.RUNTIMES, qt.BROWSER, (runtime, (6, 11, 4)))
+    with pytest.raises(ValueError, match="Qt 6.11.3"):
+        verifier.verify_bundle(result, profile[3])
+
+
+def test_internal_suite_is_never_a_website_download():
+    beta = "1.1.22~beta4"
+    metadata = latest("1.1.21", beta)
+    assert script_version.website_beta_suite(metadata, beta) is None
+    metadata["beta"]["package_version"] = f"{beta}+projectm1+suite17"
+    with pytest.raises(ValueError, match="Suite 17"):
+        script_version.website_beta_suite(metadata, beta)
 
 
 @pytest.mark.parametrize(

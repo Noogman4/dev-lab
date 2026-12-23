@@ -1,0 +1,9 @@
+[Unit]
+Description=NetMon Reader – Bauhost und lokale APT-Paketstände prüfen
+
+[Service]
+Type=oneshot
+WorkingDirectory=%f
+ExecStart=/usr/bin/python3 -IB scripts/netmon_reader_runtime.py --check-updates
+ExecStart=/usr/bin/python3 -IB scripts/netmon_reader_runtime.py --check-host
+NoNewPrivileges=yes

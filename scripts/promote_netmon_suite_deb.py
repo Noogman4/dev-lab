@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the stable amd64 release from the pinned, tested Suite 17 payload."""
+"""Build the stable amd64 release from the pinned, audited 1.1.26 payload."""
 
 import argparse
 import gzip
@@ -15,20 +15,37 @@ from tempfile import TemporaryDirectory
 
 from build_netmon_browser_runtime_deb import BUNDLED_ESR, extract_runtime
 from build_netmon_secure_browser_deb import install_secure_browser_icon
-from build_netmon_standalone_download_debs import COMPONENT_DIR, PACKAGES, digest
+from build_netmon_standalone_download_debs import (
+    COMPONENT_DIR,
+    PACKAGES,
+    component_docs,
+    digest,
+)
 from netmon_appstream import stage_catalog
+from netmon_browser_apparmor_packaging import (
+    LAUNCHER_PATH,
+    LIFECYCLE_PATH,
+    PROFILE_PATH,
+    stage_browser_apparmor,
+)
+from netmon_qt_runtime import check_qt_deb, check_qt_runtime
+from netmon_reader_runtime import MANIFEST, READER, check_payload, load_inventory
 from read_netmon_version import (
     ROOT,
+    compare_release_versions,
     is_prerelease,
     is_release_version,
     read_netmon_version,
 )
 
-SUITE_SOURCE = "site/packages/netmonroots-suite17-amd64.deb"
-SUITE_VERSION = "1.1.22~beta4+projectm1+suite17"
-SUITE_APP_VERSION = "1.1.22~beta4"
+SUITE_SOURCE = "dist/netmon-audit-1.1.26-3cc275d5/netmon_1.1.26_amd64.deb"
+SUITE_VERSION = "1.1.26"
+SUITE_APP_VERSION = SUITE_VERSION
+# Several builds carry this same Debian version. Only this one was audited.
+SUITE_SHA256 = "3cc275d553aee6f6ca57dccf91c6efc3bf848d12a01eae145efb11891b49f0f0"
 STARTUP_SPLASH = "tools/netmon_roots_wurzelleuchten.gif"
 CONTAINER_BUILDER = "tools/secure_browser_manager/browser_container_builder.py"
+CONTAINER_EXAMPLE = "tools/secure_browser_manager/containers.example.json"
 RUNTIME_UPDATES = (
     "app.py",
     "main.py",
@@ -45,6 +62,7 @@ RUNTIME_UPDATES = (
     "core/ufw_snapshot.py",
     "core/user_backup.py",
     "features/chad_controller.py",
+    "features/radio_controller.py",
     "features/vpn_controller.py",
     "features/web_browser_downloads.py",
     "features/web_browser_updates.py",
@@ -72,13 +90,15 @@ RUNTIME_UPDATES = (
 )
 
 
-def checked_source():
+def checked_source(workdir=None):
     source = ROOT / SUITE_SOURCE
-    with source.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if source.resolve(strict=True) != source or not source.is_file():
+        raise ValueError("Unsichere Baugrundlage für NetMon 1.1.26")
+    if workdir is not None:
+        source = Path(shutil.copyfile(source, workdir / "basis.deb"))
     pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()
-    if f"{digest}  {SUITE_SOURCE}" not in pins:
-        raise ValueError("Suite 17 stimmt nicht mit dem gepinnten Paket überein")
+    if digest(source) != SUITE_SHA256 or f"{SUITE_SHA256}  {SUITE_SOURCE}" not in pins:
+        raise ValueError("Baugrundlage weicht vom geprüften NetMon 1.1.26 ab")
     fields = subprocess.check_output(
         ["dpkg-deb", "-f", str(source), "Package", "Version", "Architecture"],
         text=True,
@@ -88,7 +108,7 @@ def checked_source():
         f"Version: {SUITE_VERSION}",
         "Architecture: amd64",
     ]:
-        raise ValueError("Unerwartetes Suite-17-Quellpaket")
+        raise ValueError("Unerwartetes 1.1.26-Quellpaket")
     return source
 
 
@@ -101,7 +121,7 @@ def stage_release_files(stage, version):
     app_root = stage / "usr/lib/netmon"
     constants = app_root / "netmon/config/constants.py"
     if read_netmon_version(constants) != SUITE_APP_VERSION:
-        raise ValueError("Unerwartete App-Version im Suite-17-Quellpaket")
+        raise ValueError("Unerwartete App-Version im 1.1.26-Quellpaket")
     updated, count = re.subn(
         r'^NETMON_APP_VERSION = "[^"]+"$',
         f'NETMON_APP_VERSION = "{version}"',
@@ -114,8 +134,8 @@ def stage_release_files(stage, version):
     guide = app_root / "docs/USER_GUIDE.md"
     shutil.copyfile(ROOT / "docs/USER_GUIDE.md", guide)
     published = stage / "usr/share/doc/netmon"
-    (published / f"netmon_dokumentation_{SUITE_APP_VERSION}.html").unlink()
     for extension in ("html", "pdf"):
+        (published / f"netmon_dokumentation_{SUITE_APP_VERSION}.{extension}").unlink()
         name = f"netmon_dokumentation_{version}.{extension}"
         shutil.copyfile(ROOT / "dist/docs" / name, published / name)
         (published / name).chmod(0o644)
@@ -143,7 +163,7 @@ def stage_esr_policy(stage):
 
 
 def stage_components(stage):
-    """Replace complete runtime trees so old shared libraries cannot survive."""
+    """Replace each runtime and its documentation from the same pinned DEB."""
     pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()
     versions = {}
     inputs = {}
@@ -170,6 +190,8 @@ def stage_components(stage):
             versions[package] = fields[2].removeprefix("Version: ")
             payload = base / "payload"
             subprocess.run(["dpkg-deb", "--extract", source, payload], check=True)
+            docs = component_docs(payload, package)
+            check_qt_runtime(payload, package)
             binary = Path("usr/bin") / launcher
             if (payload / binary).is_symlink():
                 if (payload / binary).readlink() != (stage / binary).readlink():
@@ -180,6 +202,9 @@ def stage_components(stage):
                 shutil.copyfile(payload / binary, stage / binary)
             shutil.rmtree(stage / runtime)
             (payload / runtime).rename(stage / runtime)
+            old_docs = stage / docs.relative_to(payload)
+            shutil.rmtree(old_docs)
+            docs.rename(old_docs)
     marker = stage / (
         "usr/lib/netmon-secure-browser/runtime/lib/python3.12/site-packages/"
         "secure_browser/resources/netmon-managed-runtime"
@@ -187,6 +212,13 @@ def stage_components(stage):
     marker.write_text("NetMonRoots\n", encoding="utf-8")
     marker.chmod(0o644)
     return versions, inputs
+
+
+def stage_browser_tools(stage):
+    for relative, mode in ((CONTAINER_BUILDER, 0o755), (CONTAINER_EXAMPLE, 0o644)):
+        target = stage / "usr/lib/netmon" / relative
+        shutil.copyfile(ROOT / relative, target)
+        target.chmod(mode)
 
 
 def stage_runtime_updates(stage):
@@ -198,9 +230,7 @@ def stage_runtime_updates(stage):
         target.chmod(
             0o755 if relative in {"app.py", "core/mozilla_esr_apt.py"} else 0o644
         )
-    builder = runtime.parent / CONTAINER_BUILDER
-    shutil.copyfile(ROOT / CONTAINER_BUILDER, builder)
-    builder.chmod(0o755)
+    stage_browser_tools(stage)
     splash = runtime.parent / STARTUP_SPLASH
     shutil.copyfile(ROOT / STARTUP_SPLASH, splash)
     splash.chmod(0o644)
@@ -209,6 +239,7 @@ def stage_runtime_updates(stage):
     shutil.copyfile(ROOT / "packaging/netmon", launcher)
     launcher.chmod(0o755)
     stage_esr_policy(stage)
+    stage_browser_apparmor(stage)
 
     install_secure_browser_icon(stage, stage / "usr/lib/netmon-secure-browser")
 
@@ -242,12 +273,33 @@ def stage_runtime_updates(stage):
 def record_browser_build_inputs(stage, suite_source, components):
     """Bind the browser-related source overlays and the pinned base to the DEB."""
 
+    provenance = ROOT / "packaging/component-sources.json"
+    sources = json.loads(provenance.read_text())
+    for filename, package, *_ in PACKAGES:
+        if sources[package]["sha256"] != components[f"{COMPONENT_DIR}/{filename}"]:
+            raise ValueError(f"Abweichender Quellnachweis für {package}")
+    installed = stage / "usr/share/doc/netmon/component-sources.json"
+    inventory = load_inventory()
+    check_payload(stage / "opt" / READER / "_internal", inventory)
+    runtime = installed.with_name("reader-runtime.json")
+    shutil.copyfile(ROOT / MANIFEST, runtime)
+    runtime.chmod(0o644)
+    if digest(runtime) != sources[READER]["runtime_sha256"]:
+        raise ValueError("Reader-Herkunftsnachweis hat sich geändert")
+    installed.write_text(json.dumps(sources, sort_keys=True, indent=2) + "\n")
+    installed.chmod(0o644)
     inputs = {
         **components,
+        "packaging/component-sources.json": digest(installed),
+        MANIFEST: digest(runtime),
         CONTAINER_BUILDER: digest(stage / "usr/lib/netmon" / CONTAINER_BUILDER),
+        CONTAINER_EXAMPLE: digest(stage / "usr/lib/netmon" / CONTAINER_EXAMPLE),
         SUITE_SOURCE: digest(suite_source),
         STARTUP_SPLASH: digest(stage / "usr/lib/netmon" / STARTUP_SPLASH),
         "packaging/netmon": digest(stage / "usr/bin/netmon"),
+        "packaging/netmon-browser.apparmor": digest(stage / PROFILE_PATH),
+        "packaging/netmon-browser-apparmor.sh": digest(stage / LIFECYCLE_PATH),
+        "packaging/netmon-browser-bwrap": digest(stage / LAUNCHER_PATH),
         "packaging/com.netmonroots.NetMon.firefox-esr.policy": digest(
             stage
             / "usr/share/polkit-1/actions/com.netmonroots.NetMon.firefox-esr.policy"
@@ -284,7 +336,7 @@ def update_control(stage, version, previous_version=SUITE_VERSION, *, components
     new = re.sub(
         r"(?m)^(Provides|Replaces): .+$",
         lambda line: re.sub(
-            r"netmon-web-browser-runtime \(= [^)]+\)",
+            r"netmon-web-browser-runtime \((?:=|<=) [^)]+\)",
             f"netmon-web-browser-runtime "
             f"({'=' if line[1] == 'Provides' else '<='} {BUNDLED_ESR}+netmon1)",
             line[0],
@@ -338,9 +390,11 @@ def build(output):
         or output.is_symlink()
     ):
         raise ValueError("Ausgabedatei ist vorhanden oder falsch benannt")
-    source = checked_source()
+    if compare_release_versions(version, SUITE_VERSION) <= 0:
+        raise ValueError("Die Zielversion muss höher als die Baugrundlage sein")
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="netmon-final-suite-", dir=output.parent) as temp:
+        source = checked_source(Path(temp))
         stage = Path(temp) / "stage"
         subprocess.run(
             ["dpkg-deb", "--raw-extract", str(source), str(stage)], check=True
@@ -363,6 +417,7 @@ def build(output):
             ],
             check=True,
         )
+        check_qt_deb(result, "netmon")
         output.hardlink_to(result)
 
 

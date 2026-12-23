@@ -99,32 +99,33 @@ make site-print-htaccess
 
 ## Downloads und Produktvideos
 
-Die Downloadseite bietet **NetMonRoots 1.1.23 Stable** für Linux auf amd64
+Die Downloadseite bietet **NetMonRoots 1.1.27 Stable** für Linux auf amd64
 sowie Secure Browser, Linux Command Reader und NetMon Radio als eigenständige Debian-Pakete.
 Die Suite enthält beide Anwendungen und ihre Browser-Laufzeit. Der vollständige
 Auditbericht und die vier Produktvideos gehören zum Website-Paket. Die
 Prüfanleitung auf der Downloadseite gehört zum aktuellen stabilen Release.
 
-Beide Website-Builds erstellen `dist/netmon_1.1.23_amd64.deb` aus dem
-gepinnten Suite-17-Paket. Die unveränderte Beta-Datei ist ausschließlich
-eine Build-Eingabe. Ihr SHA-256 steht in `packaging/release-assets.sha256`.
+Beide Website-Builds erstellen `dist/netmon_1.1.27_amd64.deb` aus dem
+geprüften und gepinnten Paket `netmon_1.1.26_amd64.deb`. Sein SHA-256 steht
+in `packaging/release-assets.sha256`.
 Der Build setzt die finale Version in App und Debian-Metadaten und erzeugt
 HTML- und PDF-Handbuch aus den aktuellen Quellen. Beide Handbücher werden
 gegen die Kopien im DEB geprüft. Die Download-Prüfsummen und das vollständige
 Website-Manifest werden mit dem vorhandenen Minisign-Schlüssel signiert.
 
 `latest-version.json` nennt die stabile App-Version und die Paketarchitektur.
-Die Debian-Paketversion 1.1.23 liegt nach 1.1.22 und den lokalen 1.1.22-Testpaketen.
+Die Debian-Paketversion 1.1.27 liegt über den bisherigen Versionen der Suite.
 Für diesen Wechsel wird das vollständige Website-Bundle benötigt, damit auch
 Startseite, Aktuelles, Changelog und die Sperre alter Downloads aktualisiert
 werden. Die produktive Download-Statistik bleibt beim Upload erhalten.
 
 ## Upload-Paket bauen
 
-Fuer eine `public_html`-fertige Struktur:
+Fuer den Produktionsbau muessen die Build-Werkzeuge und `python3-reportlab`
+als Systempakete installiert sein. Der Build verwendet den System-PATH.
 
 ```bash
-PATH="$PWD/.venv/bin:$PATH" NETMON_MINISIGN_SECRET_KEY=/pfad/zum/bestehenden/release.key make site-build
+NETMON_MINISIGN_SECRET_KEY=/pfad/zum/bestehenden/release.key /usr/bin/make site-build
 ```
 
 Danach liegen bereit:
@@ -186,7 +187,7 @@ Wenn sich nur Paket, Doku, `SHA256SUMS`, `latest-version.json` oder die
 Download-/Doku-Seiten geaendert haben, reicht ein kleines Release-Update-Bundle:
 
 ```bash
-NETMON_MINISIGN_SECRET_KEY=/pfad/zum/bestehenden/release.key make site-release-update
+NETMON_MINISIGN_SECRET_KEY=/pfad/zum/bestehenden/release.key /usr/bin/make site-release-update
 ```
 
 Danach liegen bereit:
@@ -253,7 +254,7 @@ make site-print-minisign
 - Startseite laedt ohne fehlende Styles oder Bilder.
 - Sprachumschalter `DE / EN` funktioniert auf Start-, Download-, Doku-, Rundgang-, Legal-, Impressum- und Audit-Seite.
 - Navigation und Sprachumschalter funktionieren auch auf `Aktuelles` bzw. `Updates`.
-- Der veroeffentlichte Download-Link zeigt auf `dist/netmon_1.1.23_amd64.deb`; Paket-, Repository- und Dokumentationsstand sind damit angeglichen.
+- Der veroeffentlichte Download-Link zeigt auf `dist/netmon_1.1.27_amd64.deb`; Paket-, Repository- und Dokumentationsstand sind damit angeglichen.
 - `latest-version.json` liegt im Build und passt zum aktuellen Website-/Paketstand.
 - Doku-Links fuer PDF und HTML funktionieren.
 - Rundgang-Bilder oeffnen per Klick in der Lightbox.

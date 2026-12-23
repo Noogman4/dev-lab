@@ -35,6 +35,7 @@ PACKAGE_INPUTS = (
     "netmon_radio_app.py",
     "packaging",
     "scripts/build_netmon_deb.sh",
+    "scripts/netmon_browser_apparmor_packaging.py",
     "scripts/netmon_uninstall_menu.sh",
     "scripts/read_netmon_version.py",
     "tools/__init__.py",

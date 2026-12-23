@@ -189,7 +189,7 @@ def _playback_socket():
         try:
             audio_fd = stack.enter_context(
                 browser_audio.playback_socket(
-                    Path(sandbox._BWRAP), _private_runtime_dir()
+                    Path(sandbox.bwrap_launcher()), _private_runtime_dir()
                 )
             )
         except (BrowserSandboxError, OSError, ValueError) as exc:

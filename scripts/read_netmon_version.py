@@ -170,14 +170,28 @@ def website_payload_version(latest, app_version):
     return app_version
 
 
+def website_beta_suite(latest, app_version):
+    """Only a separate, explicitly declared beta channel ships a second DEB."""
+    if website_payload_version(latest, app_version) == app_version:
+        return None
+    _, number = suite_revision(latest["beta"]["package_version"], app_version)
+    if number == 17:
+        raise ValueError("Suite 17 ist als Download gesperrt")
+    return f"netmonroots-suite{number}-amd64.deb"
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--website-payload", action="store_true")
     mode.add_argument("--website-package", action="store_true")
+    mode.add_argument("--website-beta-suite", action="store_true")
     options = cli.parse_args()
     version = read_netmon_version()
-    if options.website_payload or options.website_package:
+    if options.website_beta_suite:
+        latest = json.loads((ROOT / "site/latest-version.json").read_bytes())
+        version = website_beta_suite(latest, version) or ""
+    elif options.website_payload or options.website_package:
         latest = json.loads((ROOT / "site/latest-version.json").read_bytes())
         selector = (
             website_package if options.website_package else website_payload_version

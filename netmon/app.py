@@ -6162,14 +6162,15 @@ class App(TkBase):
         self.log_debug(
             f"_security_query_log_level vorhanden = {callable(getattr(self, '_security_query_log_level', None))}"
         )
-        self.scan_hdds_async()
-        self.hdd_refresh_async()
+        # Workers report back through Tk; start them only once mainloop() runs.
+        self.after(0, self.scan_hdds_async)
+        self.after(0, self.hdd_refresh_async)
         self._security_update_status("gray")
         if not self._load_security_baseline():
             self.security_build_baseline()
         else:
             # update after load, run immediate check
-            self.security_scan_now()
+            self.after(0, self.security_scan_now)
         self.isp_stealth_apply_startup()
         self.after(1800, self.schedule_startup_killswitch_repair)
         self.clock_apply_alarm_settings(log_change=False)
@@ -23155,7 +23156,26 @@ class App(TkBase):
                 "Startup: Killswitch-Wiederherstellung ungeklärt; keine automatische Firewalländerung."
             )
             return False
-        if not self.killswitch_is_on():
+        snapshots = self.__dict__.get("firewall_snapshots")
+        if snapshots is None:
+            active = self.killswitch_is_on()
+        else:
+            state = snapshots.request("state", {})
+            if (
+                state.get("state") == "unknown"
+                and state.get("needs_reactivation") is True
+            ):
+                self.log_safe(
+                    self.tr(
+                        "killswitch_startup_needs_reactivation",
+                        "Nach dem Update sind bereits offene Verbindungen noch nicht "
+                        "durch den Killswitch gesperrt. Bitte am Rechner direkt auf "
+                        "„Killswitch AN“ klicken, damit die neue Sperre greift.",
+                    )
+                )
+                return False
+            active = state.get("state") == "on"
+        if not active:
             return False
         self.log_safe(
             "Startup: Killswitch bleibt aktiv. Eine Deaktivierung ist nur nach "

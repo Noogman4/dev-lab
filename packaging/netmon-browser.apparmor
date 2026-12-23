@@ -1,0 +1,64 @@
+# NetMon's Bubblewrap setup. Only the setup stage can acquire capabilities
+# inside a user namespace. Firefox and the private audio bridge get an
+# additional enforcing profile before the first instruction of their payload.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile netmon-browser-launch /usr/lib/netmon/browser/bwrap {
+  include <abstractions/base>
+  /usr/lib/netmon/browser/bwrap r,
+  /usr/bin/dash ix,
+  /usr/bin/bwrap Cx -> setup,
+
+  profile setup flags=(attach_disconnected,mediate_deleted) {
+    userns,
+    capability net_admin,
+    capability setgid,
+    capability setpcap,
+    capability setuid,
+    capability sys_admin,
+    capability sys_chroot,
+    capability mknod,
+    capability dac_override,
+    capability dac_read_search,
+    capability fowner,
+    capability chown,
+
+    # Bubblewrap creates the mount tree, using paths and descriptors prepared
+    # by the launcher. Executable transitions are listed separately.
+    file rwlkm /{**,},
+    network,
+    unix,
+    dbus bus=session,
+    mount,
+    umount,
+    pivot_root,
+    ptrace (readby) peer=unconfined,
+    signal,
+
+    # Keep the setup label and stack the payload restrictions under
+    # Bubblewrap's no-new-privileges boundary.
+    /browser/{firefox,firefox-bin,crashhelper,glxtest,vaapitest} pix -> &netmon-browser-launch//setup//&netmon-browser-runtime,
+    /usr/bin/{python3,pipewire,pipewire-pulse,wireplumber,pactl} pix -> &netmon-browser-launch//setup//&netmon-browser-audio,
+  }
+}
+
+profile netmon-browser-runtime flags=(attach_disconnected,mediate_deleted) {
+  userns,
+  audit deny capability,
+  file rwlkm /{**,},
+  network,
+  unix,
+  dbus bus=session,
+  signal,
+  /browser/{firefox,firefox-bin,crashhelper,glxtest,vaapitest} ix,
+}
+
+profile netmon-browser-audio flags=(attach_disconnected,mediate_deleted) {
+  audit deny capability,
+  file rwlkm /{**,},
+  network,
+  unix,
+  signal,
+  /usr/bin/{python3,pipewire,pipewire-pulse,wireplumber,pactl} ix,
+}

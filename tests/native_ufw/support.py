@@ -28,6 +28,25 @@ class Native(us.NativeUfw):
         return None
 
 
+def simulate_wireguard_activations(app, monkeypatch, online):
+    from netmon.features import vpn_controller
+
+    links = {}
+    app._wg_activation_links = {}
+
+    def activate(name):
+        index, _ = links.setdefault(name, (42 + len(links), "wireguard"))
+        online.add(name)
+        app._wg_activation_links[name] = index
+
+    for name in sorted(online):
+        activate(name)
+    monkeypatch.setattr(
+        vpn_controller, "_network_links", lambda: {name: links[name] for name in online}
+    )
+    return activate
+
+
 def fresh_system(loglevel="low"):
     for f in glob.glob("/work/kernel/*"):
         os.remove(f)

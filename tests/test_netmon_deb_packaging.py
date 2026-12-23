@@ -115,6 +115,7 @@ def test_final_permission_normalization_keeps_all_launchers_executable(tmp_path)
         "DEBIAN/postinst",
         "DEBIAN/prerm",
         "usr/bin/netmon",
+        "usr/lib/netmon/browser/bwrap",
         "usr/lib/netmon/netmon/app.py",
         "usr/lib/netmon/netmon/core/rkhunter_manager.py",
         "usr/lib/netmon/netmon/core/mozilla_esr_apt.py",
@@ -129,8 +130,8 @@ def test_final_permission_normalization_keeps_all_launchers_executable(tmp_path)
     desktop.parent.mkdir(parents=True)
     desktop.write_text("[Desktop Entry]\nName=Fixture\n")
     command = (
-        'PKG_DIR="$1"\nAPP_PY_ROOT="$PKG_DIR/usr/lib/netmon/netmon"\nTOOLS_ROOT="$PKG_DIR/usr/lib/netmon/tools"\n'
-        + fragment
+        'PKG_DIR="$1"\nAPP_ROOT="$PKG_DIR/usr/lib/netmon"\n'
+        'APP_PY_ROOT="$APP_ROOT/netmon"\nTOOLS_ROOT="$APP_ROOT/tools"\n' + fragment
     )
     result = subprocess.run(
         ["bash", "-c", command, "fixture", str(tmp_path)],
@@ -148,6 +149,26 @@ def test_final_permission_normalization_keeps_all_launchers_executable(tmp_path)
     )
     assert result.returncode == 0
     assert result.stdout.strip() == "fixture-launcher-ready"
+
+
+def test_netmon_apparmor_launcher_and_package_hooks_are_staged(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import netmon_browser_apparmor_packaging as packaging
+
+    control = tmp_path / "DEBIAN"
+    control.mkdir()
+    for name in ("postinst", "prerm"):
+        (control / name).write_text("#!/bin/sh\nset -e\nexit 0\n")
+    packaging.stage_browser_apparmor(tmp_path)
+    launcher = tmp_path / packaging.LAUNCHER_PATH
+    profile = tmp_path / packaging.PROFILE_PATH
+    assert launcher.stat().st_mode & 0o777 == 0o755
+    assert profile.stat().st_mode & 0o777 == 0o644
+    assert f"/{packaging.LAUNCHER_PATH}" in profile.read_text()
+    assert "abort-remove" in (control / "postinst").read_text()
+    assert "remove|deconfigure" in (control / "prerm").read_text()
+    for name in ("postinst", "prerm"):
+        subprocess.run(["/bin/dash", "-n", str(control / name)], check=True)
 
 
 def test_main_deb_builder_never_restores_legacy_install_dns():
@@ -207,8 +228,8 @@ def test_stable_suite_keeps_uninstall_manual_owned_by_manager(tmp_path, monkeypa
     monkeypatch.setattr(promotion, "ROOT", root)
     for relative in (
         "docs/USER_GUIDE.md",
-        "dist/docs/netmon_dokumentation_1.1.22.html",
-        "dist/docs/netmon_dokumentation_1.1.22.pdf",
+        "dist/docs/netmon_dokumentation_1.1.27.html",
+        "dist/docs/netmon_dokumentation_1.1.27.pdf",
         "packaging/changelog",
         "packaging/netmon.1",
         "packaging/netmon-uninstall.1",
@@ -224,12 +245,19 @@ def test_stable_suite_keeps_uninstall_manual_owned_by_manager(tmp_path, monkeypa
     (stage / "usr/lib/netmon/docs").mkdir()
     published = stage / "usr/share/doc/netmon"
     published.mkdir(parents=True)
-    (published / f"netmon_dokumentation_{promotion.SUITE_APP_VERSION}.html").touch()
+    for ext in ("html", "pdf"):
+        (
+            published / f"netmon_dokumentation_{promotion.SUITE_APP_VERSION}.{ext}"
+        ).touch()
     manual = stage / "usr/share/man/man1"
     manual.mkdir(parents=True)
 
-    promotion.stage_release_files(stage, "1.1.22")
+    promotion.stage_release_files(stage, "1.1.27")
 
+    assert sorted(path.name for path in published.glob("netmon_dokumentation_*")) == [
+        "netmon_dokumentation_1.1.27.html",
+        "netmon_dokumentation_1.1.27.pdf",
+    ]
     assert sorted(path.name for path in manual.iterdir()) == ["netmon.1.gz"]
 
 
@@ -402,6 +430,122 @@ def test_current_package_metadata_is_consistent():
     )
 
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_only_the_audited_amd64_base_is_admitted(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import promote_netmon_suite_deb as promotion
+
+    assert promotion.SUITE_VERSION == "1.1.26"
+    assert (
+        promotion.SUITE_SHA256
+        == "3cc275d553aee6f6ca57dccf91c6efc3bf848d12a01eae145efb11891b49f0f0"
+    )
+    pins = (PROJECT_ROOT / "packaging/release-assets.sha256").read_text()
+    assert f"{promotion.SUITE_SHA256}  {promotion.SUITE_SOURCE}" in pins.splitlines()
+    assert "suite17" not in pins
+    monkeypatch.setattr(promotion, "ROOT", tmp_path)
+    source = tmp_path / promotion.SUITE_SOURCE
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"other 1.1.26")
+    manifest = tmp_path / "packaging/release-assets.sha256"
+    manifest.parent.mkdir()
+    manifest.write_text(f"{promotion.digest(source)}  {promotion.SUITE_SOURCE}\n")
+    with pytest.raises(ValueError, match="geprüften NetMon"):
+        promotion.checked_source(tmp_path)
+    original = source.rename(tmp_path / "outside.deb")
+    source.symlink_to(original)
+    with pytest.raises(ValueError, match="Unsichere"):
+        promotion.checked_source()
+
+
+def test_checked_base_is_a_private_copy(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import promote_netmon_suite_deb as promotion
+
+    monkeypatch.setattr(promotion, "ROOT", tmp_path)
+    source = tmp_path / promotion.SUITE_SOURCE
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"fixture")
+    monkeypatch.setattr(promotion, "SUITE_SHA256", promotion.digest(source))
+    manifest = tmp_path / "packaging/release-assets.sha256"
+    manifest.parent.mkdir()
+    manifest.write_text(f"{promotion.SUITE_SHA256}  {promotion.SUITE_SOURCE}\n")
+
+    def inspect(command, **kwargs):
+        assert Path(command[2]) != source
+        source.write_bytes(b"changed")
+        return "Package: netmon\nVersion: 1.1.26\nArchitecture: amd64\n"
+
+    monkeypatch.setattr(subprocess, "check_output", inspect)
+    assert promotion.checked_source(tmp_path).read_bytes() == b"fixture"
+
+
+def test_upgrade_from_previous_audit_builds(monkeypatch):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import build_netmon_secure_browser_deb as browser
+    from build_netmon_standalone_download_debs import STANDALONE_SUFFIX
+    from read_netmon_version import read_netmon_version
+
+    reader = json.loads(
+        (PROJECT_ROOT / "packaging/component-sources.json").read_text()
+    )["netmon-linux-reader"]
+    assert reader["commit"][:7] in reader["version"]
+    for candidate, previous in (
+        (read_netmon_version(), "1.1.26"),
+        (browser.VERSION + STANDALONE_SUFFIX, "0.1.0~local5+standalone2"),
+        (browser.VERSION + STANDALONE_SUFFIX, "0.1.0~local6+standalone3"),
+        (
+            reader["version"] + STANDALONE_SUFFIX,
+            "0.1.0~dev0+git.20261222.6d99dd4+qt1+standalone3",
+        ),
+    ):
+        subprocess.run(
+            ["dpkg", "--compare-versions", candidate, "gt", previous], check=True
+        )
+
+
+@pytest.mark.parametrize(
+    "filename, package",
+    [
+        ("secure-browser-amd64.deb", "netmon-secure-browser"),
+        ("linux-command-reader-amd64.deb", "netmon-linux-reader"),
+    ],
+)
+def test_component_versions_match_provenance(monkeypatch, filename, package):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import build_netmon_secure_browser_deb as browser
+    from build_netmon_standalone_download_debs import (
+        COMPONENT_DIR,
+        STANDALONE_SUFFIX,
+        digest,
+    )
+
+    source = json.loads(
+        (PROJECT_ROOT / "packaging/component-sources.json").read_text()
+    )[package]
+    assert re.fullmatch("[0-9a-f]{40}", source["commit"])
+    if package == browser.PACKAGE:
+        assert source["version"] == browser.VERSION
+    pins = (PROJECT_ROOT / "packaging/release-assets.sha256").read_text().splitlines()
+    assert f"{source['sha256']}  {COMPONENT_DIR}/{filename}" in pins
+    packages = [line.split("  ") for line in pins if line.endswith("/" + filename)]
+    assert len(packages) == 2
+    if not any((PROJECT_ROOT / path).exists() for _, path in packages):
+        pytest.skip("Component DEBs are separate release inputs")
+    versions = {}
+    for sha256, path in packages:
+        deb = PROJECT_ROOT / path
+        assert digest(deb) == sha256
+        name, version = [
+            subprocess.check_output(["dpkg-deb", "-f", deb, field], text=True).strip()
+            for field in ("Package", "Version")
+        ]
+        versions[name] = version
+    assert versions == {
+        package: source["version"],
+        package + "-standalone": source["version"] + STANDALONE_SUFFIX,
+    }
 
 
 def test_public_release_gate_remains_separate_from_local_test_package():

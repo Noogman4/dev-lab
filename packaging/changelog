@@ -1,3 +1,15 @@
+netmon (1.1.27) stable; urgency=medium
+
+  * Advance the package version beyond the previous 1.1.26 audit builds.
+  * Include Secure Browser local6 to supersede local4 and local5 test builds.
+  * Preserve component documentation and notices from the pinned packages.
+  * Refresh the browser container example from the source tree.
+  * Block connections that were already open when the killswitch is enabled.
+    If it was enabled before this upgrade, enable it once more afterwards.
+    Inbound SSH outside the VPN is blocked while the killswitch is active.
+
+ -- Mr. Happy <netmon.proglab@protonmail.ch>  Tue, 22 Dec 2026 16:09:00 +0100
+
 netmon (1.1.26) stable; urgency=medium
 
   * Run the packaged application with an isolated Python entry point.

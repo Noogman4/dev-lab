@@ -16,6 +16,7 @@ from netmon.config.constants import NETMON_APP_VERSION
 from netmon.core.import_limits import _JSON_STRING
 from netmon.core.private_logs import _private_directory
 from netmon.core.private_state import private_state_lock
+from netmon.core.state import FUN_GAMES_PATH
 from netmon.core.user_files import _open_source, _mapped
 
 MANIFEST = "netmon_documents_backup_manifest.json"
@@ -30,6 +31,11 @@ MAX_MANIFEST_BYTES = 64 * 1024**2
 MAX_JSON_BYTES = 32 * 1024**2
 ARCHIVE_AREAS = {"Security", "Logs", "diagnostics", "support"}
 _EXCLUDED_ROOTS = {"Migration", "Wiederherstellungen"}
+
+
+def _restore_as_reference(relative):
+    parts = PurePosixPath(relative).parts
+    return parts[0] in ARCHIVE_AREAS or parts[: len(FUN_GAMES_PATH)] == FUN_GAMES_PATH
 
 
 class BackupError(ValueError):
@@ -647,7 +653,7 @@ def preview_restore(backup, target, *, progress=None):
     manifest, manifest_hash = _inventory(backup)
     # Empty directories need validation too; preview never creates or chmods them.
     for name in manifest["directories"]:
-        if PurePosixPath(name).parts[0] in ARCHIVE_AREAS:
+        if _restore_as_reference(name):
             continue
         try:
             with _directory(target / name) as fd:
@@ -673,7 +679,7 @@ def preview_restore(backup, target, *, progress=None):
             raw, adapted = _transform(name, raw, manifest["source_root"], target)
             out_digest, out_size = hashlib.sha256(raw).hexdigest(), len(raw)
         identity = None
-        if PurePosixPath(name).parts[0] in ARCHIVE_AREAS:
+        if _restore_as_reference(name):
             action = "archive"
         else:
             identity, current = _target_snapshot(target / name)
@@ -788,14 +794,18 @@ def restore_backup(plan, *, replace_conflicts=False, progress=None):
                 for name in plan.directories:
                     folder = (
                         run / "Pruefreferenzen" / name
-                        if PurePosixPath(name).parts[0] in ARCHIVE_AREAS
+                        if _restore_as_reference(name)
                         else plan.target / name
                     )
                     with _private_directory(folder):
                         pass
                 for entry in plan.entries:
                     target = plan.target / entry.path
-                    mode = 0o700 if entry.executable else 0o600
+                    mode = (
+                        0o700
+                        if entry.executable and entry.action != "archive"
+                        else 0o600
+                    )
                     if entry.action != "archive":
                         _check_current(entry, target)
                     action = entry.action

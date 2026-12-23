@@ -3,7 +3,7 @@
 NetMon Radio spielt Internetradio und lokale Audiodateien ab. Du kannst Sender
 verwalten, Mitschnitte durchsuchen, Playlists speichern und Musik mit projectM
 visualisieren. Diese Anleitung beschreibt das eigenständige AMD64-Paket
-`netmon-radio` in Version `1.1.22+radio10`.
+`netmon-radio` in Version `1.1.22+radio11`.
 
 ## Installation und Start
 

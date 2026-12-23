@@ -4330,6 +4330,7 @@
     "vpn_log_started": "VPN started: {target}",
     "vpn_log_start_failed_rc": "VPN start failed: rc={rc}",
     "vpn_log_disabled": "VPN disabled.",
+    "killswitch_startup_needs_reactivation": "After the update, connections that are already open are not yet blocked by the killswitch. Select “Killswitch ON” while operating the computer directly to apply the new protection.",
     "vpn_off_killswitch_notice_title": "Killswitch remains active",
     "vpn_off_killswitch_notice_message": "VPN was disabled, but the killswitch is still active.\n\nDisable the killswitch if you want normal network access afterward.",
     "killswitch_log_notice_enabled_without_vpn": "NOTICE: Killswitch is ON - without VPN there may be no Internet access (intended).",

@@ -1,0 +1,2274 @@
+{
+  "host": {
+    "files": {
+      "dpkg": {
+        "package": "dpkg",
+        "sha256": "61155d100641e686cd6a07ad665496f885263bd4180cf07eaec5d5e582174c64",
+        "source": "/usr/bin/dpkg"
+      },
+      "dpkg-deb": {
+        "package": "dpkg",
+        "sha256": "f0f00941a4e3701121e31aa2f7d185d6149da05466238e4bbcd819397c9c2084",
+        "source": "/usr/bin/dpkg-deb"
+      },
+      "ensurepip": {
+        "package": "python3.12-venv",
+        "sha256": "dbdc767f9d0316511cf0055db7b53ac17f80d227ec1e930e8d568b9c27d98d94",
+        "source": "/usr/lib/python3.12/ensurepip/__init__.py"
+      },
+      "git": {
+        "package": "git",
+        "sha256": "2aec6b5c6b431d8d8dee3ef02158dc01547392f57c6255a27c6d77ecacd2308a",
+        "source": "/usr/bin/git"
+      },
+      "libX11-xcb.so.1": {
+        "package": "libx11-xcb1:amd64",
+        "sha256": "941ab0ca78131e168817049d4c9935bb0e29b584cf05b58c47e3071f1fa81cf8",
+        "source": "/usr/lib/x86_64-linux-gnu/libX11-xcb.so.1.0.0"
+      },
+      "libX11.so.6": {
+        "package": "libx11-6:amd64",
+        "sha256": "edd2ddf6e00a81c40b8645f7dbb6d6603c6a0a78d583bdbe7491d8a84de6e3b6",
+        "source": "/usr/lib/x86_64-linux-gnu/libX11.so.6.4.0"
+      },
+      "libXau.so.6": {
+        "package": "libxau6:amd64",
+        "sha256": "8040da3f8516c1acfe39f04ff022480cdb273705ba5e7a4ca70bbdb1527cd67a",
+        "source": "/usr/lib/x86_64-linux-gnu/libXau.so.6.0.0"
+      },
+      "libXcomposite.so.1": {
+        "package": "libxcomposite1:amd64",
+        "sha256": "675c78d8d5b088a59ad4f8eb15419d0842b17caca3317a5e9f68573171ec5d61",
+        "source": "/usr/lib/x86_64-linux-gnu/libXcomposite.so.1.0.0"
+      },
+      "libXcursor.so.1": {
+        "package": "libxcursor1:amd64",
+        "sha256": "09bd5941a53ee7fb06898fa066709cf098df8e33a45042e065d2f8461d92672c",
+        "source": "/usr/lib/x86_64-linux-gnu/libXcursor.so.1.0.2"
+      },
+      "libXdamage.so.1": {
+        "package": "libxdamage1:amd64",
+        "sha256": "6ff910fbde851ede163b9066671e1740e374df414591015d90770b99d5b3de4a",
+        "source": "/usr/lib/x86_64-linux-gnu/libXdamage.so.1.1.0"
+      },
+      "libXdmcp.so.6": {
+        "package": "libxdmcp6:amd64",
+        "sha256": "667d97d6da16016400ab10de9f83ef4ab209ceb6adf68ff9650225ec13e723b0",
+        "source": "/usr/lib/x86_64-linux-gnu/libXdmcp.so.6.0.0"
+      },
+      "libXext.so.6": {
+        "package": "libxext6:amd64",
+        "sha256": "2907e6a996465de5b32a0dd10534d4416b87f1dee5670aaa7b19301a1fc93f44",
+        "source": "/usr/lib/x86_64-linux-gnu/libXext.so.6.4.0"
+      },
+      "libXfixes.so.3": {
+        "package": "libxfixes3:amd64",
+        "sha256": "89e5897f438456013d2297850a7558cd28c9ad1f6978447197568949fb6a0fd9",
+        "source": "/usr/lib/x86_64-linux-gnu/libXfixes.so.3.1.0"
+      },
+      "libXi.so.6": {
+        "package": "libxi6:amd64",
+        "sha256": "c5fda30c3398badc51637fc2a34aa23c8b0c2fb8b7d4c076db8ab0c14797dbef",
+        "source": "/usr/lib/x86_64-linux-gnu/libXi.so.6.1.0"
+      },
+      "libXinerama.so.1": {
+        "package": "libxinerama1:amd64",
+        "sha256": "dceff724f4f74c420116fa6a11ece62894af4fc0e74a2254c923ccc215e1a041",
+        "source": "/usr/lib/x86_64-linux-gnu/libXinerama.so.1.0.0"
+      },
+      "libXrandr.so.2": {
+        "package": "libxrandr2:amd64",
+        "sha256": "bc6120a734d52e7f5e3611334e9f3cff0b3ce1b129bb20b6412ce8f0f62c049d",
+        "source": "/usr/lib/x86_64-linux-gnu/libXrandr.so.2.2.0"
+      },
+      "libXrender.so.1": {
+        "package": "libxrender1:amd64",
+        "sha256": "5cabe611491af463891e31f1fe339aa9d596ab67a742ad43fcc9b4badb202af8",
+        "source": "/usr/lib/x86_64-linux-gnu/libXrender.so.1.3.0"
+      },
+      "libatk-1.0.so.0": {
+        "package": "libatk1.0-0t64:amd64",
+        "sha256": "d312f3dbed8f19037bf4d8581f0e41ddfe53796dc7abbc9b7f253495d472a923",
+        "source": "/usr/lib/x86_64-linux-gnu/libatk-1.0.so.0.25209.1"
+      },
+      "libatk-bridge-2.0.so.0": {
+        "package": "libatk-bridge2.0-0t64:amd64",
+        "sha256": "366fcd2f2cd9a77767855a7c25b00ffce57e6b55109a2bf800872f0337a28415",
+        "source": "/usr/lib/x86_64-linux-gnu/libatk-bridge-2.0.so.0.0.0"
+      },
+      "libatspi.so.0": {
+        "package": "libatspi2.0-0t64:amd64",
+        "sha256": "4af877d2d235b7eaab015abe6d81b82c82fe506a5d71403b9bbdfcbce99e8141",
+        "source": "/usr/lib/x86_64-linux-gnu/libatspi.so.0.0.1"
+      },
+      "libblkid.so.1": {
+        "package": "libblkid1:amd64",
+        "sha256": "5a1189119105390acd80a0680f11bcfca68b87b2a000298ecc7f9146c54e79ba",
+        "source": "/usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0"
+      },
+      "libbrotlicommon.so.1": {
+        "package": "libbrotli1:amd64",
+        "sha256": "f8cd338ec62f719333abd5cba29a6e0bdb4597dfdffed000ffb868b47e02f2e9",
+        "source": "/usr/lib/x86_64-linux-gnu/libbrotlicommon.so.1.1.0"
+      },
+      "libbrotlidec.so.1": {
+        "package": "libbrotli1:amd64",
+        "sha256": "d5060475e7259904af3600d01e809710305b296441815bcaa540119a66530a70",
+        "source": "/usr/lib/x86_64-linux-gnu/libbrotlidec.so.1.1.0"
+      },
+      "libbsd.so.0": {
+        "package": "libbsd0:amd64",
+        "sha256": "e86cd4f0019f42c2ba5e60602e0edc8694d2948377d98c3654d0f6bddb5254bb",
+        "source": "/usr/lib/x86_64-linux-gnu/libbsd.so.0.12.1"
+      },
+      "libbz2.so.1.0": {
+        "package": "libbz2-1.0:amd64",
+        "sha256": "cc08c9f50a8009ffd6391e0116a100369b11ca9238fa52392c019e6645b122a1",
+        "source": "/usr/lib/x86_64-linux-gnu/libbz2.so.1.0.4"
+      },
+      "libcairo-gobject.so.2": {
+        "package": "libcairo-gobject2:amd64",
+        "sha256": "61b4b6cb475c8c2c4622fd1618981d466b716b11903255b68975830fa20d982c",
+        "source": "/usr/lib/x86_64-linux-gnu/libcairo-gobject.so.2.11800.0"
+      },
+      "libcairo.so.2": {
+        "package": "libcairo2:amd64",
+        "sha256": "3144bd5935aee427d6c191b6b6d0ebf9010fb6320295a7f73edd276bc6993f2d",
+        "source": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11800.0"
+      },
+      "libcap.so.2": {
+        "package": "libcap2:amd64",
+        "sha256": "6ac6abc86ac891c6e13486470e26f1d939f47fda9e6b5d5508a7f5ec881adc84",
+        "source": "/usr/lib/x86_64-linux-gnu/libcap.so.2.66"
+      },
+      "libcom_err.so.2": {
+        "package": "libcom-err2:amd64",
+        "sha256": "022943b3b11c860b049bce41342f1c2594941b7b401d95dfdf235521099fee08",
+        "source": "/usr/lib/x86_64-linux-gnu/libcom_err.so.2.1"
+      },
+      "libcrypto.so.3": {
+        "package": "libssl3t64:amd64",
+        "sha256": "2785b623b3867b92d9c996b65b475a2e7ea048fd62155b80db5fbc1ead88b05e",
+        "source": "/usr/lib/x86_64-linux-gnu/libcrypto.so.3"
+      },
+      "libdatrie.so.1": {
+        "package": "libdatrie1:amd64",
+        "sha256": "507f33edbbc19b80637d6d66f8e3f62fac097d0b4e9ee6f6f23f535ecea26a61",
+        "source": "/usr/lib/x86_64-linux-gnu/libdatrie.so.1.4.0"
+      },
+      "libdbus-1.so.3": {
+        "package": "libdbus-1-3:amd64",
+        "sha256": "6342399039c1d55dbe1ff3e02cf4d301ebc4585deda0dd68383f85db098b74ad",
+        "source": "/usr/lib/x86_64-linux-gnu/libdbus-1.so.3.32.4"
+      },
+      "libepoxy.so.0": {
+        "package": "libepoxy0:amd64",
+        "sha256": "5fc7dd1ea433bfe5f1fd9854e66246bdb44e0cbf148707121c5f4c99fe11be29",
+        "source": "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0"
+      },
+      "libexpat.so.1": {
+        "package": "libexpat1:amd64",
+        "sha256": "6bdc76c89ac6c39e0592f6597bc47413449ebedf9b66d05398b1e0855ab6f0ee",
+        "source": "/usr/lib/x86_64-linux-gnu/libexpat.so.1.9.1"
+      },
+      "libffi.so.8": {
+        "package": "libffi8:amd64",
+        "sha256": "00f593fe192f2851b8ce23b25cec2488d769beb5a8f63e8c9e563071e1075153",
+        "source": "/usr/lib/x86_64-linux-gnu/libffi.so.8.1.4"
+      },
+      "libfontconfig.so.1": {
+        "package": "libfontconfig1:amd64",
+        "sha256": "a94b4059b27766f563894c8f7e61762b6f6b2e25c59ef36b730164d4b75c6c98",
+        "source": "/usr/lib/x86_64-linux-gnu/libfontconfig.so.1.12.1"
+      },
+      "libfreetype.so.6": {
+        "package": "libfreetype6:amd64",
+        "sha256": "992dac80abe3a3854f3eb2668da4207c029664ceca5f122ddb46e2a8169e9499",
+        "source": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.20.1"
+      },
+      "libfribidi.so.0": {
+        "package": "libfribidi0:amd64",
+        "sha256": "550020af7ff4f77e3f05500e71051b676ee76f530479c2a836dfe899fcaf8395",
+        "source": "/usr/lib/x86_64-linux-gnu/libfribidi.so.0.4.0"
+      },
+      "libgbm.so.1": {
+        "package": "libgbm1:amd64",
+        "sha256": "0064d527c71ea5929f76f0e4503fd53b2c910172c9969d2274baff97dc08d8ad",
+        "source": "/usr/lib/x86_64-linux-gnu/libgbm.so.1.0.0"
+      },
+      "libgcc_s.so.1": {
+        "package": "libgcc-s1:amd64",
+        "sha256": "96c052980c61f341ed58c5286b8c4f14d798ddfd83bd72a2e80a4a8262b0a76f",
+        "source": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1"
+      },
+      "libgcrypt.so.20": {
+        "package": "libgcrypt20:amd64",
+        "sha256": "6ad6d7007ee1ad8319eb18ba9a512cf09dda49396a303774c68b47477020bad4",
+        "source": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.4.3"
+      },
+      "libgdk-3.so.0": {
+        "package": "libgtk-3-0t64:amd64",
+        "sha256": "0b52fb8111e4baf38d469d1fa0b0c49f166faa41bbcde1494221232302829dea",
+        "source": "/usr/lib/x86_64-linux-gnu/libgdk-3.so.0.2409.32"
+      },
+      "libgdk_pixbuf-2.0.so.0": {
+        "package": "libgdk-pixbuf-2.0-0:amd64",
+        "sha256": "b38f57acb811b3804d857d16e557d7fdc4cd52f6e5b4d69d270b205c1ac959ea",
+        "source": "/usr/lib/x86_64-linux-gnu/libgdk_pixbuf-2.0.so.0.4200.10"
+      },
+      "libgio-2.0.so.0": {
+        "package": "libglib2.0-0t64:amd64",
+        "sha256": "373801faa40cd4eb46a40ce02bd0945b4905160a59894b600636e0fadfb78f2b",
+        "source": "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.8000.0"
+      },
+      "libglib-2.0.so.0": {
+        "package": "libglib2.0-0t64:amd64",
+        "sha256": "448d9d271e77a7f6c4d057336df40c34b02c794f551caf8fa03b5122f25e601b",
+        "source": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0"
+      },
+      "libgmodule-2.0.so.0": {
+        "package": "libglib2.0-0t64:amd64",
+        "sha256": "1d3459ce2cd1a1fd276b08f75aa191597ece3e44bbe12ddd6bf0fe1dc8c27181",
+        "source": "/usr/lib/x86_64-linux-gnu/libgmodule-2.0.so.0.8000.0"
+      },
+      "libgobject-2.0.so.0": {
+        "package": "libglib2.0-0t64:amd64",
+        "sha256": "2bf396b14b469ca2eed46a785b3bc0bd1fd979261c6bf505bc4debdcd0a6870a",
+        "source": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.8000.0"
+      },
+      "libgpg-error.so.0": {
+        "package": "libgpg-error0:amd64",
+        "sha256": "6cb18a007bfcb623029f4528a36b46578fea7dc34c2b505b8e6e0d99e6348cd1",
+        "source": "/usr/lib/x86_64-linux-gnu/libgpg-error.so.0.34.0"
+      },
+      "libgraphite2.so.3": {
+        "package": "libgraphite2-3:amd64",
+        "sha256": "fcfaf843b25b58b88319ced52f826fc8213a661f3693c916f88641eddffe05b8",
+        "source": "/usr/lib/x86_64-linux-gnu/libgraphite2.so.3.2.1"
+      },
+      "libgssapi_krb5.so.2": {
+        "package": "libgssapi-krb5-2:amd64",
+        "sha256": "be9269432f67c4771b6a4dfa7c6bf4d5c315b0d217cbe162052978d552d6269b",
+        "source": "/usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2.2"
+      },
+      "libgthread-2.0.so.0": {
+        "package": "libglib2.0-0t64:amd64",
+        "sha256": "c81de0bdf525f2ee0c9b4f069946a4a4ebac8eade50a11d1fb4f147c75ff36f0",
+        "source": "/usr/lib/x86_64-linux-gnu/libgthread-2.0.so.0.8000.0"
+      },
+      "libgtk-3.so.0": {
+        "package": "libgtk-3-0t64:amd64",
+        "sha256": "0611fd19d1354a39a7cfafceffa3bdf4289d4c497c7f69ff337f86e99cf37d93",
+        "source": "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2409.32"
+      },
+      "libharfbuzz.so.0": {
+        "package": "libharfbuzz0b:amd64",
+        "sha256": "c7d363532f53305c05ed129850c4cd93da1874f671f96cecdfba058570f75443",
+        "source": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.60830.0"
+      },
+      "libjpeg.so.8": {
+        "package": "libjpeg-turbo8:amd64",
+        "sha256": "ac09f2cd6f8a3b8e3cb123999ce275f9bcbe31c6cf9e20212c8f297772591d15",
+        "source": "/usr/lib/x86_64-linux-gnu/libjpeg.so.8.2.2"
+      },
+      "libk5crypto.so.3": {
+        "package": "libk5crypto3:amd64",
+        "sha256": "a30b555eda880516b298e115bf4ada99071a9e783d3cd09a2c76ba846416ca01",
+        "source": "/usr/lib/x86_64-linux-gnu/libk5crypto.so.3.1"
+      },
+      "libkeyutils.so.1": {
+        "package": "libkeyutils1:amd64",
+        "sha256": "f48214417757f18793ed6e180cc14ee1d6f04252a518fc7270e8ca1d0b4260fe",
+        "source": "/usr/lib/x86_64-linux-gnu/libkeyutils.so.1.10"
+      },
+      "libkrb5.so.3": {
+        "package": "libkrb5-3:amd64",
+        "sha256": "3ffdda0bb713255d294d24242a51d0d47c3d42c04cdf0883375cccde89b56889",
+        "source": "/usr/lib/x86_64-linux-gnu/libkrb5.so.3.3"
+      },
+      "libkrb5support.so.0": {
+        "package": "libkrb5support0:amd64",
+        "sha256": "f908b38ef7d7d280ffde46333a13dc0edb19741942b92be74f2eb3a5f3696157",
+        "source": "/usr/lib/x86_64-linux-gnu/libkrb5support.so.0.1"
+      },
+      "liblz4.so.1": {
+        "package": "liblz4-1:amd64",
+        "sha256": "40bffd0a098387368b16b992abd5f7cf43c0fa2f05cabe5a6d483719554adfda",
+        "source": "/usr/lib/x86_64-linux-gnu/liblz4.so.1.9.4"
+      },
+      "liblzma.so.5": {
+        "package": "liblzma5:amd64",
+        "sha256": "26b37d25f7ca2a2d348de8ecabacda12e921cd933b21fa069a179760db77219d",
+        "source": "/usr/lib/x86_64-linux-gnu/liblzma.so.5.4.5"
+      },
+      "libmd.so.0": {
+        "package": "libmd0:amd64",
+        "sha256": "423e18586b6ea740f4465afd64f7a9a4cb7264ed979c8e7256f9085af5345fef",
+        "source": "/usr/lib/x86_64-linux-gnu/libmd.so.0.1.0"
+      },
+      "libmount.so.1": {
+        "package": "libmount1:amd64",
+        "sha256": "20c91557f09f92002a823c23753689de4b20d6fe32283fd42a7bbfb87b96bf56",
+        "source": "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0"
+      },
+      "libpango-1.0.so.0": {
+        "package": "libpango-1.0-0:amd64",
+        "sha256": "5c26546f57e43f00565c6fecf4b2d41fb0c949c8b55053b5cad0f5351a984066",
+        "source": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5200.1"
+      },
+      "libpangocairo-1.0.so.0": {
+        "package": "libpangocairo-1.0-0:amd64",
+        "sha256": "a069a382ec560356ed93fb8c33afaf6dc844b2765aaf6cea1936aece6b309900",
+        "source": "/usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so.0.5200.1"
+      },
+      "libpangoft2-1.0.so.0": {
+        "package": "libpangoft2-1.0-0:amd64",
+        "sha256": "715683339f2fc68e5445d221fc5de3880cdf75d4ca2143a545dc6981b01d3e5e",
+        "source": "/usr/lib/x86_64-linux-gnu/libpangoft2-1.0.so.0.5200.1"
+      },
+      "libpcre2-8.so.0": {
+        "package": "libpcre2-8-0:amd64",
+        "sha256": "6075a70c30fd7216b9214ae50f2def0ce835092b034088ed9bd64c6a376c740f",
+        "source": "/usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.11.2"
+      },
+      "libpixman-1.so.0": {
+        "package": "libpixman-1-0:amd64",
+        "sha256": "73aa0daeedb7228754d798b194e2ff69c8b82a689b9aa4f1d8ab32a8763b0cc5",
+        "source": "/usr/lib/x86_64-linux-gnu/libpixman-1.so.0.42.2"
+      },
+      "libpng16.so.16": {
+        "package": "libpng16-16t64:amd64",
+        "sha256": "89c0c6569a8c00480d451401ad4c0a74942e62dc57f229a970592fdc5adb29e8",
+        "source": "/usr/lib/x86_64-linux-gnu/libpng16.so.16.43.0"
+      },
+      "libpython3.12.so.1.0": {
+        "package": "libpython3.12t64:amd64",
+        "sha256": "2dfea5a0ea52e2100d8711655c90d550baf9d1cc4f64c32810a39bb5312c89d3",
+        "source": "/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0"
+      },
+      "libreadline.so.8": {
+        "package": "libreadline8t64:amd64",
+        "sha256": "0a079f958147699f7bb5bf228406a5d878dc2387fe9cdc5cce6f3e35e20380fc",
+        "source": "/usr/lib/x86_64-linux-gnu/libreadline.so.8.2"
+      },
+      "libselinux.so.1": {
+        "package": "libselinux1:amd64",
+        "sha256": "0ec0843463f90e227b0e138e1f379774f50b5514bd7f5dbd4c8a87aca0aa6670",
+        "source": "/usr/lib/x86_64-linux-gnu/libselinux.so.1"
+      },
+      "libsqlite3.so.0": {
+        "package": "libsqlite3-0:amd64",
+        "sha256": "fa6d79b17cd5245e288746e4de641e1b75bae90e56aa6287866030efb55a59ba",
+        "source": "/usr/lib/x86_64-linux-gnu/libsqlite3.so.0.8.6"
+      },
+      "libssl.so.3": {
+        "package": "libssl3t64:amd64",
+        "sha256": "4d1e02ad7927d724df5b3d59d6ec4f5a04e871fb74daf01c18d0714e2fafed2f",
+        "source": "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+      },
+      "libstdc++.so.6": {
+        "package": "libstdc++6:amd64",
+        "sha256": "a0a19f42e7000e42d63823b037626f771c2ee79be75869aed9bb16b011cc70e1",
+        "source": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33"
+      },
+      "libsystemd.so.0": {
+        "package": "libsystemd0:amd64",
+        "sha256": "b5a4dfe246bfe8a13a465791369e754cd90e6e2bfcc86f69f874e884e2b1e64a",
+        "source": "/usr/lib/x86_64-linux-gnu/libsystemd.so.0.38.0"
+      },
+      "libthai.so.0": {
+        "package": "libthai0:amd64",
+        "sha256": "1a72e318418dc0ee6014401de9d9976516fe127358c07c305e1198b9814e2b31",
+        "source": "/usr/lib/x86_64-linux-gnu/libthai.so.0.3.1"
+      },
+      "libtinfo.so.6": {
+        "package": "libtinfo6:amd64",
+        "sha256": "e6089d7bb95eee5b545f3770dd69095b0bca47d26701cad145af429561d16306",
+        "source": "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.4"
+      },
+      "libxcb-cursor.so.0": {
+        "package": "libxcb-cursor0:amd64",
+        "sha256": "10fc489c85d5a208843437d4a9b8867b9599b29a1b0a8e864afa79dca141aceb",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-cursor.so.0.0.0"
+      },
+      "libxcb-glx.so.0": {
+        "package": "libxcb-glx0:amd64",
+        "sha256": "7537790510f7a4a14cc54785761dffb1c6fc0058fc379f9cdb0ff26bafee3ff1",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-glx.so.0.0.0"
+      },
+      "libxcb-icccm.so.4": {
+        "package": "libxcb-icccm4:amd64",
+        "sha256": "3373d6518194012d73658443165450232f0dcb08bf126d09da67cbe0ec4c29df",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-icccm.so.4.0.0"
+      },
+      "libxcb-image.so.0": {
+        "package": "libxcb-image0:amd64",
+        "sha256": "bc618150f945e862397c575d642e55ff79937b4060d3aa1d7665bde34a0e4b27",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-image.so.0.0.0"
+      },
+      "libxcb-keysyms.so.1": {
+        "package": "libxcb-keysyms1:amd64",
+        "sha256": "f131860e51ff109c1255c91a05ebf2c2a3f612939e35b00df24f63483521a568",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-keysyms.so.1.0.0"
+      },
+      "libxcb-randr.so.0": {
+        "package": "libxcb-randr0:amd64",
+        "sha256": "9fa6b0ec4af163a86bc9a9ded3309a5979155fb5ef2d311fdda7fff0e9eee01a",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-randr.so.0.1.0"
+      },
+      "libxcb-render-util.so.0": {
+        "package": "libxcb-render-util0:amd64",
+        "sha256": "637b518e674812ce9dc03ad4fbdfa58fe34d789190f144e9d58ea3726d50dfa6",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-render-util.so.0.0.0"
+      },
+      "libxcb-render.so.0": {
+        "package": "libxcb-render0:amd64",
+        "sha256": "35fdef7a90d7f44a0ad9cb259c9ee22f04a48cb064ceb1fc7d17be815acab327",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-render.so.0.0.0"
+      },
+      "libxcb-shape.so.0": {
+        "package": "libxcb-shape0:amd64",
+        "sha256": "370c60dd84cfe5f8517866b573ccbaf2b3fd97bd980f427f3bbb3dbc9288369e",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-shape.so.0.0.0"
+      },
+      "libxcb-shm.so.0": {
+        "package": "libxcb-shm0:amd64",
+        "sha256": "ad78a7b22409685ca82e54346c2b9465d697f303e69e74a9c1693bb206e319df",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-shm.so.0.0.0"
+      },
+      "libxcb-sync.so.1": {
+        "package": "libxcb-sync1:amd64",
+        "sha256": "27c2d6dddde34146904c3c64cfcc885a14a351636d6611877368a48e29355c39",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-sync.so.1.0.0"
+      },
+      "libxcb-util.so.1": {
+        "package": "libxcb-util1:amd64",
+        "sha256": "53a59cf786fc63d7e5968392fc70098e8d922b311015b7ccd711c44ca352bd39",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-util.so.1.0.0"
+      },
+      "libxcb-xfixes.so.0": {
+        "package": "libxcb-xfixes0:amd64",
+        "sha256": "e59ef497333a6ede2096a0bd9eeb6ec4023374c16d3a8d7511d1251fb7f9b9df",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-xfixes.so.0.0.0"
+      },
+      "libxcb-xkb.so.1": {
+        "package": "libxcb-xkb1:amd64",
+        "sha256": "f6b3ca63ff23f3e82d122af4622aaebed49c58614e2f840568a0bb4c9048436c",
+        "source": "/usr/lib/x86_64-linux-gnu/libxcb-xkb.so.1.0.0"
+      },
+      "libxkbcommon-x11.so.0": {
+        "package": "libxkbcommon-x11-0:amd64",
+        "sha256": "8cfaaf2d72a7db04e9309a7ab53c4641d0a3c77bd746814450d645bf6b07403c",
+        "source": "/usr/lib/x86_64-linux-gnu/libxkbcommon-x11.so.0.0.0"
+      },
+      "libxkbcommon.so.0": {
+        "package": "libxkbcommon0:amd64",
+        "sha256": "df437901e59c497e2c2baf505190d5b9a23ae7261dc07c405e3ff58db3508305",
+        "source": "/usr/lib/x86_64-linux-gnu/libxkbcommon.so.0.0.0"
+      },
+      "libz.so.1": {
+        "package": "zlib1g:amd64",
+        "sha256": "f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242",
+        "source": "/usr/lib/x86_64-linux-gnu/libz.so.1.3"
+      },
+      "libzstd.so.1": {
+        "package": "libzstd1:amd64",
+        "sha256": "05321a36c964ac042689b635bb13a90d4cc550c4d4cef8d099f8f3a413333114",
+        "source": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.5"
+      },
+      "pip-seed": {
+        "package": "python3-pip-whl",
+        "sha256": "e995a37590643450898cfa5bd5113831a547506cd545c335a409339d0c1e87ab",
+        "source": "/usr/share/python-wheels/pip-24.0-py3-none-any.whl"
+      },
+      "python": {
+        "package": "python3.12-minimal",
+        "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a",
+        "source": "/usr/bin/python3.12"
+      },
+      "python3.12/lib-dynload/_bz2.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "225e2bc6f63407a99de5a5c7b287267cfbf31ee648c93b8ed3dd4407b1dbf93e",
+        "source": "/usr/lib/python3.12/lib-dynload/_bz2.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_codecs_cn.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "7a30117cd966d830f0d72fff8124089588f1bb9d278b414c930c8245157d9b9b",
+        "source": "/usr/lib/python3.12/lib-dynload/_codecs_cn.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_codecs_hk.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "6c10532baf450fb10e582ceeb14024210d0585ecf05380fc34edf08d723b5613",
+        "source": "/usr/lib/python3.12/lib-dynload/_codecs_hk.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_codecs_iso2022.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "a4d4b5a8cc379e2f6a506ed5e638be84285ca195984967cabd6756e5c78bafbf",
+        "source": "/usr/lib/python3.12/lib-dynload/_codecs_iso2022.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_codecs_jp.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "1ccc2008a5e901a8ce7a276e0c3e7f57de4bb63b66f499f78895f810b0f545ad",
+        "source": "/usr/lib/python3.12/lib-dynload/_codecs_jp.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_codecs_kr.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "b36494f3bad86ca6a50b42943ef47794f52ef3fc0e1e76978c1a11a6e7893f0d",
+        "source": "/usr/lib/python3.12/lib-dynload/_codecs_kr.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_codecs_tw.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "9c0529b3ef770eb5658269a13b7081a65b014102f7e92c3933aba8cc5e4877f6",
+        "source": "/usr/lib/python3.12/lib-dynload/_codecs_tw.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_contextvars.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "5eb0afc1c2176fde467ae99299496350ab810519a9691c1290878801bfe8ce86",
+        "source": "/usr/lib/python3.12/lib-dynload/_contextvars.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_decimal.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "f10da889b1a290fe5008615d5cd43b0b2f51d21a596cd6107f3bf8b2537ea37a",
+        "source": "/usr/lib/python3.12/lib-dynload/_decimal.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_hashlib.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "162ddd48185bf1b41b802291370e0beaaa88ea5c495f02d052b0c9a3a06a02b8",
+        "source": "/usr/lib/python3.12/lib-dynload/_hashlib.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_json.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "f1ed63104b81c517bb1a2b28ce40a1dec69b55027b6570003fe43351b79c20a9",
+        "source": "/usr/lib/python3.12/lib-dynload/_json.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_lzma.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "3c90bd99919d5f9a678161c2dc43adbd1478e17a17773b7fc61e47d30be87e6c",
+        "source": "/usr/lib/python3.12/lib-dynload/_lzma.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_multibytecodec.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "85f3b596134cab88fdb9ea6443e585dfd773defe2104a1f1f36c08a1313d690c",
+        "source": "/usr/lib/python3.12/lib-dynload/_multibytecodec.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_sqlite3.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "da20936518c76982ac13663b5a9d83c87bbbc802d2cf8fa8bbc46a054cd2b976",
+        "source": "/usr/lib/python3.12/lib-dynload/_sqlite3.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/_ssl.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "ac08e8d41e75f57c642f28975ddd4f6da5c212f0b1241ef4b0c91c2072b2f574",
+        "source": "/usr/lib/python3.12/lib-dynload/_ssl.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/readline.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "2b77fbe492aee600a8278a23061570811741ccbfb00a272f91c9823e71f5c2bb",
+        "source": "/usr/lib/python3.12/lib-dynload/readline.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/resource.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "f3505c8cb58e82c3fb62d3e393fbcbb8dbdfb339c1a1cbc463f9db64fa332df4",
+        "source": "/usr/lib/python3.12/lib-dynload/resource.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/termios.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "3a25c4fc9a728fa9b8abf7394b793876064504e92c33d60c4708cdaf81ffdc28",
+        "source": "/usr/lib/python3.12/lib-dynload/termios.cpython-312-x86_64-linux-gnu.so"
+      },
+      "python3.12/lib-dynload/xxsubtype.cpython-312-x86_64-linux-gnu.so": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "96258602028643e7c2b336da559c51c9743afe2fd9d74dba58c66acafffaaa3a",
+        "source": "/usr/lib/python3.12/lib-dynload/xxsubtype.cpython-312-x86_64-linux-gnu.so"
+      },
+      "stdlib/_collections_abc.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "90324ee3e1c4ca5319f7242d4b7c1e90eb8418b3f999d07c853aa488356282e6",
+        "source": "/usr/lib/python3.12/_collections_abc.py"
+      },
+      "stdlib/_weakrefset.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "91895a451d06e9f521a1171b31b9b19bc9740f35af00d4fa106338ab7167c9ac",
+        "source": "/usr/lib/python3.12/_weakrefset.py"
+      },
+      "stdlib/abc.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "e558702a95cdce3febd289da021715d2b92bc43995b8a1bc58dfa1c3d8010287",
+        "source": "/usr/lib/python3.12/abc.py"
+      },
+      "stdlib/codecs.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "7b7839e53a77961153240aecfe11edc8054d05b1dedd83894450dae21ec05785",
+        "source": "/usr/lib/python3.12/codecs.py"
+      },
+      "stdlib/collections/__init__.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "0af967cd58036507b3d0fbc33b7a996c61dbb52a94b0b738c8bef12cd4cc7dd4",
+        "source": "/usr/lib/python3.12/collections/__init__.py"
+      },
+      "stdlib/collections/abc.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "9cb4208f99128a0489b6c8e6c61637617dd7d4250c59e065491957eda084dd10",
+        "source": "/usr/lib/python3.12/collections/abc.py"
+      },
+      "stdlib/copyreg.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "c8eda41f05c6bf95a4da4726a530409d2485ae060b8d019b3a8034389a15d3e9",
+        "source": "/usr/lib/python3.12/copyreg.py"
+      },
+      "stdlib/encodings/__init__.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "78c4744d407690f321565488710b5aaf6486b5afa8d185637aa1e7633ab59cd8",
+        "source": "/usr/lib/python3.12/encodings/__init__.py"
+      },
+      "stdlib/encodings/aliases.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "6fdcc49ba23a0203ae6cf28e608f8e6297d7c4d77d52e651db3cb49b9564c6d2",
+        "source": "/usr/lib/python3.12/encodings/aliases.py"
+      },
+      "stdlib/encodings/ascii.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "578aa1173f7cc60dad2895071287fe6182bd14787b3fbf47a6c7983dfe3675e3",
+        "source": "/usr/lib/python3.12/encodings/ascii.py"
+      },
+      "stdlib/encodings/base64_codec.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "cf9ac7a464f541492486241d1b4bf33e37b45c6499275cc4d69c5a8e564e5976",
+        "source": "/usr/lib/python3.12/encodings/base64_codec.py"
+      },
+      "stdlib/encodings/big5.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "98fac6f86a20dd05da197e2058176ebfd47edee7074c3248f5f48fe0fb672d7c",
+        "source": "/usr/lib/python3.12/encodings/big5.py"
+      },
+      "stdlib/encodings/big5hkscs.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "21d051a00fb5c6a86ba187e0c50e811d659ce00991fd5f5b408f71ebb2ef0f16",
+        "source": "/usr/lib/python3.12/encodings/big5hkscs.py"
+      },
+      "stdlib/encodings/bz2_codec.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "1181a2a89102a2b1d2b2f1f4473236d5d1ececdd0be8fdaa498a3dbe21a185ab",
+        "source": "/usr/lib/python3.12/encodings/bz2_codec.py"
+      },
+      "stdlib/encodings/charmap.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "1b8b5fdb36ce3becc62a6115ed904a17083949ec8aaef5a80f7078cec232f43b",
+        "source": "/usr/lib/python3.12/encodings/charmap.py"
+      },
+      "stdlib/encodings/cp037.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "fda6ca994d710e4e0c760e0204c29a4273fc0f14ebe3169306d2eb54c9953f58",
+        "source": "/usr/lib/python3.12/encodings/cp037.py"
+      },
+      "stdlib/encodings/cp1006.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "eaded38b427841bdf280e878f1e26da506e743eaa9429075332af60cce429473",
+        "source": "/usr/lib/python3.12/encodings/cp1006.py"
+      },
+      "stdlib/encodings/cp1026.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "f5227237dd7ce5005b16a8e4d8342f0d193193c878e3cf35b9305d22b3b1aaf9",
+        "source": "/usr/lib/python3.12/encodings/cp1026.py"
+      },
+      "stdlib/encodings/cp1125.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "f84c7d30ce222e6a50cff1a4c9737173411da108cbd2c9bb57c854480103c470",
+        "source": "/usr/lib/python3.12/encodings/cp1125.py"
+      },
+      "stdlib/encodings/cp1140.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "3379d78b244aa905ffe1171a968caaf41b9a0154d1ddc76c05a2abaca2b289fd",
+        "source": "/usr/lib/python3.12/encodings/cp1140.py"
+      },
+      "stdlib/encodings/cp1250.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "ebcec1adf9167863fb0bab29708c546300c80a77ef07838c9e0437a59e265970",
+        "source": "/usr/lib/python3.12/encodings/cp1250.py"
+      },
+      "stdlib/encodings/cp1251.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "d57f8cfa34494c5acb6692ddb31f616ae2dd89a075d2af6d36b0b7ec2ffe7af1",
+        "source": "/usr/lib/python3.12/encodings/cp1251.py"
+      },
+      "stdlib/encodings/cp1252.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "19aa5bee667f5fb387924a813aec9fa1dda47769d09e8483a748bdb202be6a84",
+        "source": "/usr/lib/python3.12/encodings/cp1252.py"
+      },
+      "stdlib/encodings/cp1253.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "8c27696dcfb6894b378869bc89f113703fbd1e9b13a83934463d5999b055d1e8",
+        "source": "/usr/lib/python3.12/encodings/cp1253.py"
+      },
+      "stdlib/encodings/cp1254.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "06517ec2f74f1c6562d0a1a500c48ba43f2e6e9d0c3d28356d747f274f1a4c8d",
+        "source": "/usr/lib/python3.12/encodings/cp1254.py"
+      },
+      "stdlib/encodings/cp1255.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "54a1b5087578fa78e5bdd0afa6a9e80e8c5467c1e4226cf6e586cfe7a674a653",
+        "source": "/usr/lib/python3.12/encodings/cp1255.py"
+      },
+      "stdlib/encodings/cp1256.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "ad3768ac2fef2a646b3301c20af705f4d4a1544f22fa8a84241bada27ab84133",
+        "source": "/usr/lib/python3.12/encodings/cp1256.py"
+      },
+      "stdlib/encodings/cp1257.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "d9149d2925b3f719809ef2297e541461079f15c658af207a3e498be314ab2c6b",
+        "source": "/usr/lib/python3.12/encodings/cp1257.py"
+      },
+      "stdlib/encodings/cp1258.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "672e05b51952a82c8dbd5603769195fcedf565e457bb86c0d5bae04955d04630",
+        "source": "/usr/lib/python3.12/encodings/cp1258.py"
+      },
+      "stdlib/encodings/cp273.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "6c6aec3b213ea3aebc2c526dd4d121c95d4a25a2fc928a87cd80f8448988185f",
+        "source": "/usr/lib/python3.12/encodings/cp273.py"
+      },
+      "stdlib/encodings/cp424.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "30414c2186ea0802bbf3db034122ddec1f8a10061b97c50871e14b74ee36d0ca",
+        "source": "/usr/lib/python3.12/encodings/cp424.py"
+      },
+      "stdlib/encodings/cp437.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "5c2a5015cd36cf7f561269f33dec4c323093d3d88b0673969accdabdcb9ce2cb",
+        "source": "/usr/lib/python3.12/encodings/cp437.py"
+      },
+      "stdlib/encodings/cp500.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "630f503f9110d98ea3e1529f2f965ebc275a2f78d3de47f8e9b69d35589d764b",
+        "source": "/usr/lib/python3.12/encodings/cp500.py"
+      },
+      "stdlib/encodings/cp720.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "395496001271b92efe5df07fc0ae7c3410d1dd2bdfebbd3e4d8e806c8166beb0",
+        "source": "/usr/lib/python3.12/encodings/cp720.py"
+      },
+      "stdlib/encodings/cp737.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "be3ca1785a3970ec62310710eaf7de82932181b04d06fe4528f8adaba9fb8c4b",
+        "source": "/usr/lib/python3.12/encodings/cp737.py"
+      },
+      "stdlib/encodings/cp775.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "e0dba85b99329d7f16907e620adada06be5216abcb964406c827b569b2cf1aeb",
+        "source": "/usr/lib/python3.12/encodings/cp775.py"
+      },
+      "stdlib/encodings/cp850.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "257e29f235e2a8790dd68cee45668776648bab809ce8584f893cdd8fd007993c",
+        "source": "/usr/lib/python3.12/encodings/cp850.py"
+      },
+      "stdlib/encodings/cp852.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "cc6faaa9dc4a933127da0aaacd1dc7a44c09266051af56bfe3215ff228636b6b",
+        "source": "/usr/lib/python3.12/encodings/cp852.py"
+      },
+      "stdlib/encodings/cp855.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "7b25c61c9e8c47b218d3fbb801541a2861926ac712843d2113fff90e2074f5ba",
+        "source": "/usr/lib/python3.12/encodings/cp855.py"
+      },
+      "stdlib/encodings/cp856.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "2e52ec5cb1eafa6739b5569b0b98ee89df5f7358b84ccdc8da64e86f017d359f",
+        "source": "/usr/lib/python3.12/encodings/cp856.py"
+      },
+      "stdlib/encodings/cp857.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "8d1b769058bfccdb3c6c70c49a104f5081a2fcc9fad68f7b5eb3e4f67f0b33da",
+        "source": "/usr/lib/python3.12/encodings/cp857.py"
+      },
+      "stdlib/encodings/cp858.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "a24930c4a6ad0ff66dde9a69f2027e4b92c2c9c61dcda2992e940654c606577b",
+        "source": "/usr/lib/python3.12/encodings/cp858.py"
+      },
+      "stdlib/encodings/cp860.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "2dfae7e31d3d9aa3013cff44a4d7ad842f257ac63765a9998436701b629cd86a",
+        "source": "/usr/lib/python3.12/encodings/cp860.py"
+      },
+      "stdlib/encodings/cp861.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "701930d77a2177497586e99bc3fe60f2d4beffb645608f167c76874a72ff405e",
+        "source": "/usr/lib/python3.12/encodings/cp861.py"
+      },
+      "stdlib/encodings/cp862.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "15a2844b6ed9544c6400cf7299b42d0c2bef93c9bee70a9e89f66b8610ad6d6d",
+        "source": "/usr/lib/python3.12/encodings/cp862.py"
+      },
+      "stdlib/encodings/cp863.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "a3d57f61fce1b98fc81ea8e4ebebaf402fae40bbcdd35d4b8297b9bb49a79aa2",
+        "source": "/usr/lib/python3.12/encodings/cp863.py"
+      },
+      "stdlib/encodings/cp864.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "15ad8f1fdfdd842c7522241372e7eddda7df687e815692a89157c5f256f21a08",
+        "source": "/usr/lib/python3.12/encodings/cp864.py"
+      },
+      "stdlib/encodings/cp865.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "bdbaded987242ed2a8de7133ec2f61ddcc1c2e9de27816ab7cd0a4c678a3a907",
+        "source": "/usr/lib/python3.12/encodings/cp865.py"
+      },
+      "stdlib/encodings/cp866.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "9efcc8e85bbd1687272a0991f6d0429a4c06679db2d114b2ac95db27a70f9d13",
+        "source": "/usr/lib/python3.12/encodings/cp866.py"
+      },
+      "stdlib/encodings/cp869.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "52582d9fb769b24eac7154f18d7dae856588297d6da98f37fb5efd8da883826d",
+        "source": "/usr/lib/python3.12/encodings/cp869.py"
+      },
+      "stdlib/encodings/cp874.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "fe4752fa2e65741e08a563a31ff914fe71068942ce9c6f4070b1dfd7b25e5e7f",
+        "source": "/usr/lib/python3.12/encodings/cp874.py"
+      },
+      "stdlib/encodings/cp875.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "2fe72632015db2cba2bb4367055551da6fe22051b96d170c7b96fa271c46b257",
+        "source": "/usr/lib/python3.12/encodings/cp875.py"
+      },
+      "stdlib/encodings/cp932.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "99748e28113d2d49f5d666b49b78accd2c6e10a7852f7dd6dece9b5b71aa83c4",
+        "source": "/usr/lib/python3.12/encodings/cp932.py"
+      },
+      "stdlib/encodings/cp949.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "950a7d29467ce0590b4a1137830d43d88d8f20e4035dcaaa8b2a5c3c3f1de962",
+        "source": "/usr/lib/python3.12/encodings/cp949.py"
+      },
+      "stdlib/encodings/cp950.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "27811178b450731fc955b1247656a605d04e5ee98e0d585e4596b94b703a27f6",
+        "source": "/usr/lib/python3.12/encodings/cp950.py"
+      },
+      "stdlib/encodings/euc_jis_2004.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "9fa426cd9f17629f6320700ed18baa94839304cf1bcabbee7edb501747dc055d",
+        "source": "/usr/lib/python3.12/encodings/euc_jis_2004.py"
+      },
+      "stdlib/encodings/euc_jisx0213.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "e28315910da20218dae8b7d5becd81de1e283dfd8b0415a4980d67065de73a0b",
+        "source": "/usr/lib/python3.12/encodings/euc_jisx0213.py"
+      },
+      "stdlib/encodings/euc_jp.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "b453a439787b0efa031e43416a7d852a6be705c985e1200693eb96d87ea79cdc",
+        "source": "/usr/lib/python3.12/encodings/euc_jp.py"
+      },
+      "stdlib/encodings/euc_kr.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "633a1a5504bfad04b1ec9c96d44d4ebb3bb99066a218318e7d67d866e20887a6",
+        "source": "/usr/lib/python3.12/encodings/euc_kr.py"
+      },
+      "stdlib/encodings/gb18030.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "6c10b4dc49bc63724e539137ede6936304fcca1c97c28d16d89f381e10849521",
+        "source": "/usr/lib/python3.12/encodings/gb18030.py"
+      },
+      "stdlib/encodings/gb2312.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "3d2d567d8d079b78f3f3b566ed52ad2f38af61bf832b7dc28858b0039a032d6b",
+        "source": "/usr/lib/python3.12/encodings/gb2312.py"
+      },
+      "stdlib/encodings/gbk.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "eff9b8cbc9ad2ef2e10e96afa83d3db1f775ea044aed275b7a35574ae0d8645b",
+        "source": "/usr/lib/python3.12/encodings/gbk.py"
+      },
+      "stdlib/encodings/hex_codec.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "fc5f0a31b59efe990b86efb98936769f33dd91d912ce55b49a5a4cfc516cd047",
+        "source": "/usr/lib/python3.12/encodings/hex_codec.py"
+      },
+      "stdlib/encodings/hp_roman8.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "c43cce763d12e8f71a63dbc16641bd87147eaf5f9d9054ea856864b216b2735b",
+        "source": "/usr/lib/python3.12/encodings/hp_roman8.py"
+      },
+      "stdlib/encodings/hz.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "025a9531e3046e52d3e039c0be04f9a5a74651d7683a13c7c7ebd4c7dfb5996a",
+        "source": "/usr/lib/python3.12/encodings/hz.py"
+      },
+      "stdlib/encodings/idna.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "9ca58e82d12b171f25d57239ad237dae5c44214a70f2f4f39358c2759b8b9013",
+        "source": "/usr/lib/python3.12/encodings/idna.py"
+      },
+      "stdlib/encodings/iso2022_jp.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "461a0e7f72eccb8b29f351c4e7926cfbda58e0edd6d0770bd82e0b36c5febe77",
+        "source": "/usr/lib/python3.12/encodings/iso2022_jp.py"
+      },
+      "stdlib/encodings/iso2022_jp_1.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "63bacad13a979a5519fcaa4f1e1e07b2c7415005167fac3a689408c7d886fabd",
+        "source": "/usr/lib/python3.12/encodings/iso2022_jp_1.py"
+      },
+      "stdlib/encodings/iso2022_jp_2.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "5d4248181548b0fc89a9f5ee9cf52ebecb235708ba87d47896ad14130884ef9f",
+        "source": "/usr/lib/python3.12/encodings/iso2022_jp_2.py"
+      },
+      "stdlib/encodings/iso2022_jp_2004.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "b4d1468bcd608b46f38cb0c6ef115510dcf9aa0f71e590792f407efc6e165164",
+        "source": "/usr/lib/python3.12/encodings/iso2022_jp_2004.py"
+      },
+      "stdlib/encodings/iso2022_jp_3.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "3aceaa5661909de14e2861d864443b8472460ce39b99cce5c6965346d47aa5ac",
+        "source": "/usr/lib/python3.12/encodings/iso2022_jp_3.py"
+      },
+      "stdlib/encodings/iso2022_jp_ext.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "f4c9ed8f3031995faa224bcb10153d2b6144944477d1f27d1a6cc4a879fac34c",
+        "source": "/usr/lib/python3.12/encodings/iso2022_jp_ext.py"
+      },
+      "stdlib/encodings/iso2022_kr.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "1c86362e17944f0bcf68db02f4995bdeea605867795fff7ab4079073f96705e4",
+        "source": "/usr/lib/python3.12/encodings/iso2022_kr.py"
+      },
+      "stdlib/encodings/iso8859_1.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "b5cebd515e057d670bf54e10b8a6f162ef3daa7f21b146aee3249160caf3c32d",
+        "source": "/usr/lib/python3.12/encodings/iso8859_1.py"
+      },
+      "stdlib/encodings/iso8859_10.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "54c886b41819ebb7f4fb34b8dbae1c45f4fc0864f019ecd772676ccfac5fae7b",
+        "source": "/usr/lib/python3.12/encodings/iso8859_10.py"
+      },
+      "stdlib/encodings/iso8859_11.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "ed5a964470a241b4da7a6cfb718e4149d09644933af38f0497602baab6e563ef",
+        "source": "/usr/lib/python3.12/encodings/iso8859_11.py"
+      },
+      "stdlib/encodings/iso8859_13.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "7312237e8e5d201d920b4130f057cfdf1b0be9baafaa246826e6d93204fcc206",
+        "source": "/usr/lib/python3.12/encodings/iso8859_13.py"
+      },
+      "stdlib/encodings/iso8859_14.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "82778b995a0ee87c5f1180fcc52900359eee15bd9a6e3a0e25f0d963e0b2a343",
+        "source": "/usr/lib/python3.12/encodings/iso8859_14.py"
+      },
+      "stdlib/encodings/iso8859_15.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "01976a81811873dc9a0c79db9fc00d1c30103487f3c6bc3a6d81b4043cd48e02",
+        "source": "/usr/lib/python3.12/encodings/iso8859_15.py"
+      },
+      "stdlib/encodings/iso8859_16.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "b5ac8f5a5d8f84c0f903b2b7c342184758d590d8bcf810d561f942fe5b372d66",
+        "source": "/usr/lib/python3.12/encodings/iso8859_16.py"
+      },
+      "stdlib/encodings/iso8859_2.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "2b57cab6111cae9021505e3ae1b2adbbfc344ec48165fda322f6b069fbb18adc",
+        "source": "/usr/lib/python3.12/encodings/iso8859_2.py"
+      },
+      "stdlib/encodings/iso8859_3.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "4ffdf89004bf0c5230caa7079f7ca3142fc112f8b923ddb2c7358369d2d3c242",
+        "source": "/usr/lib/python3.12/encodings/iso8859_3.py"
+      },
+      "stdlib/encodings/iso8859_4.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "87bd130daa0eaef3e4cb465e10cffb2bcd194ff74097e0c186b4b8eb7be41ac5",
+        "source": "/usr/lib/python3.12/encodings/iso8859_4.py"
+      },
+      "stdlib/encodings/iso8859_5.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "9961d96cc7b9fdf011ebcaaeaeca7b50b8670fadbd7b75fde66192f8c1f68f30",
+        "source": "/usr/lib/python3.12/encodings/iso8859_5.py"
+      },
+      "stdlib/encodings/iso8859_6.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "4840e68014346517680f593ca22f67133c39ba7e46f34b9be62c980a728448c6",
+        "source": "/usr/lib/python3.12/encodings/iso8859_6.py"
+      },
+      "stdlib/encodings/iso8859_7.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "b352eca3b819488f64fb3338fd93f39c1e30f32bb13f2f9c577925e58f2960e4",
+        "source": "/usr/lib/python3.12/encodings/iso8859_7.py"
+      },
+      "stdlib/encodings/iso8859_8.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "4cf9e8a8bbe04accb1c1a80853efb19ae0772d18f81e270adefc1b2386cb368e",
+        "source": "/usr/lib/python3.12/encodings/iso8859_8.py"
+      },
+      "stdlib/encodings/iso8859_9.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "84d9b15263e81685f7513c5ab45caf80b2f73c301c68e659f7162c1b1882d359",
+        "source": "/usr/lib/python3.12/encodings/iso8859_9.py"
+      },
+      "stdlib/encodings/johab.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "9586615917afd3d848c1c4328656603b2834af6115f2aec932fccc935e1a60fb",
+        "source": "/usr/lib/python3.12/encodings/johab.py"
+      },
+      "stdlib/encodings/koi8_r.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "4d4e353aee8039bb71e2145a6e68fe1e6833a1b4250b70ee0ac5ec70bbb8c51d",
+        "source": "/usr/lib/python3.12/encodings/koi8_r.py"
+      },
+      "stdlib/encodings/koi8_t.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "9c9043814abdbe7dc39ff98f3857d5d110a84c978ad2304158d810a4e9eacef1",
+        "source": "/usr/lib/python3.12/encodings/koi8_t.py"
+      },
+      "stdlib/encodings/koi8_u.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "d449f9858e357fa8c2edbd4b9fe739337e9f201cac3ded20f99bfcecd4970ff7",
+        "source": "/usr/lib/python3.12/encodings/koi8_u.py"
+      },
+      "stdlib/encodings/kz1048.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "76beb30e98a911f72f97609a2373782573c17c88a5fb3537db338aa382979ffc",
+        "source": "/usr/lib/python3.12/encodings/kz1048.py"
+      },
+      "stdlib/encodings/latin_1.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "b75503e532a27c636477396c855209ff5f3036536d2a4bede0a576c89382b60c",
+        "source": "/usr/lib/python3.12/encodings/latin_1.py"
+      },
+      "stdlib/encodings/mac_arabic.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "5eafd9a3136abfbd8ed52df9c90203c7a283e7429ed60502a87a02511e0fb777",
+        "source": "/usr/lib/python3.12/encodings/mac_arabic.py"
+      },
+      "stdlib/encodings/mac_croatian.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "a880cd05c82a8d11a29c65ee86a396def3344465dd71441b0bb4a73826024953",
+        "source": "/usr/lib/python3.12/encodings/mac_croatian.py"
+      },
+      "stdlib/encodings/mac_cyrillic.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "83616786a1c6308b03a0dc82536908d24d0974b2248d67393d613fe558cea4bd",
+        "source": "/usr/lib/python3.12/encodings/mac_cyrillic.py"
+      },
+      "stdlib/encodings/mac_farsi.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "f5763c38fb4ab0423fafe2fdca34d6f9932ac7f1a74c0cd8109d60234c7dc624",
+        "source": "/usr/lib/python3.12/encodings/mac_farsi.py"
+      },
+      "stdlib/encodings/mac_greek.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "63016a323ddf98cb3aa9cfa78f3bab4768bedbfe9a5262a36a5aecb13d291f6e",
+        "source": "/usr/lib/python3.12/encodings/mac_greek.py"
+      },
+      "stdlib/encodings/mac_iceland.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "753cc1ac635caa7e1b4630fbcebef8db8db332c098154a5b11f652912bf64f37",
+        "source": "/usr/lib/python3.12/encodings/mac_iceland.py"
+      },
+      "stdlib/encodings/mac_latin2.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "31670da18ce8b5394cd53fe6bf216268e7e8eae4c0247532e420e2e103727d50",
+        "source": "/usr/lib/python3.12/encodings/mac_latin2.py"
+      },
+      "stdlib/encodings/mac_roman.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "230367d96aef8e8d7f185b4acfb84923714f39ddbcbf9cf38a06bf6f5d621c22",
+        "source": "/usr/lib/python3.12/encodings/mac_roman.py"
+      },
+      "stdlib/encodings/mac_romanian.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "49630cf035c19e896a123ed6e5fee18b5e485123daf2f15da38bf727ff387bee",
+        "source": "/usr/lib/python3.12/encodings/mac_romanian.py"
+      },
+      "stdlib/encodings/mac_turkish.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "99758a5cad2825cb3be3fa5d031e0821e4eba910a46f417fd890207b9b6be77b",
+        "source": "/usr/lib/python3.12/encodings/mac_turkish.py"
+      },
+      "stdlib/encodings/mbcs.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "f6ed445ed537c9f856d8defe8b56505727737d0dc9348d0a877abedab4bdd864",
+        "source": "/usr/lib/python3.12/encodings/mbcs.py"
+      },
+      "stdlib/encodings/oem.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "481656d3a35f792d0e5109e3f821e6dbfcf097163a19b0cdfcbff3b3db99292f",
+        "source": "/usr/lib/python3.12/encodings/oem.py"
+      },
+      "stdlib/encodings/palmos.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "eccf7418adefcc2a59e9a07fc4e34363bd62f7e878d48c8a02730a8ed1c584c8",
+        "source": "/usr/lib/python3.12/encodings/palmos.py"
+      },
+      "stdlib/encodings/ptcp154.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "0eabcb2c287d335e86b71b0abe5718bd6ddc9aaee234f0f0f2363845d2926d8d",
+        "source": "/usr/lib/python3.12/encodings/ptcp154.py"
+      },
+      "stdlib/encodings/punycode.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "34edc8fb1c50e4d1cbaa1e008bb491cd7c12116c316e51974f333fe7b628eb7c",
+        "source": "/usr/lib/python3.12/encodings/punycode.py"
+      },
+      "stdlib/encodings/quopri_codec.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "502a213c34c05a94ed063ee03f47680bd6efbb35036e06fb4dc809bf398cfa64",
+        "source": "/usr/lib/python3.12/encodings/quopri_codec.py"
+      },
+      "stdlib/encodings/raw_unicode_escape.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "fa6328486b8f5a5cbd10e377e80adb8cf94acbbe19c38b4e1bf708d831a80a3a",
+        "source": "/usr/lib/python3.12/encodings/raw_unicode_escape.py"
+      },
+      "stdlib/encodings/rot_13.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "a785ad94e0d8149d15ff963c368199dcc453eee6ac2bb508d00e9f3cbbc4bed2",
+        "source": "/usr/lib/python3.12/encodings/rot_13.py"
+      },
+      "stdlib/encodings/shift_jis.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "ad4ac50ebf58294304e412cc0f1b12980988dd6edc414e4110029c0a1abbe966",
+        "source": "/usr/lib/python3.12/encodings/shift_jis.py"
+      },
+      "stdlib/encodings/shift_jis_2004.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "d21c5930f21063ea78fea3b0f76dfb8fd92858d2a4a200064a52126a43dd1a99",
+        "source": "/usr/lib/python3.12/encodings/shift_jis_2004.py"
+      },
+      "stdlib/encodings/shift_jisx0213.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "2c8d0b93bb36edf31c1236b1b4d1c0008553868bd2fc9137570115b96b834f2e",
+        "source": "/usr/lib/python3.12/encodings/shift_jisx0213.py"
+      },
+      "stdlib/encodings/tis_620.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "647c4719e2c1a7375105e15a89b377c66f6b699977dcabbb71d923a4607b7902",
+        "source": "/usr/lib/python3.12/encodings/tis_620.py"
+      },
+      "stdlib/encodings/undefined.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "85bba5c5e1007cd8c1ade5c0214bcc825396d2bbd02054e62a9f162104748b64",
+        "source": "/usr/lib/python3.12/encodings/undefined.py"
+      },
+      "stdlib/encodings/unicode_escape.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "507e7ca8f18df639fd823d7cc23ce4028a3550ceefdfa40b3c76f81d1a94531d",
+        "source": "/usr/lib/python3.12/encodings/unicode_escape.py"
+      },
+      "stdlib/encodings/utf_16.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "6c36257f7b8d214473560d195e71bccef0c69a53e1e52d2800b7a7890aad7e58",
+        "source": "/usr/lib/python3.12/encodings/utf_16.py"
+      },
+      "stdlib/encodings/utf_16_be.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "3357196f3fa52433326a6626880e34964e00c5570aee50e9a0a0a7c6d86f6e4f",
+        "source": "/usr/lib/python3.12/encodings/utf_16_be.py"
+      },
+      "stdlib/encodings/utf_16_le.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "3aedaf3eb49769282daef1eaedfd4fa1c31fe5eebeff67fe2307c89dc2e2fd80",
+        "source": "/usr/lib/python3.12/encodings/utf_16_le.py"
+      },
+      "stdlib/encodings/utf_32.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "2072eece5f6026ad2d3549ab193a9e38894ea15ca9d5b3cd408fd6b116acc0c2",
+        "source": "/usr/lib/python3.12/encodings/utf_32.py"
+      },
+      "stdlib/encodings/utf_32_be.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "cbba20e1f6d0879c7c4293446c371a9f79e7c90bf3c78a77a9b8fc72b18915dd",
+        "source": "/usr/lib/python3.12/encodings/utf_32_be.py"
+      },
+      "stdlib/encodings/utf_32_le.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "9134b91047d85b442898d59effe23e7e0cf4167ca341ae31119a731dbf880a7b",
+        "source": "/usr/lib/python3.12/encodings/utf_32_le.py"
+      },
+      "stdlib/encodings/utf_7.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "9ff32314f4f1fa074f206bbf7fdb851504e5313128636d73b4bf75b886e4a87d",
+        "source": "/usr/lib/python3.12/encodings/utf_7.py"
+      },
+      "stdlib/encodings/utf_8.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "ba0cac060269583523ca9506473a755203037c57d466a11aa89a30a5f6756f3d",
+        "source": "/usr/lib/python3.12/encodings/utf_8.py"
+      },
+      "stdlib/encodings/utf_8_sig.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "1ef3da8d8aa08149e7f274dc64dbfce2155da812e5258ca8e8f832428d3b5c2d",
+        "source": "/usr/lib/python3.12/encodings/utf_8_sig.py"
+      },
+      "stdlib/encodings/uu_codec.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "45ba92000718abf85f158563c755205e100356ce1b4ab9444b4d0a3d21f061a3",
+        "source": "/usr/lib/python3.12/encodings/uu_codec.py"
+      },
+      "stdlib/encodings/zlib_codec.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "6ef01e8d3a5fe1cc52f7b5ae008df12f1dbce7304111bf8d4758f1bfc0115759",
+        "source": "/usr/lib/python3.12/encodings/zlib_codec.py"
+      },
+      "stdlib/enum.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "c8ead615c159598370295649eb296819ad4b40d50b200c4fec2d4269bf7af9ae",
+        "source": "/usr/lib/python3.12/enum.py"
+      },
+      "stdlib/functools.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "cca971c456e1bec8b751aecdf41466f34dbf72321ee0840627280ba2ccf9d033",
+        "source": "/usr/lib/python3.12/functools.py"
+      },
+      "stdlib/genericpath.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "2b0b35d2206778af4081cf81dd9b513876e72c35a55bec941402e1fa62b1f1aa",
+        "source": "/usr/lib/python3.12/genericpath.py"
+      },
+      "stdlib/heapq.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "6d43277e5c76fc0f073cd388fcff852d14d068f6bb6d4886c340f8b75a1229a9",
+        "source": "/usr/lib/python3.12/heapq.py"
+      },
+      "stdlib/io.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "7cec3cb8ac004058dd0a5af246e6d950fb59c7ddd0058fda48bcb3fcb98d8822",
+        "source": "/usr/lib/python3.12/io.py"
+      },
+      "stdlib/keyword.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "18c2be738c04ad20ad375f6a71db34b3823c7f40b0340f5294d0e89f3c9b093b",
+        "source": "/usr/lib/python3.12/keyword.py"
+      },
+      "stdlib/linecache.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "c985113d9219c02950916e75090158bccf44cacac09014741b1c59b07968d111",
+        "source": "/usr/lib/python3.12/linecache.py"
+      },
+      "stdlib/locale.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "d1134b7212bad37b7b81339061dc37a19a194aa183ec2cb60412cf365993b151",
+        "source": "/usr/lib/python3.12/locale.py"
+      },
+      "stdlib/ntpath.py": {
+        "package": "libpython3.12-stdlib:amd64",
+        "sha256": "c4dd79bf103677daaad873952b89fc1f973425e7b250006cc35af4c164181da8",
+        "source": "/usr/lib/python3.12/ntpath.py"
+      },
+      "stdlib/operator.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "b2af20f67667203c1730e686cc5d0427becc94db4c97f1d3efe3ed2158473f6a",
+        "source": "/usr/lib/python3.12/operator.py"
+      },
+      "stdlib/os.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "983360bc3d10e01552823539b069f8e16f675fd8f13f6d8a844794cbf6c9b0b5",
+        "source": "/usr/lib/python3.12/os.py"
+      },
+      "stdlib/posixpath.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "c443d7b8afad1717e7060ce49b3e04423058de56cd4246ee6bcc1ac962eb5c2b",
+        "source": "/usr/lib/python3.12/posixpath.py"
+      },
+      "stdlib/re/__init__.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "8ff3c37c63b917fcf8dc8d50993a502292a3dc159e41de4f4018c72a53d1c07b",
+        "source": "/usr/lib/python3.12/re/__init__.py"
+      },
+      "stdlib/re/_casefix.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "41572ac50cf96b04496e676d8a6708898bb8e752e06dad34ed4c50c5d8f1fe40",
+        "source": "/usr/lib/python3.12/re/_casefix.py"
+      },
+      "stdlib/re/_compiler.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "c05067f8bfa4c13cbbf1eedc4d5cafc9b621bcb6ebc5771ba0518a18095af15a",
+        "source": "/usr/lib/python3.12/re/_compiler.py"
+      },
+      "stdlib/re/_constants.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "fa4fdb200f238f9e7817b63892b0d69833d8165134801e775e10cc113348a375",
+        "source": "/usr/lib/python3.12/re/_constants.py"
+      },
+      "stdlib/re/_parser.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "a51a85b37cf3f44ba7ff25754da5f31306e4ccfa6eb3c017f9d37bdf4e770840",
+        "source": "/usr/lib/python3.12/re/_parser.py"
+      },
+      "stdlib/reprlib.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "8da31054076803065758311f54b18b8a616824941977d907dc3ee729228e9015",
+        "source": "/usr/lib/python3.12/reprlib.py"
+      },
+      "stdlib/sre_compile.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "f7fd87f8ac9dad7d1387e2401761ec05806c5108201a6d1ede6ab2f481f6df54",
+        "source": "/usr/lib/python3.12/sre_compile.py"
+      },
+      "stdlib/sre_constants.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "87013dc0b349c2c044100f70a8daa9d713e60a527e26f6ab8ee1fc978a6d3234",
+        "source": "/usr/lib/python3.12/sre_constants.py"
+      },
+      "stdlib/sre_parse.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "c4929134532306081918f185c99305c6f55213bc16b32f8c259bc60f7f81e810",
+        "source": "/usr/lib/python3.12/sre_parse.py"
+      },
+      "stdlib/stat.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "052af0327eae6941b69b05c088b3e748f79995635f80ac4cc7125eb333eb4c77",
+        "source": "/usr/lib/python3.12/stat.py"
+      },
+      "stdlib/traceback.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "a96b7d5bfe46a8be9b90613b1555dbd795d51f46aec6b769af06cec465bee39e",
+        "source": "/usr/lib/python3.12/traceback.py"
+      },
+      "stdlib/types.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "345474ef027a1273f353da9bdc1f7c18f65335e72e681bcc0376774cc51f2405",
+        "source": "/usr/lib/python3.12/types.py"
+      },
+      "stdlib/warnings.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "8eb1bb88d0beb82ebecfe7ee5cf54ed9b77b4a7acee1989e392a65de42017c49",
+        "source": "/usr/lib/python3.12/warnings.py"
+      },
+      "stdlib/weakref.py": {
+        "package": "libpython3.12-minimal:amd64",
+        "sha256": "56f8d313fb74019e53eb9287400702fbce788b7fe30e097b0b6e06296f3f080c",
+        "source": "/usr/lib/python3.12/weakref.py"
+      }
+    },
+    "packages": {
+      "dpkg": {
+        "architecture": "amd64",
+        "version": "1.22.6ubuntu6.7"
+      },
+      "git": {
+        "architecture": "amd64",
+        "version": "1:2.43.0-1ubuntu7.5"
+      },
+      "libatk-bridge2.0-0t64:amd64": {
+        "architecture": "amd64",
+        "version": "2.52.0-1build1"
+      },
+      "libatk1.0-0t64:amd64": {
+        "architecture": "amd64",
+        "version": "2.52.0-1build1"
+      },
+      "libatspi2.0-0t64:amd64": {
+        "architecture": "amd64",
+        "version": "2.52.0-1build1"
+      },
+      "libblkid1:amd64": {
+        "architecture": "amd64",
+        "version": "2.39.3-9ubuntu6.7"
+      },
+      "libbrotli1:amd64": {
+        "architecture": "amd64",
+        "version": "1.1.0-2ubuntu0.1"
+      },
+      "libbsd0:amd64": {
+        "architecture": "amd64",
+        "version": "0.12.1-1build1.1"
+      },
+      "libbz2-1.0:amd64": {
+        "architecture": "amd64",
+        "version": "1.0.8-5.1ubuntu0.1"
+      },
+      "libcairo-gobject2:amd64": {
+        "architecture": "amd64",
+        "version": "1.18.0-3build1"
+      },
+      "libcairo2:amd64": {
+        "architecture": "amd64",
+        "version": "1.18.0-3build1"
+      },
+      "libcap2:amd64": {
+        "architecture": "amd64",
+        "version": "1:2.66-5ubuntu2.4"
+      },
+      "libcom-err2:amd64": {
+        "architecture": "amd64",
+        "version": "1.47.0-2.4~exp1ubuntu4.1"
+      },
+      "libdatrie1:amd64": {
+        "architecture": "amd64",
+        "version": "0.2.13-3build1"
+      },
+      "libdbus-1-3:amd64": {
+        "architecture": "amd64",
+        "version": "1.14.10-4ubuntu4.2"
+      },
+      "libepoxy0:amd64": {
+        "architecture": "amd64",
+        "version": "1.5.10-1build1"
+      },
+      "libexpat1:amd64": {
+        "architecture": "amd64",
+        "version": "2.6.1-2ubuntu0.9"
+      },
+      "libffi8:amd64": {
+        "architecture": "amd64",
+        "version": "3.4.6-1build1"
+      },
+      "libfontconfig1:amd64": {
+        "architecture": "amd64",
+        "version": "2.15.0-1.1ubuntu2"
+      },
+      "libfreetype6:amd64": {
+        "architecture": "amd64",
+        "version": "2.13.2+dfsg-1ubuntu0.2"
+      },
+      "libfribidi0:amd64": {
+        "architecture": "amd64",
+        "version": "1.0.13-3build1"
+      },
+      "libgbm1:amd64": {
+        "architecture": "amd64",
+        "version": "25.2.8-0ubuntu0.24.04.5"
+      },
+      "libgcc-s1:amd64": {
+        "architecture": "amd64",
+        "version": "14.2.0-4ubuntu2~24.04.2"
+      },
+      "libgcrypt20:amd64": {
+        "architecture": "amd64",
+        "version": "1.10.3-2ubuntu0.2"
+      },
+      "libgdk-pixbuf-2.0-0:amd64": {
+        "architecture": "amd64",
+        "version": "2.42.10+dfsg-3ubuntu3.4"
+      },
+      "libglib2.0-0t64:amd64": {
+        "architecture": "amd64",
+        "version": "2.80.0-6ubuntu3.10"
+      },
+      "libgpg-error0:amd64": {
+        "architecture": "amd64",
+        "version": "1.47-3build2.1"
+      },
+      "libgraphite2-3:amd64": {
+        "architecture": "amd64",
+        "version": "1.3.14-2ubuntu0.24.04.1"
+      },
+      "libgssapi-krb5-2:amd64": {
+        "architecture": "amd64",
+        "version": "1.20.1-6ubuntu2.13"
+      },
+      "libgtk-3-0t64:amd64": {
+        "architecture": "amd64",
+        "version": "3.24.41-4ubuntu1.3"
+      },
+      "libharfbuzz0b:amd64": {
+        "architecture": "amd64",
+        "version": "8.3.0-2ubuntu0.1"
+      },
+      "libjpeg-turbo8:amd64": {
+        "architecture": "amd64",
+        "version": "2.1.5-2ubuntu2"
+      },
+      "libk5crypto3:amd64": {
+        "architecture": "amd64",
+        "version": "1.20.1-6ubuntu2.13"
+      },
+      "libkeyutils1:amd64": {
+        "architecture": "amd64",
+        "version": "1.6.3-3build1"
+      },
+      "libkrb5-3:amd64": {
+        "architecture": "amd64",
+        "version": "1.20.1-6ubuntu2.13"
+      },
+      "libkrb5support0:amd64": {
+        "architecture": "amd64",
+        "version": "1.20.1-6ubuntu2.13"
+      },
+      "liblz4-1:amd64": {
+        "architecture": "amd64",
+        "version": "1.9.4-1build1.1"
+      },
+      "liblzma5:amd64": {
+        "architecture": "amd64",
+        "version": "5.6.1+really5.4.5-1ubuntu0.4"
+      },
+      "libmd0:amd64": {
+        "architecture": "amd64",
+        "version": "1.1.0-2build1.1"
+      },
+      "libmount1:amd64": {
+        "architecture": "amd64",
+        "version": "2.39.3-9ubuntu6.7"
+      },
+      "libpango-1.0-0:amd64": {
+        "architecture": "amd64",
+        "version": "1.52.1+ds-1ubuntu0.24.04.1"
+      },
+      "libpangocairo-1.0-0:amd64": {
+        "architecture": "amd64",
+        "version": "1.52.1+ds-1ubuntu0.24.04.1"
+      },
+      "libpangoft2-1.0-0:amd64": {
+        "architecture": "amd64",
+        "version": "1.52.1+ds-1ubuntu0.24.04.1"
+      },
+      "libpcre2-8-0:amd64": {
+        "architecture": "amd64",
+        "version": "10.42-4ubuntu2.2"
+      },
+      "libpixman-1-0:amd64": {
+        "architecture": "amd64",
+        "version": "0.42.2-1build1"
+      },
+      "libpng16-16t64:amd64": {
+        "architecture": "amd64",
+        "version": "1.6.43-5ubuntu0.7"
+      },
+      "libpython3.12-minimal:amd64": {
+        "architecture": "amd64",
+        "version": "3.12.3-1ubuntu0.19"
+      },
+      "libpython3.12-stdlib:amd64": {
+        "architecture": "amd64",
+        "version": "3.12.3-1ubuntu0.19"
+      },
+      "libpython3.12t64:amd64": {
+        "architecture": "amd64",
+        "version": "3.12.3-1ubuntu0.19"
+      },
+      "libreadline8t64:amd64": {
+        "architecture": "amd64",
+        "version": "8.2-4build1"
+      },
+      "libselinux1:amd64": {
+        "architecture": "amd64",
+        "version": "3.5-2ubuntu2.1"
+      },
+      "libsqlite3-0:amd64": {
+        "architecture": "amd64",
+        "version": "3.45.1-1ubuntu2.12"
+      },
+      "libssl3t64:amd64": {
+        "architecture": "amd64",
+        "version": "3.0.13-0ubuntu3.18"
+      },
+      "libstdc++6:amd64": {
+        "architecture": "amd64",
+        "version": "14.2.0-4ubuntu2~24.04.2"
+      },
+      "libsystemd0:amd64": {
+        "architecture": "amd64",
+        "version": "255.4-1ubuntu8.19"
+      },
+      "libthai0:amd64": {
+        "architecture": "amd64",
+        "version": "0.1.29-2build1"
+      },
+      "libtinfo6:amd64": {
+        "architecture": "amd64",
+        "version": "6.4+20240113-1ubuntu2.2"
+      },
+      "libx11-6:amd64": {
+        "architecture": "amd64",
+        "version": "2:1.8.7-1ubuntu0.1"
+      },
+      "libx11-xcb1:amd64": {
+        "architecture": "amd64",
+        "version": "2:1.8.7-1ubuntu0.1"
+      },
+      "libxau6:amd64": {
+        "architecture": "amd64",
+        "version": "1:1.0.9-1build6"
+      },
+      "libxcb-cursor0:amd64": {
+        "architecture": "amd64",
+        "version": "0.1.4-1build1"
+      },
+      "libxcb-glx0:amd64": {
+        "architecture": "amd64",
+        "version": "1.15-1ubuntu2"
+      },
+      "libxcb-icccm4:amd64": {
+        "architecture": "amd64",
+        "version": "0.4.1-1.1build3"
+      },
+      "libxcb-image0:amd64": {
+        "architecture": "amd64",
+        "version": "0.4.0-2build1"
+      },
+      "libxcb-keysyms1:amd64": {
+        "architecture": "amd64",
+        "version": "0.4.0-1build4"
+      },
+      "libxcb-randr0:amd64": {
+        "architecture": "amd64",
+        "version": "1.15-1ubuntu2"
+      },
+      "libxcb-render-util0:amd64": {
+        "architecture": "amd64",
+        "version": "0.3.9-1build4"
+      },
+      "libxcb-render0:amd64": {
+        "architecture": "amd64",
+        "version": "1.15-1ubuntu2"
+      },
+      "libxcb-shape0:amd64": {
+        "architecture": "amd64",
+        "version": "1.15-1ubuntu2"
+      },
+      "libxcb-shm0:amd64": {
+        "architecture": "amd64",
+        "version": "1.15-1ubuntu2"
+      },
+      "libxcb-sync1:amd64": {
+        "architecture": "amd64",
+        "version": "1.15-1ubuntu2"
+      },
+      "libxcb-util1:amd64": {
+        "architecture": "amd64",
+        "version": "0.4.0-1build3"
+      },
+      "libxcb-xfixes0:amd64": {
+        "architecture": "amd64",
+        "version": "1.15-1ubuntu2"
+      },
+      "libxcb-xkb1:amd64": {
+        "architecture": "amd64",
+        "version": "1.15-1ubuntu2"
+      },
+      "libxcomposite1:amd64": {
+        "architecture": "amd64",
+        "version": "1:0.4.5-1build3"
+      },
+      "libxcursor1:amd64": {
+        "architecture": "amd64",
+        "version": "1:1.2.1-1build1"
+      },
+      "libxdamage1:amd64": {
+        "architecture": "amd64",
+        "version": "1:1.1.6-1build1"
+      },
+      "libxdmcp6:amd64": {
+        "architecture": "amd64",
+        "version": "1:1.1.3-0ubuntu6"
+      },
+      "libxext6:amd64": {
+        "architecture": "amd64",
+        "version": "2:1.3.4-1build2"
+      },
+      "libxfixes3:amd64": {
+        "architecture": "amd64",
+        "version": "1:6.0.0-2build1"
+      },
+      "libxi6:amd64": {
+        "architecture": "amd64",
+        "version": "2:1.8.1-1ubuntu0.2"
+      },
+      "libxinerama1:amd64": {
+        "architecture": "amd64",
+        "version": "2:1.1.4-3build1"
+      },
+      "libxkbcommon-x11-0:amd64": {
+        "architecture": "amd64",
+        "version": "1.6.0-1build1+zorin1"
+      },
+      "libxkbcommon0:amd64": {
+        "architecture": "amd64",
+        "version": "1.6.0-1build1+zorin1"
+      },
+      "libxrandr2:amd64": {
+        "architecture": "amd64",
+        "version": "2:1.5.2-2build1"
+      },
+      "libxrender1:amd64": {
+        "architecture": "amd64",
+        "version": "1:0.9.10-1.1ubuntu0.1"
+      },
+      "libzstd1:amd64": {
+        "architecture": "amd64",
+        "version": "1.5.5+dfsg2-2ubuntu0.1"
+      },
+      "python3-pip-whl": {
+        "architecture": "all",
+        "version": "24.0+dfsg-1ubuntu1.3"
+      },
+      "python3.12-minimal": {
+        "architecture": "amd64",
+        "version": "3.12.3-1ubuntu0.19"
+      },
+      "python3.12-venv": {
+        "architecture": "amd64",
+        "version": "3.12.3-1ubuntu0.19"
+      },
+      "zlib1g:amd64": {
+        "architecture": "amd64",
+        "version": "1:1.3.dfsg-3.1ubuntu2.3"
+      }
+    },
+    "pip": "24.0",
+    "python": "3.12.3",
+    "system": "Zorin OS 18.2"
+  },
+  "reader_commit": "9797a77178f65f646c484356b34a1db2d0c020d9",
+  "reader_sha256": "c8ef87888a2ab2c2b22f387bec281ba3dd87a95f8cdcb4cac8050378a31eaed3",
+  "reader_version": "0.1.0~dev0+git.20261222.9797a77+qt1",
+  "runtime": {
+    "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-emu-integration.so": "e6c33fccac13ba044324f5a05ab015f78874af4d7a19e185fe2f32726e017ff2",
+    "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-kms-egldevice-integration.so": "b4c112e46fd466d878dab465d34a68be39b364fd7d05cfdf2119dd672cf56eea",
+    "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-kms-integration.so": "18dc630dba8b14d6dbd17d1a1b061dd3de461905d812392069c45caa90a865af",
+    "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-x11-integration.so": "998303417e5ffcb1d267bf700b29c750af16261e7ddce262300ad09fc131d0c1",
+    "PySide6/Qt/plugins/generic/libqevdevkeyboardplugin.so": "78b46e5b2afa7f610510a0c8620f33d51a2c5de5427118e32bbf85bcacc5f680",
+    "PySide6/Qt/plugins/generic/libqevdevmouseplugin.so": "3362157e4f8e66b48c2277f8c1853772f823c9119bc19b9c7a3543c3476c0c9b",
+    "PySide6/Qt/plugins/generic/libqevdevtabletplugin.so": "b80e96fc692c349723c5442e767cea2ca18f349d6d9a3f7b8dad3057aaf1a283",
+    "PySide6/Qt/plugins/generic/libqevdevtouchplugin.so": "a53a03f1a6cf474dba02834d9d6222249bd4c366d8b8808003fe4bb2dbe06ec6",
+    "PySide6/Qt/plugins/generic/libqtuiotouchplugin.so": "64220c0aada6eb8d187c6bb7aef631dddb988c8384be43c9fe34fd5cdd40c2bb",
+    "PySide6/Qt/plugins/iconengines/libqsvgicon.so": "b964b8261f9f1b554ab11f10ba44916706f938d0cb76ce90fd267b3ceef1315a",
+    "PySide6/Qt/plugins/imageformats/libqgif.so": "b41763333468e63665d8b44af21e60734d7cc9c038a3a08275921e91ceffe966",
+    "PySide6/Qt/plugins/imageformats/libqicns.so": "2b969a3038a5237eaac323ac1f557780c05753e8465564724922595cdd641913",
+    "PySide6/Qt/plugins/imageformats/libqico.so": "c84e399f40b97fa5b416879d5f4bd0ef108054f69ec5bffa652b899ac72b551d",
+    "PySide6/Qt/plugins/imageformats/libqjpeg.so": "bd7f472ea409a7a7c86b57bb2e96d62b1a72ae2d84678ca30bea90f4e4821024",
+    "PySide6/Qt/plugins/imageformats/libqpdf.so": "4107f24943282ada9daedd970de99e69fd13dcdeec9c7b689a8583347dd0010d",
+    "PySide6/Qt/plugins/imageformats/libqsvg.so": "ea307e1c5991d8c0b9b630faa8914903aab2092f37f3d14f55cafab5f9635133",
+    "PySide6/Qt/plugins/imageformats/libqtga.so": "5c13ae52d8498e10c1f03d3c8500b9b63c5d50ae1c79690f0164c9a0f482f04e",
+    "PySide6/Qt/plugins/imageformats/libqtiff.so": "5aa6749f0ac800431b081c7b0fdac0ad0a9b106ce57caf52522ebb59dc76e3a5",
+    "PySide6/Qt/plugins/imageformats/libqwbmp.so": "246e8ecbee691cc2a6d6af2b7e25719c5c3bf6b30166ce0d1521ae93095a4cb8",
+    "PySide6/Qt/plugins/imageformats/libqwebp.so": "f41e1f81df85f2ae969acdb387c3bdadd3757eb72a50701241c73844eee8673c",
+    "PySide6/Qt/plugins/networkinformation/libqconnman.so": "6a4578e41dfd109cfcd364f9485d4782c9f5e49126eb171e16cb4192d902980f",
+    "PySide6/Qt/plugins/networkinformation/libqglib.so": "09b5d3c83ed1c69fce84c6a30b132170d6cc451ec7689f98bb940babbe8933c4",
+    "PySide6/Qt/plugins/networkinformation/libqnetworkmanager.so": "a32e170251af4e60f0a6fa2d351c0990c13a781d7dd1359394bf4f1a4e54d994",
+    "PySide6/Qt/plugins/platforminputcontexts/libcomposeplatforminputcontextplugin.so": "36093fe7ea6d6e7a0843ab7e25e958228318eb662a56d02aed27bbbc432fbd45",
+    "PySide6/Qt/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so": "249f058268e346e3e65a252045a2728c6ebb718e7b677e79a8e5a558612ddf1e",
+    "PySide6/Qt/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.so": "81f5a441210d53da351be01a927d23a23beedffb2f5a5bec9167ca3dfa6a1e31",
+    "PySide6/Qt/plugins/platforms/libqeglfs.so": "d9027c798df819f99c267876027557b85340b953be2ee16c44bcb08b3bf1f9e3",
+    "PySide6/Qt/plugins/platforms/libqlinuxfb.so": "9ff59b310ec14cabf7c2051c7a5b84d95fc69682313a7a0aa3cc70895a87e07f",
+    "PySide6/Qt/plugins/platforms/libqminimal.so": "b300ebe5eb27a893dbbf4f1dead5dc8f7c39bfce2644f13963da5a03828d015c",
+    "PySide6/Qt/plugins/platforms/libqminimalegl.so": "305c7d38d225e32df4a68a331dcafbffb123805042fb47cdf367d0361e6b2653",
+    "PySide6/Qt/plugins/platforms/libqoffscreen.so": "161097bf054d80a3b25d3c92ce21e71dafaa679e55a7c9778bf45a61cf950ab3",
+    "PySide6/Qt/plugins/platforms/libqvkkhrdisplay.so": "f8da5dadc62f3dca2c55fe48d9e839b5986951f7528cdb1315b0624c6391335a",
+    "PySide6/Qt/plugins/platforms/libqvnc.so": "c670fbb6d3dbd5e56e0365312ad27ee7bb7d59856a3a718be2fa6532f290361d",
+    "PySide6/Qt/plugins/platforms/libqwayland.so": "d4352f9865a5f99028d11d9fa118ca2f31baeb08d674101ff580b293436d316a",
+    "PySide6/Qt/plugins/platforms/libqxcb.so": "eed31ddbb0b43e3715f797aa5024d57edfa9c9438f6080a9a24e51a8586146f5",
+    "PySide6/Qt/plugins/platformthemes/libqgtk3.so": "709aa03c680de1a6801870f3ba0cbac06a0a5a5a96c939776542c6867787184c",
+    "PySide6/Qt/plugins/platformthemes/libqxdgdesktopportal.so": "4302fd36212ce6b42bf6ae099e7b285b4dddeacf7c3799dff215d24e6d861f8d",
+    "PySide6/Qt/plugins/tls/libqcertonlybackend.so": "b9c6423275d5495ff0f1b0b0b18a6afc612be472e6109f842f94212264b28961",
+    "PySide6/Qt/plugins/tls/libqopensslbackend.so": "3285e20a1ccef9bd15f7672a52bcb9532cd6d4e16deef4e86981f0c826f8d376",
+    "PySide6/Qt/plugins/wayland-decoration-client/libadwaita.so": "1a4c2f77b7aef770183be56f6773fce5cafa1b8b0bd57403c5985410b124bb9d",
+    "PySide6/Qt/plugins/wayland-decoration-client/libbradient.so": "c330e87f1bc46deb094b8f516f99124a0b87d772595d60e15147017bb8aa9330",
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libdmabuf-server.so": "bc7c3e0405d4024845349562e8ef9d4a5a75bfdbfd4570aeb891cb325c4034c2",
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libdrm-egl-server.so": "773e8ac8ebd0509327f9e208ce8dea06ebf7fbf3c84ebe9b339e234cdbc5a85f",
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libqt-plugin-wayland-egl.so": "8efebce85538b776028d1be950da5dd563574530da4b5c6ba4646b61cdb4ee59",
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libshm-emulation-server.so": "6b922d6cd924bd7538632edf134388a41e87170246ed62e156e63005f2fbca7b",
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libvulkan-server.so": "989388f6fe71d967fbe4fcd00f1bc80d65899e3137329bfed0a51fac362029a2",
+    "PySide6/Qt/plugins/wayland-shell-integration/libfullscreen-shell-v1.so": "ccd7fc81b4fe78da0352d8ce58ed1c897bcee641129983f5f58ba04316fc57e8",
+    "PySide6/Qt/plugins/wayland-shell-integration/libivi-shell.so": "4c24eb9f7f5ec7eb7510f5d9761758aa979dee4ed959bb9b982bee9816f9d767",
+    "PySide6/Qt/plugins/wayland-shell-integration/libqt-shell.so": "2901d1bb5518e698cc9da90b5836d3b524e56098a0900f3b496953d9656bbf77",
+    "PySide6/Qt/plugins/wayland-shell-integration/libwl-shell-plugin.so": "816521d0ecd88450fd0b0319f9169f4a420490daf0a2000dd59ca79796b43dd2",
+    "PySide6/Qt/plugins/wayland-shell-integration/libxdg-shell.so": "08fba83abf08dfae193bf0f4fccc0c793d04a73a213a91b4c276aed59b67656f",
+    "PySide6/Qt/plugins/xcbglintegrations/libqxcb-egl-integration.so": "8ef18a65a3bb94fdabdd1de2bb8c77e00da1084a0d3d1c9a7076c8855b14e804",
+    "PySide6/Qt/plugins/xcbglintegrations/libqxcb-glx-integration.so": "6b2773e8ca526d1d557d843f75ac845eb55aa5cf061ae16ff5c3482c7a31806b",
+    "PySide6/QtCore.abi3.so": "6e636507aec4bb81cebd17931ea1b47adbd06134c459d47d23c9737afa9d4fe7",
+    "PySide6/QtDBus.abi3.so": "89c8dc02836dfa9d09bf184494a2222a72c85a80f13a215c2f885d90783a6b4a",
+    "PySide6/QtGui.abi3.so": "8e92fc7c4069c0510513682c8844db84389f235f03e4c35ea39a624a8ab66a29",
+    "PySide6/QtNetwork.abi3.so": "3bb227cc4b1de13b5d0cf7934f99962a083714ae67c9f43e1076c6d7c11dc904",
+    "PySide6/QtWidgets.abi3.so": "4526ec70171369c0852d7a774871d90a7347c3ca5a3e1761b728c47f676b75f3",
+    "base_library.zip": "07a3718e6d001440fbfb61c1c1c7d55265e8623321d3a61ea57062b06a20c5c6",
+    "libQt6Core.so.6": "c18d2792c2317835f47d54356e43fd0233df81a2b2f3db106b4578cd699704f8",
+    "libQt6DBus.so.6": "27a78ce8fae006286f04aa9506fb173c700286e0d8a79f7aa62475256f34d26c",
+    "libQt6EglFSDeviceIntegration.so.6": "b5270666c5251cf3965a31e0ae0b75410b2a51c3001bb945d21e883234160dc1",
+    "libQt6EglFsKmsGbmSupport.so.6": "5c7a91f97278555e0944cdb15c52fd2df26108d39acb32e096eacab6fce19f8d",
+    "libQt6EglFsKmsSupport.so.6": "dcf3c3de8422b79fa29368a2e3b3f7e8666f34e5a7bc15aa053d29b17cf127e0",
+    "libQt6Gui.so.6": "9e9451a49d3b41f23025c4bcdbe111846fed33ad51a9f41a5d145afd372191cb",
+    "libQt6Network.so.6": "fb0df8691ba381c46ede98d0721d1a7b63716e11194f48dd6aac46e0abe9b739",
+    "libQt6OpenGL.so.6": "212d3cf4a47e142666627e1562ef02bbd42ed94a58eb32f18473db5a4c7d8274",
+    "libQt6Pdf.so.6": "cfcdc7741f0ea48ec4c610a28c326aaa061ce7d59f397349332ab5162587c6b9",
+    "libQt6Qml.so.6": "3b449c1eefd3a82e745c5c122b847f86182ef2d2e4202ee37227f6b43fda646f",
+    "libQt6QmlMeta.so.6": "02b3006b41204b95a7e83f255906fbc509b965011994ef8b392edc670ffa2476",
+    "libQt6QmlModels.so.6": "e318b9e3553fff5dcaafee260b41043c1573131a9499494d3aae868ca68dfbb1",
+    "libQt6QmlWorkerScript.so.6": "cb18a9da49d6ef2deb61ec794f860e4c23dfcc78e63faf15171711ed190aef52",
+    "libQt6Quick.so.6": "3f46d0c753bd211ef3209a72aff4d95169ecb561668aafeb1050270c36242d6d",
+    "libQt6Svg.so.6": "0d316c63438a6862f0bc047eec3071ec1d8c26c021fd7cf47d5ae9d0135cdf28",
+    "libQt6VirtualKeyboard.so.6": "61592b3cf40a7cad10d27fb01b436524ef23e6f8c6cde065359b947121eb43ff",
+    "libQt6VirtualKeyboardQml.so.6": "70c4c2b960c7e48200e5d6f91095410f67c7939851b8b8ae07d9e97183f8849c",
+    "libQt6WaylandClient.so.6": "1bfe8cbfe983e1ae1317eb56d168ba84a22ff9c56e812ea7c0864ef6583a54dd",
+    "libQt6Widgets.so.6": "93ad52efccbab5233a6f58775dd13993e5ababd210783c1f038e6b6194c875fa",
+    "libQt6WlShellIntegration.so.6": "b6d7d54b4867604800d38a89e32722bc70959f0d859568f7a975aa4ea9fba520",
+    "libQt6XcbQpa.so.6": "293e7789d489b28384840418a58f779d50a436fd9ce0efbbf326c1cf850ebe13",
+    "libX11-xcb.so.1": "941ab0ca78131e168817049d4c9935bb0e29b584cf05b58c47e3071f1fa81cf8",
+    "libX11.so.6": "edd2ddf6e00a81c40b8645f7dbb6d6603c6a0a78d583bdbe7491d8a84de6e3b6",
+    "libXau.so.6": "8040da3f8516c1acfe39f04ff022480cdb273705ba5e7a4ca70bbdb1527cd67a",
+    "libXcomposite.so.1": "675c78d8d5b088a59ad4f8eb15419d0842b17caca3317a5e9f68573171ec5d61",
+    "libXcursor.so.1": "09bd5941a53ee7fb06898fa066709cf098df8e33a45042e065d2f8461d92672c",
+    "libXdamage.so.1": "6ff910fbde851ede163b9066671e1740e374df414591015d90770b99d5b3de4a",
+    "libXdmcp.so.6": "667d97d6da16016400ab10de9f83ef4ab209ceb6adf68ff9650225ec13e723b0",
+    "libXext.so.6": "2907e6a996465de5b32a0dd10534d4416b87f1dee5670aaa7b19301a1fc93f44",
+    "libXfixes.so.3": "89e5897f438456013d2297850a7558cd28c9ad1f6978447197568949fb6a0fd9",
+    "libXi.so.6": "c5fda30c3398badc51637fc2a34aa23c8b0c2fb8b7d4c076db8ab0c14797dbef",
+    "libXinerama.so.1": "dceff724f4f74c420116fa6a11ece62894af4fc0e74a2254c923ccc215e1a041",
+    "libXrandr.so.2": "bc6120a734d52e7f5e3611334e9f3cff0b3ce1b129bb20b6412ce8f0f62c049d",
+    "libXrender.so.1": "5cabe611491af463891e31f1fe339aa9d596ab67a742ad43fcc9b4badb202af8",
+    "libatk-1.0.so.0": "d312f3dbed8f19037bf4d8581f0e41ddfe53796dc7abbc9b7f253495d472a923",
+    "libatk-bridge-2.0.so.0": "366fcd2f2cd9a77767855a7c25b00ffce57e6b55109a2bf800872f0337a28415",
+    "libatspi.so.0": "4af877d2d235b7eaab015abe6d81b82c82fe506a5d71403b9bbdfcbce99e8141",
+    "libblkid.so.1": "5a1189119105390acd80a0680f11bcfca68b87b2a000298ecc7f9146c54e79ba",
+    "libbrotlicommon.so.1": "f8cd338ec62f719333abd5cba29a6e0bdb4597dfdffed000ffb868b47e02f2e9",
+    "libbrotlidec.so.1": "d5060475e7259904af3600d01e809710305b296441815bcaa540119a66530a70",
+    "libbsd.so.0": "e86cd4f0019f42c2ba5e60602e0edc8694d2948377d98c3654d0f6bddb5254bb",
+    "libbz2.so.1.0": "cc08c9f50a8009ffd6391e0116a100369b11ca9238fa52392c019e6645b122a1",
+    "libcairo-gobject.so.2": "61b4b6cb475c8c2c4622fd1618981d466b716b11903255b68975830fa20d982c",
+    "libcairo.so.2": "3144bd5935aee427d6c191b6b6d0ebf9010fb6320295a7f73edd276bc6993f2d",
+    "libcap.so.2": "6ac6abc86ac891c6e13486470e26f1d939f47fda9e6b5d5508a7f5ec881adc84",
+    "libcom_err.so.2": "022943b3b11c860b049bce41342f1c2594941b7b401d95dfdf235521099fee08",
+    "libcrypto.so.3": "2785b623b3867b92d9c996b65b475a2e7ea048fd62155b80db5fbc1ead88b05e",
+    "libdatrie.so.1": "507f33edbbc19b80637d6d66f8e3f62fac097d0b4e9ee6f6f23f535ecea26a61",
+    "libdbus-1.so.3": "6342399039c1d55dbe1ff3e02cf4d301ebc4585deda0dd68383f85db098b74ad",
+    "libepoxy.so.0": "5fc7dd1ea433bfe5f1fd9854e66246bdb44e0cbf148707121c5f4c99fe11be29",
+    "libexpat.so.1": "6bdc76c89ac6c39e0592f6597bc47413449ebedf9b66d05398b1e0855ab6f0ee",
+    "libffi.so.8": "00f593fe192f2851b8ce23b25cec2488d769beb5a8f63e8c9e563071e1075153",
+    "libfontconfig.so.1": "a94b4059b27766f563894c8f7e61762b6f6b2e25c59ef36b730164d4b75c6c98",
+    "libfreetype.so.6": "992dac80abe3a3854f3eb2668da4207c029664ceca5f122ddb46e2a8169e9499",
+    "libfribidi.so.0": "550020af7ff4f77e3f05500e71051b676ee76f530479c2a836dfe899fcaf8395",
+    "libgbm.so.1": "0064d527c71ea5929f76f0e4503fd53b2c910172c9969d2274baff97dc08d8ad",
+    "libgcc_s.so.1": "96c052980c61f341ed58c5286b8c4f14d798ddfd83bd72a2e80a4a8262b0a76f",
+    "libgcrypt.so.20": "6ad6d7007ee1ad8319eb18ba9a512cf09dda49396a303774c68b47477020bad4",
+    "libgdk-3.so.0": "0b52fb8111e4baf38d469d1fa0b0c49f166faa41bbcde1494221232302829dea",
+    "libgdk_pixbuf-2.0.so.0": "b38f57acb811b3804d857d16e557d7fdc4cd52f6e5b4d69d270b205c1ac959ea",
+    "libgio-2.0.so.0": "373801faa40cd4eb46a40ce02bd0945b4905160a59894b600636e0fadfb78f2b",
+    "libglib-2.0.so.0": "448d9d271e77a7f6c4d057336df40c34b02c794f551caf8fa03b5122f25e601b",
+    "libgmodule-2.0.so.0": "1d3459ce2cd1a1fd276b08f75aa191597ece3e44bbe12ddd6bf0fe1dc8c27181",
+    "libgobject-2.0.so.0": "2bf396b14b469ca2eed46a785b3bc0bd1fd979261c6bf505bc4debdcd0a6870a",
+    "libgpg-error.so.0": "6cb18a007bfcb623029f4528a36b46578fea7dc34c2b505b8e6e0d99e6348cd1",
+    "libgraphite2.so.3": "fcfaf843b25b58b88319ced52f826fc8213a661f3693c916f88641eddffe05b8",
+    "libgssapi_krb5.so.2": "be9269432f67c4771b6a4dfa7c6bf4d5c315b0d217cbe162052978d552d6269b",
+    "libgthread-2.0.so.0": "c81de0bdf525f2ee0c9b4f069946a4a4ebac8eade50a11d1fb4f147c75ff36f0",
+    "libgtk-3.so.0": "0611fd19d1354a39a7cfafceffa3bdf4289d4c497c7f69ff337f86e99cf37d93",
+    "libharfbuzz.so.0": "c7d363532f53305c05ed129850c4cd93da1874f671f96cecdfba058570f75443",
+    "libicudata.so.73": "4d24b3a908dd838bea23414e16aa830d05a2a306c475246ab11ef0a00c3037e9",
+    "libicui18n.so.73": "ad5410f3e4eb4f01f91d10ddb3780cdbcbeb902ed04a3bc4d3f562b956578d52",
+    "libicuuc.so.73": "8ce3427af0d2bf566bb422ce80a12014137d12ed452fe2dd9ed481ee46181168",
+    "libjpeg.so.8": "ac09f2cd6f8a3b8e3cb123999ce275f9bcbe31c6cf9e20212c8f297772591d15",
+    "libk5crypto.so.3": "a30b555eda880516b298e115bf4ada99071a9e783d3cd09a2c76ba846416ca01",
+    "libkeyutils.so.1": "f48214417757f18793ed6e180cc14ee1d6f04252a518fc7270e8ca1d0b4260fe",
+    "libkrb5.so.3": "3ffdda0bb713255d294d24242a51d0d47c3d42c04cdf0883375cccde89b56889",
+    "libkrb5support.so.0": "f908b38ef7d7d280ffde46333a13dc0edb19741942b92be74f2eb3a5f3696157",
+    "liblz4.so.1": "40bffd0a098387368b16b992abd5f7cf43c0fa2f05cabe5a6d483719554adfda",
+    "liblzma.so.5": "26b37d25f7ca2a2d348de8ecabacda12e921cd933b21fa069a179760db77219d",
+    "libmd.so.0": "423e18586b6ea740f4465afd64f7a9a4cb7264ed979c8e7256f9085af5345fef",
+    "libmount.so.1": "20c91557f09f92002a823c23753689de4b20d6fe32283fd42a7bbfb87b96bf56",
+    "libpango-1.0.so.0": "5c26546f57e43f00565c6fecf4b2d41fb0c949c8b55053b5cad0f5351a984066",
+    "libpangocairo-1.0.so.0": "a069a382ec560356ed93fb8c33afaf6dc844b2765aaf6cea1936aece6b309900",
+    "libpangoft2-1.0.so.0": "715683339f2fc68e5445d221fc5de3880cdf75d4ca2143a545dc6981b01d3e5e",
+    "libpcre2-8.so.0": "6075a70c30fd7216b9214ae50f2def0ce835092b034088ed9bd64c6a376c740f",
+    "libpixman-1.so.0": "73aa0daeedb7228754d798b194e2ff69c8b82a689b9aa4f1d8ab32a8763b0cc5",
+    "libpng16.so.16": "89c0c6569a8c00480d451401ad4c0a74942e62dc57f229a970592fdc5adb29e8",
+    "libpyside6.abi3.so.6.12": "564adf7a2f22af4f4b424c1250405ce7bb995c1c48670e52929afef02a3c8368",
+    "libpython3.12.so.1.0": "2dfea5a0ea52e2100d8711655c90d550baf9d1cc4f64c32810a39bb5312c89d3",
+    "libreadline.so.8": "0a079f958147699f7bb5bf228406a5d878dc2387fe9cdc5cce6f3e35e20380fc",
+    "libselinux.so.1": "0ec0843463f90e227b0e138e1f379774f50b5514bd7f5dbd4c8a87aca0aa6670",
+    "libshiboken6.abi3.so.6.12": "2fc575d74602cd7a4267743f2a7cd6ea0280abdb776ce2553f5b0df49d6b9712",
+    "libsqlite3.so.0": "fa6d79b17cd5245e288746e4de641e1b75bae90e56aa6287866030efb55a59ba",
+    "libssl.so.3": "4d1e02ad7927d724df5b3d59d6ec4f5a04e871fb74daf01c18d0714e2fafed2f",
+    "libstdc++.so.6": "a0a19f42e7000e42d63823b037626f771c2ee79be75869aed9bb16b011cc70e1",
+    "libsystemd.so.0": "b5a4dfe246bfe8a13a465791369e754cd90e6e2bfcc86f69f874e884e2b1e64a",
+    "libthai.so.0": "1a72e318418dc0ee6014401de9d9976516fe127358c07c305e1198b9814e2b31",
+    "libtinfo.so.6": "e6089d7bb95eee5b545f3770dd69095b0bca47d26701cad145af429561d16306",
+    "libxcb-cursor.so.0": "10fc489c85d5a208843437d4a9b8867b9599b29a1b0a8e864afa79dca141aceb",
+    "libxcb-glx.so.0": "7537790510f7a4a14cc54785761dffb1c6fc0058fc379f9cdb0ff26bafee3ff1",
+    "libxcb-icccm.so.4": "3373d6518194012d73658443165450232f0dcb08bf126d09da67cbe0ec4c29df",
+    "libxcb-image.so.0": "bc618150f945e862397c575d642e55ff79937b4060d3aa1d7665bde34a0e4b27",
+    "libxcb-keysyms.so.1": "f131860e51ff109c1255c91a05ebf2c2a3f612939e35b00df24f63483521a568",
+    "libxcb-randr.so.0": "9fa6b0ec4af163a86bc9a9ded3309a5979155fb5ef2d311fdda7fff0e9eee01a",
+    "libxcb-render-util.so.0": "637b518e674812ce9dc03ad4fbdfa58fe34d789190f144e9d58ea3726d50dfa6",
+    "libxcb-render.so.0": "35fdef7a90d7f44a0ad9cb259c9ee22f04a48cb064ceb1fc7d17be815acab327",
+    "libxcb-shape.so.0": "370c60dd84cfe5f8517866b573ccbaf2b3fd97bd980f427f3bbb3dbc9288369e",
+    "libxcb-shm.so.0": "ad78a7b22409685ca82e54346c2b9465d697f303e69e74a9c1693bb206e319df",
+    "libxcb-sync.so.1": "27c2d6dddde34146904c3c64cfcc885a14a351636d6611877368a48e29355c39",
+    "libxcb-util.so.1": "53a59cf786fc63d7e5968392fc70098e8d922b311015b7ccd711c44ca352bd39",
+    "libxcb-xfixes.so.0": "e59ef497333a6ede2096a0bd9eeb6ec4023374c16d3a8d7511d1251fb7f9b9df",
+    "libxcb-xkb.so.1": "f6b3ca63ff23f3e82d122af4622aaebed49c58614e2f840568a0bb4c9048436c",
+    "libxkbcommon-x11.so.0": "8cfaaf2d72a7db04e9309a7ab53c4641d0a3c77bd746814450d645bf6b07403c",
+    "libxkbcommon.so.0": "df437901e59c497e2c2baf505190d5b9a23ae7261dc07c405e3ff58db3508305",
+    "libz.so.1": "f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242",
+    "libzstd.so.1": "05321a36c964ac042689b635bb13a90d4cc550c4d4cef8d099f8f3a413333114",
+    "python3.12/lib-dynload/_bz2.cpython-312-x86_64-linux-gnu.so": "225e2bc6f63407a99de5a5c7b287267cfbf31ee648c93b8ed3dd4407b1dbf93e",
+    "python3.12/lib-dynload/_codecs_cn.cpython-312-x86_64-linux-gnu.so": "7a30117cd966d830f0d72fff8124089588f1bb9d278b414c930c8245157d9b9b",
+    "python3.12/lib-dynload/_codecs_hk.cpython-312-x86_64-linux-gnu.so": "6c10532baf450fb10e582ceeb14024210d0585ecf05380fc34edf08d723b5613",
+    "python3.12/lib-dynload/_codecs_iso2022.cpython-312-x86_64-linux-gnu.so": "a4d4b5a8cc379e2f6a506ed5e638be84285ca195984967cabd6756e5c78bafbf",
+    "python3.12/lib-dynload/_codecs_jp.cpython-312-x86_64-linux-gnu.so": "1ccc2008a5e901a8ce7a276e0c3e7f57de4bb63b66f499f78895f810b0f545ad",
+    "python3.12/lib-dynload/_codecs_kr.cpython-312-x86_64-linux-gnu.so": "b36494f3bad86ca6a50b42943ef47794f52ef3fc0e1e76978c1a11a6e7893f0d",
+    "python3.12/lib-dynload/_codecs_tw.cpython-312-x86_64-linux-gnu.so": "9c0529b3ef770eb5658269a13b7081a65b014102f7e92c3933aba8cc5e4877f6",
+    "python3.12/lib-dynload/_contextvars.cpython-312-x86_64-linux-gnu.so": "5eb0afc1c2176fde467ae99299496350ab810519a9691c1290878801bfe8ce86",
+    "python3.12/lib-dynload/_decimal.cpython-312-x86_64-linux-gnu.so": "f10da889b1a290fe5008615d5cd43b0b2f51d21a596cd6107f3bf8b2537ea37a",
+    "python3.12/lib-dynload/_hashlib.cpython-312-x86_64-linux-gnu.so": "162ddd48185bf1b41b802291370e0beaaa88ea5c495f02d052b0c9a3a06a02b8",
+    "python3.12/lib-dynload/_json.cpython-312-x86_64-linux-gnu.so": "f1ed63104b81c517bb1a2b28ce40a1dec69b55027b6570003fe43351b79c20a9",
+    "python3.12/lib-dynload/_lzma.cpython-312-x86_64-linux-gnu.so": "3c90bd99919d5f9a678161c2dc43adbd1478e17a17773b7fc61e47d30be87e6c",
+    "python3.12/lib-dynload/_multibytecodec.cpython-312-x86_64-linux-gnu.so": "85f3b596134cab88fdb9ea6443e585dfd773defe2104a1f1f36c08a1313d690c",
+    "python3.12/lib-dynload/_sqlite3.cpython-312-x86_64-linux-gnu.so": "da20936518c76982ac13663b5a9d83c87bbbc802d2cf8fa8bbc46a054cd2b976",
+    "python3.12/lib-dynload/_ssl.cpython-312-x86_64-linux-gnu.so": "ac08e8d41e75f57c642f28975ddd4f6da5c212f0b1241ef4b0c91c2072b2f574",
+    "python3.12/lib-dynload/readline.cpython-312-x86_64-linux-gnu.so": "2b77fbe492aee600a8278a23061570811741ccbfb00a272f91c9823e71f5c2bb",
+    "python3.12/lib-dynload/resource.cpython-312-x86_64-linux-gnu.so": "f3505c8cb58e82c3fb62d3e393fbcbb8dbdfb339c1a1cbc463f9db64fa332df4",
+    "python3.12/lib-dynload/termios.cpython-312-x86_64-linux-gnu.so": "3a25c4fc9a728fa9b8abf7394b793876064504e92c33d60c4708cdaf81ffdc28",
+    "python3.12/lib-dynload/xxsubtype.cpython-312-x86_64-linux-gnu.so": "96258602028643e7c2b336da559c51c9743afe2fd9d74dba58c66acafffaaa3a",
+    "shiboken6/Shiboken.abi3.so": "a1dc32c91849635a3c2bf9065c5115d97c2243145474db9ea8bd85f85ef194de"
+  },
+  "wheels": {
+    "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-emu-integration.so": {
+      "member": "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-emu-integration.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-kms-egldevice-integration.so": {
+      "member": "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-kms-egldevice-integration.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-kms-integration.so": {
+      "member": "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-kms-integration.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-x11-integration.so": {
+      "member": "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-x11-integration.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/generic/libqevdevkeyboardplugin.so": {
+      "member": "PySide6/Qt/plugins/generic/libqevdevkeyboardplugin.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/generic/libqevdevmouseplugin.so": {
+      "member": "PySide6/Qt/plugins/generic/libqevdevmouseplugin.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/generic/libqevdevtabletplugin.so": {
+      "member": "PySide6/Qt/plugins/generic/libqevdevtabletplugin.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/generic/libqevdevtouchplugin.so": {
+      "member": "PySide6/Qt/plugins/generic/libqevdevtouchplugin.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/generic/libqtuiotouchplugin.so": {
+      "member": "PySide6/Qt/plugins/generic/libqtuiotouchplugin.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/iconengines/libqsvgicon.so": {
+      "member": "PySide6/Qt/plugins/iconengines/libqsvgicon.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqgif.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqgif.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqicns.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqicns.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqico.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqico.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqjpeg.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqjpeg.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqpdf.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqpdf.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqsvg.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqsvg.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqtga.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqtga.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqtiff.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqtiff.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqwbmp.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqwbmp.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/imageformats/libqwebp.so": {
+      "member": "PySide6/Qt/plugins/imageformats/libqwebp.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/networkinformation/libqconnman.so": {
+      "member": "PySide6/Qt/plugins/networkinformation/libqconnman.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/networkinformation/libqglib.so": {
+      "member": "PySide6/Qt/plugins/networkinformation/libqglib.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/networkinformation/libqnetworkmanager.so": {
+      "member": "PySide6/Qt/plugins/networkinformation/libqnetworkmanager.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforminputcontexts/libcomposeplatforminputcontextplugin.so": {
+      "member": "PySide6/Qt/plugins/platforminputcontexts/libcomposeplatforminputcontextplugin.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so": {
+      "member": "PySide6/Qt/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.so": {
+      "member": "PySide6/Qt/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforms/libqeglfs.so": {
+      "member": "PySide6/Qt/plugins/platforms/libqeglfs.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforms/libqlinuxfb.so": {
+      "member": "PySide6/Qt/plugins/platforms/libqlinuxfb.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforms/libqminimal.so": {
+      "member": "PySide6/Qt/plugins/platforms/libqminimal.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforms/libqminimalegl.so": {
+      "member": "PySide6/Qt/plugins/platforms/libqminimalegl.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforms/libqoffscreen.so": {
+      "member": "PySide6/Qt/plugins/platforms/libqoffscreen.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforms/libqvkkhrdisplay.so": {
+      "member": "PySide6/Qt/plugins/platforms/libqvkkhrdisplay.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforms/libqvnc.so": {
+      "member": "PySide6/Qt/plugins/platforms/libqvnc.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforms/libqwayland.so": {
+      "member": "PySide6/Qt/plugins/platforms/libqwayland.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platforms/libqxcb.so": {
+      "member": "PySide6/Qt/plugins/platforms/libqxcb.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platformthemes/libqgtk3.so": {
+      "member": "PySide6/Qt/plugins/platformthemes/libqgtk3.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/platformthemes/libqxdgdesktopportal.so": {
+      "member": "PySide6/Qt/plugins/platformthemes/libqxdgdesktopportal.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/tls/libqcertonlybackend.so": {
+      "member": "PySide6/Qt/plugins/tls/libqcertonlybackend.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/tls/libqopensslbackend.so": {
+      "member": "PySide6/Qt/plugins/tls/libqopensslbackend.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-decoration-client/libadwaita.so": {
+      "member": "PySide6/Qt/plugins/wayland-decoration-client/libadwaita.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-decoration-client/libbradient.so": {
+      "member": "PySide6/Qt/plugins/wayland-decoration-client/libbradient.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libdmabuf-server.so": {
+      "member": "PySide6/Qt/plugins/wayland-graphics-integration-client/libdmabuf-server.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libdrm-egl-server.so": {
+      "member": "PySide6/Qt/plugins/wayland-graphics-integration-client/libdrm-egl-server.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libqt-plugin-wayland-egl.so": {
+      "member": "PySide6/Qt/plugins/wayland-graphics-integration-client/libqt-plugin-wayland-egl.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libshm-emulation-server.so": {
+      "member": "PySide6/Qt/plugins/wayland-graphics-integration-client/libshm-emulation-server.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-graphics-integration-client/libvulkan-server.so": {
+      "member": "PySide6/Qt/plugins/wayland-graphics-integration-client/libvulkan-server.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-shell-integration/libfullscreen-shell-v1.so": {
+      "member": "PySide6/Qt/plugins/wayland-shell-integration/libfullscreen-shell-v1.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-shell-integration/libivi-shell.so": {
+      "member": "PySide6/Qt/plugins/wayland-shell-integration/libivi-shell.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-shell-integration/libqt-shell.so": {
+      "member": "PySide6/Qt/plugins/wayland-shell-integration/libqt-shell.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-shell-integration/libwl-shell-plugin.so": {
+      "member": "PySide6/Qt/plugins/wayland-shell-integration/libwl-shell-plugin.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/wayland-shell-integration/libxdg-shell.so": {
+      "member": "PySide6/Qt/plugins/wayland-shell-integration/libxdg-shell.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/xcbglintegrations/libqxcb-egl-integration.so": {
+      "member": "PySide6/Qt/plugins/xcbglintegrations/libqxcb-egl-integration.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/Qt/plugins/xcbglintegrations/libqxcb-glx-integration.so": {
+      "member": "PySide6/Qt/plugins/xcbglintegrations/libqxcb-glx-integration.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/QtCore.abi3.so": {
+      "member": "PySide6/QtCore.abi3.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/QtDBus.abi3.so": {
+      "member": "PySide6/QtDBus.abi3.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/QtGui.abi3.so": {
+      "member": "PySide6/QtGui.abi3.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/QtNetwork.abi3.so": {
+      "member": "PySide6/QtNetwork.abi3.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "PySide6/QtWidgets.abi3.so": {
+      "member": "PySide6/QtWidgets.abi3.so",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6Core.so.6": {
+      "member": "PySide6/Qt/lib/libQt6Core.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6DBus.so.6": {
+      "member": "PySide6/Qt/lib/libQt6DBus.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6EglFSDeviceIntegration.so.6": {
+      "member": "PySide6/Qt/lib/libQt6EglFSDeviceIntegration.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6EglFsKmsGbmSupport.so.6": {
+      "member": "PySide6/Qt/lib/libQt6EglFsKmsGbmSupport.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6EglFsKmsSupport.so.6": {
+      "member": "PySide6/Qt/lib/libQt6EglFsKmsSupport.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6Gui.so.6": {
+      "member": "PySide6/Qt/lib/libQt6Gui.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6Network.so.6": {
+      "member": "PySide6/Qt/lib/libQt6Network.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6OpenGL.so.6": {
+      "member": "PySide6/Qt/lib/libQt6OpenGL.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6Pdf.so.6": {
+      "member": "PySide6/Qt/lib/libQt6Pdf.so.6",
+      "wheel": "pyside6_pdf-6.12.1.140-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6Qml.so.6": {
+      "member": "PySide6/Qt/lib/libQt6Qml.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6QmlMeta.so.6": {
+      "member": "PySide6/Qt/lib/libQt6QmlMeta.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6QmlModels.so.6": {
+      "member": "PySide6/Qt/lib/libQt6QmlModels.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6QmlWorkerScript.so.6": {
+      "member": "PySide6/Qt/lib/libQt6QmlWorkerScript.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6Quick.so.6": {
+      "member": "PySide6/Qt/lib/libQt6Quick.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6Svg.so.6": {
+      "member": "PySide6/Qt/lib/libQt6Svg.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6VirtualKeyboard.so.6": {
+      "member": "PySide6/Qt/lib/libQt6VirtualKeyboard.so.6",
+      "wheel": "pyside6_addons-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6VirtualKeyboardQml.so.6": {
+      "member": "PySide6/Qt/lib/libQt6VirtualKeyboardQml.so.6",
+      "wheel": "pyside6_addons-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6WaylandClient.so.6": {
+      "member": "PySide6/Qt/lib/libQt6WaylandClient.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6Widgets.so.6": {
+      "member": "PySide6/Qt/lib/libQt6Widgets.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6WlShellIntegration.so.6": {
+      "member": "PySide6/Qt/lib/libQt6WlShellIntegration.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libQt6XcbQpa.so.6": {
+      "member": "PySide6/Qt/lib/libQt6XcbQpa.so.6",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libicudata.so.73": {
+      "member": "PySide6/Qt/lib/libicudata.so.73",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libicui18n.so.73": {
+      "member": "PySide6/Qt/lib/libicui18n.so.73",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libicuuc.so.73": {
+      "member": "PySide6/Qt/lib/libicuuc.so.73",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libpyside6.abi3.so.6.12": {
+      "member": "PySide6/libpyside6.abi3.so.6.12",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "libshiboken6.abi3.so.6.12": {
+      "member": "shiboken6/libshiboken6.abi3.so.6.12",
+      "wheel": "shiboken6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    },
+    "shiboken6/Shiboken.abi3.so": {
+      "member": "shiboken6/Shiboken.abi3.so",
+      "wheel": "shiboken6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl"
+    }
+  },
+  "wheels_sha256": "84377e33ac624d30de7f488a3f5cdf181fd17d6509c6d74c76d8fdd1181b771b"
+}

@@ -2,6 +2,14 @@
 
 Release-Hinweise und Eintraege aus der Git-Historie des Repositories.
 
+## 2026-12-22 – Version 1.1.27 (lokaler Audit-Kandidat)
+
+- NetMon erhält eine höhere Paketversion als beide bisherigen Prüfpakete mit der Version 1.1.26.
+- Der Secure Browser verwendet `0.1.0~local6`. Das Einzelpaket `0.1.0~local6+standalone4` liegt damit auch über den lokalen Testinstallationen mit `local4` und `local5`.
+- Der Killswitch sperrt jetzt auch Verbindungen, die beim Einschalten bereits offen sind. **Nach dem Update:** Einen schon eingeschalteten Killswitch einmal erneut einschalten, damit die neue Sperre greift.
+- Bei aktivem Killswitch ist der Rechner über den normalen Anschluss nicht mehr per SSH erreichbar, auch wenn UFW SSH erlaubt. Bestehende SSH-Sitzungen reagieren nicht mehr.
+- Die Suite übernimmt Lizenztexte und Dokumentation aus den jeweiligen Komponentenpaketen und die aktuelle Beispielkonfiguration aus dem Quellbaum. Beide Einzelpakete bewahren die Originalhinweise ihrer Komponenten.
+
 ## 2026-12-22 – Version 1.1.26 (lokaler Audit-Kandidat)
 
 - Der Paketstarter verwendet isoliertes Python und einen festen NetMon-Paketpfad.

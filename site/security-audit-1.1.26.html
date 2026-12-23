@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetMonRoots | Sicherheitsaudit 1.1.26 und Prüfstand 1.1.27</title>
+  <meta name="description" content="Ergebnisse der NetMonRoots-Sicherheitsprüfung durch Codex und Claude. Bestätigte Korrekturen und offene Abnahmen für 1.1.27.">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="canonical" href="https://netmonroots.com/security-audit-1.1.26.html">
+  <link rel="alternate" hreflang="de" href="https://netmonroots.com/security-audit-1.1.26.html">
+  <link rel="alternate" hreflang="en" href="https://netmonroots.com/en/security-audit-1.1.26.html">
+  <link rel="alternate" hreflang="x-default" href="https://netmonroots.com/security-audit-1.1.26.html">
+  <link rel="stylesheet" href="./styles.css">
+  <link id="theme-style" rel="stylesheet" href="./theme-bright.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="NetMon Startseite">
+        <span class="brand-mark">
+          <span class="brand-lockup">
+            <span class="brand-title">
+              <span class="brand-title-main">NETMON</span>
+              <span class="brand-title-accent">ROOTS</span>
+            </span>
+            <span class="brand-subline">MONITOR. CONTROL. UNDERSTAND.</span>
+            <span class="brand-tagline">BACK TO THE ROOTS.</span>
+          </span>
+          <img class="brand-icon" src="./bannericon.png" alt="" aria-hidden="true">
+        </span>
+      </a>
+      <nav class="nav">
+        <a href="./index.html">Start</a>
+        <a href="./tour.html">Rundgang</a>
+        <a href="./downloads.html">Download</a>
+        <a href="./aktuelles.html">Aktuelles</a>
+        <a href="./changelog.html">Changelog</a>
+        <a href="./docs.html">Doku</a>
+        <a href="./legal.html">Legal</a>
+      </nav>
+      <div class="lang-switch" aria-label="Sprachauswahl">
+        <a class="active" href="./security-audit-1.1.26.html" lang="de" aria-current="page">DE</a>
+        <a href="./en/security-audit-1.1.26.html" lang="en">EN</a>
+      </div>
+      <div class="theme-switch" aria-label="Darstellung">
+        <button type="button" data-theme-option="bright">Bright</button>
+        <button type="button" data-theme-option="dark">Dark</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero hero-compact" aria-labelledby="audit-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Prüfstand vom <time datetime="2026-12-23">23. Dezember 2026</time></p>
+          <h1 id="audit-title">Sicherheitsaudit NetMonRoots</h1>
+          <p class="hero-text">Codex und Claude haben NetMon 1.1.26 für AMD64 in getrennten Prüfläufen untersucht. Dieser Bericht fasst die bestätigten Korrekturen und den Stand des Kandidaten 1.1.27 zusammen.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#ergebnisse">Prüfergebnisse</a>
+            <a class="button button-secondary" href="#freigabe">Offene Abnahmen</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="ergebnisse" aria-labelledby="ergebnisse-title">
+        <div class="section-heading">
+          <h2 id="ergebnisse-title">Ergebnisse von Codex und Claude</h2>
+        </div>
+        <div class="version-note">
+          <p><strong>Freigabestatus Gelb.</strong> Die Korrekturen sind für die beschriebenen Prüfstände belegt. Für NetMon 1.1.27 stehen der signierte Produktionsbuild und die Abnahme des fertigen Pakets aus.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <h3>NetMon 1.1.26</h3>
+            <p>Codex verglich Quellcode, Paketinhalt und Testergebnisse. Claude wiederholte unabhängig 755 ausgewählte Tests am entpackten AMD64-Paket. Die Prüfung bestätigte unter anderem die Korrekturen beim WireGuard-Profilimport, beim Support-Export, beim Browser-Start und bei der Paketierung der Laufzeiten.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Prüfstand 1.1.27</h3>
+            <p>Claude bestätigte an lokalen Prüfbauten die neuen Paketversionen, die korrigierten Lizenzdateien, die Qt-Mindestversionen und die Zuordnung der Komponenten zu ihren Quellen. Die Bauten verwenden das geprüfte AMD64-Paket 1.1.26 als Grundlage.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Linux Command Reader</h3>
+            <p>Claude bestätigte das Laufzeitinventar und prüfte den von Codex getesteten Bauweg unabhängig nach. Zwei Reader-Revisionen ließen sich bytegleich nachbauen. Ein synthetischer Test bestätigte die Übernahme aktualisierter Bibliotheken in beide Pakete. In beiden Prüfläufen bestanden jeweils 488 Tests. Jeweils vier wurden umgebungsbedingt übersprungen.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="freigabe" aria-labelledby="freigabe-title">
+        <div class="section-heading">
+          <h2 id="freigabe-title">Was vor der Freigabe offen ist</h2>
+        </div>
+        <ol>
+          <li>Das Release aus einem festen Quellstand bauen, signieren und den Paketinhalt mit den geprüften Ständen abgleichen.</li>
+          <li>Am Endpaket Neuinstallation und Upgrade testen. Den Firefox-ESR-Updateweg über Polkit und die signierte Mozilla-APT-Quelle bis zum Browserstart prüfen.</li>
+          <li>WireGuard, Killswitch und DNS-Wiederanlauf mit einer echten Firewall im Testnetz testen. Die Desktopstarts von NetMon und den Komponenten unter X11 und Wayland prüfen.</li>
+          <li>Den endgültigen Secure-Browser-Stand separat prüfen und den Umfang von Website-Ausnahmen festlegen.</li>
+          <li>Den geprüften Reader-Upgradepfad mit dem endgültigen Release-Paket abnehmen. In der Test-VM waren der Start nach dem SQLite-Update des Einzelpakets und das Suite-Upgrade erfolgreich. Die vollständige Wiederherstellung steht in der VM noch aus.</li>
+        </ol>
+      </section>
+
+      <section class="section" aria-labelledby="pakete-title">
+        <div class="section-heading">
+          <h2 id="pakete-title">Zuordnung zu den Prüfpaketen</h2>
+        </div>
+        <article class="download-card">
+          <dl>
+            <dt><strong>NetMon 1.1.26 (AMD64)</strong></dt>
+            <dd>SHA-256 <code style="overflow-wrap:anywhere">3cc275d553aee6f6ca57dccf91c6efc3bf848d12a01eae145efb11891b49f0f0</code></dd>
+            <dt><strong>NetMon 1.1.27 (AMD64), lokaler unsignierter Prüfbuild mit Reader-Revision 2</strong></dt>
+            <dd>SHA-256 <code style="overflow-wrap:anywhere">f45df481b4cd1b6e533f0ceafd08885999409b31459e8bf95c26c096d1d88536</code></dd>
+          </dl>
+          <p>Die Ergebnisse gelten für die jeweils geprüften Funktionen und Paketstände. Die Testzahlen gehören zu den beschriebenen Prüfläufen.</p>
+          <a class="button button-secondary" href="./security-audit.html">Bisherige Auditberichte</a>
+        </article>
+      </section>
+    </main>
+
+    <footer style="margin-top:64px;padding:24px 0;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:0.85rem;">
+      &copy; 2026 Sven Fr&ouml;hlich &mdash; NetMon Roots &mdash;
+      <a href="./legal.html" style="color:var(--muted);">Lizenz &amp; Credits</a>
+      &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+      <a href="https://github.com/Noogman4/dev-lab" target="_blank" rel="noopener noreferrer" style="color:var(--muted);">GitHub</a>
+    </footer>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

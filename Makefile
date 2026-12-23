@@ -58,10 +58,10 @@ site-print-minisign:
 	sed -n '1,240p' docs/MINISIGN_RELEASES.md
 
 site-build:
-	bash scripts/build_netmon_site_bundle.sh
+	/usr/bin/python3 -I scripts/netmon_release_source.py run build_netmon_site_bundle.sh
 
 site-release-update:
-	bash scripts/build_netmon_release_update_bundle.sh
+	/usr/bin/python3 -I scripts/netmon_release_source.py run build_netmon_release_update_bundle.sh
 
 unsigned-test-bundle:
 	python3 scripts/build_netmon_unsigned_test_bundle.py

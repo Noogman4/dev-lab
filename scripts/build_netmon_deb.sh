@@ -494,6 +494,7 @@ esac
 exit 0
 EOF
 chmod 755 "$PKG_DIR/DEBIAN/prerm"
+python3 "$ROOT_DIR/scripts/netmon_browser_apparmor_packaging.py" "$PKG_DIR"
 
 # Normalize permissions inherited from the development worktree.
 find "$PKG_DIR" -type d -exec chmod 0755 {} +
@@ -502,6 +503,7 @@ chmod 0755 \
   "$PKG_DIR/DEBIAN/postinst" \
   "$PKG_DIR/DEBIAN/prerm" \
   "$PKG_DIR/usr/bin/netmon" \
+  "$APP_ROOT/browser/bwrap" \
   "$APP_PY_ROOT/app.py" \
   "$APP_PY_ROOT/core/mozilla_esr_apt.py" \
   "$APP_PY_ROOT/core/rkhunter_manager.py" \

@@ -11,9 +11,17 @@ from tempfile import TemporaryDirectory
 
 from build_netmon_secure_browser_deb import install_secure_browser_icon
 from netmon_appstream import stage_catalog
+from netmon_qt_runtime import check_qt_deb, check_qt_runtime
+from netmon_reader_runtime import READER, load_inventory, reader_revision
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPONENT_DIR = "dist/qt-20261222"
+COMPONENT_DIR = "dist/qt-20261222-r3"
+DOWNLOAD_DIR = "dist/standalone-system/qt-20261222-r4"
+STANDALONE_SUFFIX = "+standalone4"
+REQUIRED_DOCS = {
+    "netmon-linux-reader": ("copyright", "LICENSE", "README.md"),
+    "netmon-secure-browser": ("copyright", "copyright.original"),
+}
 PACKAGES = (
     (
         "linux-command-reader-amd64.deb",
@@ -38,8 +46,21 @@ def digest(path, algorithm="sha256"):
         return hashlib.file_digest(stream, algorithm).hexdigest()
 
 
+def component_docs(tree, package):
+    """Require the notices shipped by the pinned component before repackaging."""
+    docs = tree / "usr/share/doc" / package
+    if docs.is_symlink() or not docs.is_dir():
+        raise ValueError(f"Invalid documentation directory for {package}")
+    for name in REQUIRED_DOCS[package]:
+        path = docs / name
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            raise ValueError(f"Invalid or missing documentation: {package}/{name}")
+    return docs
+
+
 def stage(source, tree, package, launcher, runtime, component):
     subprocess.run(["dpkg-deb", "--raw-extract", source, tree], check=True)
+    check_qt_runtime(tree, package)
     control_dir = tree / "DEBIAN"
     if {entry.name for entry in control_dir.iterdir()} != {"control", "md5sums"}:
         raise ValueError(f"Unexpected control files in {source.name}")
@@ -99,27 +120,16 @@ def stage(source, tree, package, launcher, runtime, component):
     icon.rename(icon.with_name(f"{standalone}.png"))
     if package == "netmon-secure-browser":
         install_secure_browser_icon(tree, tree / standalone_runtime, standalone)
-    documentation = tree / "usr/share/doc" / package
+    documentation = component_docs(tree, package)
+    # The browser already ships its MIT notice as copyright.original.
+    # Preserve both packages' copyright files and the Reader's LICENSE.
+    if package == "netmon-secure-browser" and not os.path.lexists(
+        documentation / "LICENSE"
+    ):
+        license_file = documentation / "LICENSE"
+        shutil.copyfile(documentation / "copyright", license_file)
+        license_file.chmod(0o644)
     documentation.rename(documentation.with_name(standalone))
-    documentation = documentation.with_name(standalone)
-    copyright_file = documentation / "copyright"
-    if copyright_file.exists():
-        copyright_file.rename(documentation / "copyright.original")
-    copyright_file.write_text(
-        f"{standalone} is distributed by NetMonRoots under GPL-3.0-or-later.\n"
-        "See /usr/share/common-licenses/GPL-3 for the full text.\n"
-        "Bundled third-party components retain the terms provided with them.\n"
-        + (
-            "The original MIT notice is included in copyright.original.\n"
-            if (documentation / "copyright.original").exists()
-            else ""
-        ),
-        encoding="utf-8",
-    )
-    copyright_file.chmod(0o644)
-    license_file = documentation / "LICENSE"
-    shutil.copyfile(ROOT / "LICENSE", license_file)
-    license_file.chmod(0o644)
     metadata = tree / "usr/share/metainfo" / f"{component}.metainfo.xml"
     metadata.parent.mkdir(parents=True)
     metadata.parent.chmod(0o755)
@@ -145,7 +155,7 @@ def stage(source, tree, package, launcher, runtime, component):
                 f"Package: {standalone}"
                 if line.startswith("Package: ")
                 else (
-                    f"{line}+standalone2"
+                    f"{line}{STANDALONE_SUFFIX}"
                     if line.startswith("Version: ")
                     else (
                         f"Installed-Size: {installed_size}"
@@ -167,32 +177,53 @@ def stage(source, tree, package, launcher, runtime, component):
     )
 
 
+def build_package(source, destination, package, layout, inventory):
+    """Convert one verified, private input and recheck the finished package."""
+    with TemporaryDirectory(dir=destination.parent) as tree:
+        payload = Path(tree) / "payload"
+        stage(source, payload, package, *layout)
+        # The Reader input has no usr/lib. Its new parent must not inherit
+        # the builder's umask. Keep the historical r4 rebuild unchanged.
+        if package == READER and reader_revision(
+            inventory["reader_version"], inventory["reader_commit"]
+        ):
+            (payload / "usr/lib").chmod(0o755)
+        subprocess.run(
+            [
+                "dpkg-deb",
+                "--threads-max=2",
+                "--root-owner-group",
+                "--build",
+                payload,
+                destination,
+            ],
+            env=dict(os.environ, SOURCE_DATE_EPOCH=SOURCE_DATE_EPOCH),
+            check=True,
+        )
+    check_qt_deb(destination, package + "-standalone", reader_inventory=inventory)
+
+
 def build(output):
     pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()
     if os.path.lexists(output):
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    environment = dict(os.environ, SOURCE_DATE_EPOCH=SOURCE_DATE_EPOCH)
     with TemporaryDirectory(prefix="netmon-standalone-", dir=output.parent) as work:
         finished = Path(work)
         checksums = []
-        for filename, *package in PACKAGES:
-            source = ROOT / COMPONENT_DIR / filename
-            if f"{digest(source)}  {source.relative_to(ROOT)}" not in pins:
-                raise ValueError(f"Unexpected source package: {filename}")
+        for filename, package, *layout in PACKAGES:
+            relative = Path(COMPONENT_DIR) / filename
             with TemporaryDirectory(prefix="package-tree-", dir=finished) as tree:
-                stage(source, Path(tree), *package)
-                subprocess.run(
-                    [
-                        "dpkg-deb",
-                        "--threads-max=2",
-                        "--root-owner-group",
-                        "--build",
-                        tree,
-                        finished / filename,
-                    ],
-                    env=environment,
-                    check=True,
+                source = Path(tree) / filename
+                shutil.copyfile(ROOT / relative, source)
+                if f"{digest(source)}  {relative}" not in pins:
+                    raise ValueError(f"Unexpected source package: {filename}")
+                build_package(
+                    source,
+                    finished / filename,
+                    package,
+                    layout,
+                    load_inventory() if package == READER else None,
                 )
             checksums.append(f"{digest(finished / filename)}  {filename}\n")
         (finished / "SHA256SUMS").write_text("".join(checksums), encoding="ascii")
@@ -203,7 +234,5 @@ def build(output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--output", type=Path, default=ROOT / "dist/standalone-system/qt-20261222"
-    )
+    parser.add_argument("--output", type=Path, default=ROOT / DOWNLOAD_DIR)
     build(parser.parse_args().output.absolute())

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetMonRoots | Vorläufiger Bericht zu NetMon 1.1.26 und 1.1.27</title>
+  <meta name="description" content="Vorläufiger Sicherheitsbericht zu NetMon 1.1.26 und 1.1.27 mit Funden, Beurteilung, Korrektur und Status.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <link id="theme-style" rel="stylesheet" href="./theme-bright.css">
+  <style>
+    /* ── Audit-spezifische Erweiterungen ─────────────────────────────────── */
+    .audit-hero { padding: 64px 0 48px; }
+    .audit-hero .eyebrow { color: var(--accent); }
+
+    .verdict-banner {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 28px 32px;
+      margin: 40px 0;
+      border: 1px solid rgba(114, 240, 182, 0.4);
+      border-radius: var(--radius-sm);
+      background: rgba(58, 198, 143, 0.08);
+    }
+    .verdict-icon {
+      font-size: 2.8rem;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .verdict-text h2 { margin: 0 0 6px; font-size: 1.4rem; color: var(--accent); }
+    .verdict-text p  { margin: 0; color: var(--muted); font-size: 0.97rem; line-height: 1.55; }
+
+    .audit-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin: 32px 0;
+    }
+    .audit-meta-card {
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .audit-meta-card .label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .audit-meta-card .value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .audit-meta-card .value.ok   { color: var(--accent); }
+    .audit-meta-card .value.warn { color: var(--accent-warm); }
+    .audit-meta-card .value.info { color: #7ab8f5; }
+
+    .audit-section { margin-top: 56px; }
+    .audit-section h2 {
+      font-size: 1.55rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .audit-section .section-rule {
+      height: 1px;
+      background: var(--line);
+      margin-bottom: 28px;
+    }
+
+    .scope-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+    }
+    .scope-table th {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .scope-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(154, 177, 204, 0.08);
+      vertical-align: top;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .scope-table tr:last-child td { border-bottom: none; }
+    .scope-table code {
+      font-size: 0.83rem;
+      color: var(--accent);
+      background: rgba(114, 240, 182, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .badge-ok   { background: rgba(58, 198, 143, 0.15); color: #72f0b6; }
+    .badge-low  { background: rgba(255, 184, 107, 0.15); color: #ffb86b; }
+    .badge-med  { background: rgba(255, 184, 107, 0.2);  color: #ffb86b; }
+    .badge-high { background: rgba(220, 60, 60, 0.15);   color: #ff7070; }
+    .badge-info { background: rgba(90, 160, 240, 0.15);  color: #7ab8f5; }
+
+    .finding-card {
+      margin-bottom: 24px;
+      padding: 24px 28px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .finding-card.fixed { border-color: rgba(255, 184, 107, 0.3); }
+    .finding-card.design {
+      border-color: rgba(90, 160, 240, 0.35);
+      background: rgba(90, 160, 240, 0.04);
+    }
+    .finding-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .finding-header h3 { margin: 0; font-size: 1rem; flex: 1; min-width: 200px; }
+    .finding-detail { color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+    .finding-detail strong { color: var(--text); }
+    .finding-detail code {
+      font-size: 0.83rem;
+      color: var(--accent);
+      background: rgba(114, 240, 182, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .finding-verdict {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(2, 8, 15, 0.4);
+      font-size: 0.88rem;
+      color: var(--muted);
+      border-left: 3px solid rgba(154, 177, 204, 0.25);
+    }
+    .finding-verdict.pass { border-left-color: var(--accent); }
+    .finding-verdict.design { border-left-color: #7ab8f5; }
+
+    .fixed-card {
+      display: flex;
+      gap: 16px;
+      padding: 18px 22px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(58, 198, 143, 0.2);
+      border-radius: var(--radius-sm);
+      background: rgba(58, 198, 143, 0.04);
+    }
+    .fixed-icon { font-size: 1.4rem; flex-shrink: 0; line-height: 1.2; }
+    .fixed-body h4 { margin: 0 0 4px; font-size: 0.97rem; color: var(--accent); }
+    .fixed-body p  { margin: 0; font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+    .fixed-body code {
+      font-size: 0.82rem;
+      color: var(--accent);
+      background: rgba(114, 240, 182, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .methodology-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .method-card {
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .method-card h4 { margin: 0 0 8px; font-size: 0.93rem; color: var(--accent); }
+    .method-card p  { margin: 0; font-size: 0.87rem; color: var(--muted); line-height: 1.5; }
+
+    .signature-block {
+      margin-top: 48px;
+      padding: 28px 32px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .signature-block strong { color: var(--text); }
+
+    .round-link {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 40px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-decoration: none;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .verdict-banner { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .audit-meta-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .badge-none { background: rgba(130, 145, 160, 0.18); color: var(--muted); }
+    .audit-text { color: var(--muted); font-size: .95rem; max-width: 760px; line-height: 1.65; }
+    .verdict-banner { border-color: rgba(214, 150, 40, .6); background: rgba(255, 184, 107, .12); }
+    .verdict-text h2 { color: var(--text); }
+    .finding-card, .finding-card.st-ok { border-left: 4px solid #2f9e6e; }
+    .finding-card.st-med { border-left-color: #d08a2a; }
+    .finding-card.st-high { border-left-color: #cf4b4b; }
+    .finding-card.st-info { border-left-color: #4a8fd0; }
+    .finding-steps { display: grid; grid-template-columns: 110px 1fr; gap: 8px 16px; margin: 0; font-size: .93rem; line-height: 1.6; }
+    .finding-steps dt { font-weight: 700; color: var(--text); }
+    .finding-steps dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+    .audit-section h2, .verdict-text h2, .audit-hero h1 { max-width: none; }
+    .table-wrap { overflow-x: auto; }
+    .scope-table { min-width: 640px; }
+    .scope-table td, .scope-table th { overflow-wrap: normal; word-break: normal; }
+    .scope-table a { color: inherit; white-space: nowrap; }
+    .scope-table .badge { white-space: nowrap; }
+    .open-list { color: var(--muted); line-height: 1.7; padding-left: 22px; }
+    .hash { font-size: .82rem; overflow-wrap: anywhere; }
+    @media (max-width: 640px) { .finding-steps { grid-template-columns: 1fr; gap: 2px; } .finding-steps dd { margin-bottom: 10px; } .finding-card { padding: 18px; } }
+    @media print { .topbar, footer { display: none; } .finding-card { break-inside: avoid; } }
+    html:not([data-theme="dark"]) .badge-ok { color: #12643f; }
+    html:not([data-theme="dark"]) :is(.badge-low, .badge-med) { color: #7a4700; }
+    html:not([data-theme="dark"]) .badge-high { color: #a02020; }
+    html:not([data-theme="dark"]) .badge-info { color: #1d5688; }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="NetMon Startseite">
+        <span class="brand-mark">
+          <span class="brand-lockup">
+            <span class="brand-title">
+              <span class="brand-title-main">NETMON</span>
+              <span class="brand-title-accent">ROOTS</span>
+            </span>
+            <span class="brand-subline">MONITOR. CONTROL. UNDERSTAND.</span>
+            <span class="brand-tagline">BACK TO THE ROOTS.</span>
+          </span>
+          <img class="brand-icon" src="./bannericon.png" alt="" aria-hidden="true">
+        </span>
+      </a>
+      <nav class="nav">
+        <a href="./index.html">Start</a>
+        <a href="./tour.html">Rundgang</a>
+        <a href="./downloads.html">Download</a>
+        <a href="./aktuelles.html">Aktuelles</a>
+        <a href="./changelog.html">Changelog</a>
+        <a href="./docs.html">Doku</a>
+        <a href="./legal.html">Legal</a>
+      </nav>
+      <div class="lang-switch" aria-label="Sprachauswahl">
+        <a class="active" href="./security-audit-r14.html" lang="de" aria-current="page">DE</a>
+      </div>
+      <div class="theme-switch" aria-label="Darstellung">
+        <button type="button" data-theme-option="bright">Bright</button>
+        <button type="button" data-theme-option="dark">Dark</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="audit-hero">
+        <p class="eyebrow">Sicherheits-Audit &mdash; Dezember 2026 &mdash; Runde&nbsp;14</p>
+        <h1 style="font-size:clamp(2rem,4vw,3rem);margin:0 0 20px;color:var(--text);">
+          Vorläufiger Bericht<br>
+          <span style="color:var(--accent);">zu NetMon 1.1.26 und 1.1.27</span>
+        </h1>
+        <p class="audit-text">Codex und Claude haben die AMD64-Pakete getrennt geprüft und Korrekturen gegenseitig kontrolliert. Dieser Bericht zeigt jeden Fund mit Beurteilung, Korrektur, Nachweis und aktuellem Stand. Funde aus 1.1.25 sind enthalten, weil ihre Korrekturen in 1.1.26 geprüft wurden.</p>
+        <a class="round-link" href="#uebersicht">Alle Funde</a>
+        <a class="round-link" href="#offen">Vor der Freigabe offen</a>
+        <a class="round-link" href="./security-audit.html">Runde&nbsp;13</a>
+      </section>
+
+      <div class="verdict-banner">
+        <div class="verdict-text">
+          <h2>Gelb &mdash; noch keine Freigabe</h2>
+          <p>Der hohe Fund aus diesen Prüfrunden ist im geprüften Paket behoben. Von 44 Punkten sind 29 behoben, 5 teilweise behoben und 5 offen. Bei 1 fehlt die praktische Abnahme, 4 sind bewusste Entscheidungen. Für drei weitere hohe Befunde aus dem Daybreak-Scan von <code>02b87ed7</code> liegen lokale Korrekturen vor. Ihre Freigabe steht aus.</p>
+        </div>
+      </div>
+
+      <div class="audit-meta-grid">
+        <div class="audit-meta-card"><div class="label">Stand</div><div class="value ">23.&nbsp;Dezember&nbsp;2026</div></div>
+        <div class="audit-meta-card"><div class="label">Geprüfte Versionen</div><div class="value ">1.1.26 und Prüfbau 1.1.27</div></div>
+        <div class="audit-meta-card"><div class="label">Hohe Funde in diesem Bericht</div><div class="value ok">1 (behoben)</div></div>
+        <div class="audit-meta-card"><div class="label">Mittlere Funde</div><div class="value warn">6 (3 behoben, 3 teilweise, 0 offen)</div></div>
+        <div class="audit-meta-card"><div class="label">Hohe Befunde im separaten Scan</div><div class="value warn">3 korrigiert, Abnahme offen</div></div>
+        <div class="audit-meta-card"><div class="label">Freigabe</div><div class="value warn">Ausstehend</div></div>
+      </div>
+
+      <section class="audit-section" id="methodik">
+        <h2>Umfang &amp; Methodik</h2>
+        <div class="section-rule"></div>
+        <div class="methodology-grid">
+          <div class="method-card"><h4>Paket und Quellcode</h4><p>Paketinhalt, Rechte und Versionen wurden mit dem Quellstand verglichen.</p></div>
+          <div class="method-card"><h4>Tests</h4><p>Claude wiederholte 755 Tests am entpackten Paket 1.1.26. Für den Arbeitsstand 1.1.27 bestanden 488 ausgewählte Tests, vier wurden übersprungen.</p></div>
+          <div class="method-card"><h4>Nachbau</h4><p>Reader, Secure Browser und ihre Einzelpakete wurden auf dem Bausystem bytegleich nachgebaut.</p></div>
+          <div class="method-card"><h4>Grenzen</h4><p>Die Prüfungen liefen isoliert und meist mit künstlichen Testdaten. Die vollständige Abnahme am installierten Endpaket fehlt.</p></div>
+        </div>
+      </section>
+
+      <section class="audit-section" id="uebersicht">
+        <h2>Alle Funde im Überblick</h2>
+        <div class="section-rule"></div>
+        <div class="table-wrap"><table class="scope-table">
+          <thead><tr><th>Nr.</th><th>Fund</th><th>Schweregrad</th><th>Status</th></tr></thead>
+          <tbody>
+<tr><td><a href="#nm125-01">NM125-01</a></td><td>Paket nicht aus einem festen Quellstand nachbaubar</td><td>Mittel</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
+<tr><td><a href="#nm125-02">NM125-02</a></td><td>Starter lud Programmteile aus dem aktuellen Ordner</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm125-03">NM125-03</a></td><td>Keine Warnung bei veraltetem Firefox ESR</td><td>Mittel</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
+<tr><td><a href="#nm125-04">NM125-04</a></td><td>Anderes Benutzerkonto konnte Browser und Update blockieren</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm125-05">NM125-05</a></td><td>Browser-Netzfilter erfasste nicht alle internen Netze</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm125-06">NM125-06</a></td><td>Wayland-Sitzung nutzt die echte Anzeigeverbindung</td><td>Hinweis</td><td><span class="badge badge-info">Entscheidung</span></td></tr>
+<tr><td><a href="#nm125-07">NM125-07</a></td><td>Browser-Update ohne eigene Rechteabfrage</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm125-08">NM125-08</a></td><td>Zusätzlicher Schritt bei jeder Paketinstallation</td><td>Hinweis</td><td><span class="badge badge-info">Entscheidung</span></td></tr>
+<tr><td><a href="#nm125-09">NM125-09</a></td><td>Browser nutzt die Namensauflösung des Systems</td><td>Hinweis</td><td><span class="badge badge-info">Entscheidung</span></td></tr>
+<tr><td><a href="#c-02">C-02</a></td><td>Defekte Browserbasis wurde als aktuell angezeigt</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm126-01">NM126-01</a></td><td>Schutz vor Befehlen in WireGuard-Profilen war umgehbar</td><td>Hoch</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm126-02">NM126-02</a></td><td>Falsche Rechte auf Polkit-Ordnern</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm126-03">NM126-03</a></td><td>Browser-Update durch anderes Konto verzögerbar</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm126-04">NM126-04</a></td><td>Supportpaket enthielt ungefilterte Protokolle</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm126-05">NM126-05</a></td><td>Chad filterte nicht alle Nachrichten</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm126-06">NM126-06</a></td><td>Browser konnte ohne Meldung ausfallen</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm126-07">NM126-07</a></td><td>Neustart aus der App verlor den Startschutz</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm126-08">NM126-08</a></td><td>Leeren des Firewall-Protokolls folgte Verknüpfungen</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#nm126-09">NM126-09</a></td><td>Veraltete Qt- und Python-Laufzeiten</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#g-01">G-01</a></td><td>Fehlalarm beim Lesen der Browserversion</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#g-02">G-02</a></td><td>Gleiche Dateinamen im Supportpaket</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#g-04">G-04</a></td><td>Tests hingen von der Umgebung ab</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#g-05">G-05</a></td><td>Stiller Wechsel auf eine ältere Browserbasis</td><td>Hinweis</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
+<tr><td><a href="#g-06">G-06</a></td><td>Ordnerrechte wurden beim Bau nicht allgemein geprüft</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#g-07">G-07</a></td><td>Alte Browserversionen bleiben liegen</td><td>Hinweis</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
+<tr><td><a href="#g-08">G-08</a></td><td>Polkit-Regel im allgemeinen Paket falsch abgelegt</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#b">B</a></td><td>Reichweite von Website-Ausnahmen</td><td>Ohne Einstufung</td><td><span class="badge badge-info">Entscheidung</span></td></tr>
+<tr><td><a href="#d">D</a></td><td>Browser-Update unter Python 3.11</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#p-1">P-1</a></td><td>Startabfragen für Laufwerke brechen ab</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#p-2">P-2</a></td><td>NetMon-Browser startet unter Ubuntu 24.04 nicht mit Standardeinstellungen</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#p-3">P-3</a></td><td>Playlist-Export scheitert bei manchen Ordnerrechten</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#p-4">P-4</a></td><td>Playlist-Export lehnt verlinkte Ordner ab</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#k-1">K-1</a></td><td>Killswitch trennt bereits offene Verbindungen nicht</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#n-01">N-01</a></td><td>Versionsnummern nicht eindeutig</td><td>Ohne Einstufung</td><td><span class="badge badge-med">Abnahme offen</span></td></tr>
+<tr><td><a href="#n-02">N-02</a></td><td>Falsche Lizenz- und Dokumentationsdateien</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#n-03">N-03</a></td><td>Keine Mindestversion für Qt beim Paketbau</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#n-04">N-04</a></td><td>Herkunft von Reader und Secure Browser nicht festgehalten</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#n04-f1">N04-F1</a></td><td>Reader enthält eigene Kopien von Systembibliotheken</td><td>Mittel</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
+<tr><td><a href="#n04-f2">N04-F2</a></td><td>Bau-Eingaben noch nicht vollständig versioniert</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
+<tr><td><a href="#n04-f3">N04-F3</a></td><td>Reihenfolge der Reader-Versionen war zufällig</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#n04-f4">N04-F4</a></td><td>Gesamtpaket nicht bytegleich nachbaubar</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
+<tr><td><a href="#r-1">R-1</a></td><td>Reader-Update meldet manche Python-Änderungen nicht</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
+<tr><td><a href="#r-2">R-2</a></td><td>Kein fertiger Bauweg für neue Reader-Quellen oder Qt-Pakete</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
+<tr><td><a href="#r-3">R-3</a></td><td>Tägliche Reader-Prüfung mit Lücken</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
+          </tbody>
+        </table></div>
+        <p class="audit-text">&bdquo;Behoben&ldquo; gilt für den jeweils geprüften Stand. &bdquo;Abnahme offen&ldquo; bedeutet, dass die Korrektur vorliegt, der praktische Test aber fehlt. Mehrfach gemeldete Funde sind zusammengefasst.</p>
+      </section>
+
+      <section class="audit-section" id="teil-1">
+        <h2>Funde aus NetMon 1.1.25</h2>
+        <div class="section-rule"></div>
+        <p class="audit-text">Erste Runde am AMD64-Paket. Die Karten zeigen den letzten bekannten Stand.</p>
+        <article class="finding-card st-med" id="nm125-01">
+          <div class="finding-header">
+            <h3>NM125-01 &mdash; Paket nicht aus einem festen Quellstand nachbaubar</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-med">Teilweise behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Einige Schutzfunktionen lagen nur im fertigen Paket und nicht im versionierten Quellcode.</dd><dt>Beurteilung</dt><dd>Ohne festen Quellstand lässt sich schwer prüfen, woraus ein Paket entstanden ist.</dd><dt>Korrektur</dt><dd>Paket und Arbeitsstand wurden abgeglichen, die Bau-Eingaben stehen jetzt mit Prüfsummen im Paket.</dd><dt>Nachweis</dt><dd>Alle 236 Python-Dateien von NetMon 1.1.26 stimmen mit dem Quellstand überein. Der endgültige Commit und der Bau daraus fehlen noch.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm125-02">
+          <div class="finding-header">
+            <h3>NM125-02 &mdash; Starter lud Programmteile aus dem aktuellen Ordner</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Beim Start konnten Python-Module aus dem gerade geöffneten Ordner geladen werden.</dd><dt>Beurteilung</dt><dd>Fremde Dateien in diesem Ordner hätten im Benutzerkonto ausgeführt werden können.</dd><dt>Korrektur</dt><dd>NetMon startet Python im isolierten Modus.</dd><dt>Nachweis</dt><dd>Testdateien im Arbeitsordner und in Python-Umgebungsvariablen wurden nicht mehr geladen. Der Neustart aus der App steht unter NM126-07.</dd></dl>
+        </article>
+        <article class="finding-card st-med" id="nm125-03">
+          <div class="finding-header">
+            <h3>NM125-03 &mdash; Keine Warnung bei veraltetem Firefox ESR</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-med">Teilweise behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Sicherheitsupdates der Browserbasis liefen nur von Hand, ohne Hinweis auf eine veraltete Version.</dd><dt>Beurteilung</dt><dd>Nutzer konnten unbemerkt mit einem alten Browser arbeiten.</dd><dt>Korrektur</dt><dd>NetMon prüft kurz nach dem Start und danach täglich auf neue Versionen und zeigt eine Warnung.</dd><dt>Nachweis</dt><dd>Code und Tests geprüft. Die Prüfung läuft nur bei geöffneter NetMon-Oberfläche. Im separaten Menüstarter fehlte sie im Folgeaudit.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm125-04">
+          <div class="finding-header">
+            <h3>NM125-04 &mdash; Anderes Benutzerkonto konnte Browser und Update blockieren</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Eine gemeinsame Sperrdatei war für alle lokalen Konten lesbar.</dd><dt>Beurteilung</dt><dd>Ein anderes Konto konnte Browserstart und Update verhindern. Zusätzliche Rechte erhielt es dadurch nicht.</dd><dt>Korrektur</dt><dd>Die Blockade des Browserstarts wurde zuerst beseitigt, der Rest unter NM126-03.</dd><dt>Nachweis</dt><dd>Siehe NM126-03.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm125-05">
+          <div class="finding-header">
+            <h3>NM125-05 &mdash; Browser-Netzfilter erfasste nicht alle internen Netze</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Netze hinter einem Router oder VPN wurden nicht als intern erkannt.</dd><dt>Beurteilung</dt><dd>Webseiten im abgeschotteten Browser hätten solche Netze erreichen können.</dd><dt>Korrektur</dt><dd>Der Filter berücksichtigt jetzt auch geroutete Netze und reagiert auf Änderungen.</dd><dt>Nachweis</dt><dd>Ein Testprogramm in der Browser-Sandbox prüfte elf IPv4-Ziele. Mit aktivem Filter blieben acht interne Ziele gesperrt und drei Internetziele erreichbar. Ohne Filter waren alle elf erreichbar. Nach einer Routenänderung trennte NetMon die Verbindung. Ein Verbindungstest über IPv6 steht aus. Auf dem Zorin-Testsystem war die AppArmor-Beschränkung für Benutzer-Namensräume deaktiviert. Der Start mit den Ubuntu-Standardeinstellungen ist unter P-2 dokumentiert.</dd></dl>
+        </article>
+        <article class="finding-card st-info" id="nm125-06">
+          <div class="finding-header">
+            <h3>NM125-06 &mdash; Wayland-Sitzung nutzt die echte Anzeigeverbindung</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-info">Entscheidung</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Unter Wayland erhält der Browser Zugriff auf die Verbindung zum Desktop.</dd><dt>Beurteilung</dt><dd>Das ist für die Anzeige nötig, schwächt aber die Abschottung gegenüber dem Desktop.</dd><dt>Korrektur</dt><dd>Keine Änderung. Das Verhalten ist als bewusste Entscheidung dokumentiert.</dd><dt>Nachweis</dt><dd>Im Paket bestätigt.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm125-07">
+          <div class="finding-header">
+            <h3>NM125-07 &mdash; Browser-Update ohne eigene Rechteabfrage</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Das Update nutzte eine allgemeine Administratorabfrage.</dd><dt>Beurteilung</dt><dd>Für Nutzer war nicht klar, welche Aktion sie freigeben.</dd><dt>Korrektur</dt><dd>Eine eigene Polkit-Aktion beschreibt das Update und verlangt die Anmeldung als Administrator.</dd><dt>Nachweis</dt><dd>Regel und Dateirechte im Paket geprüft. Der installierte Prüfbuild zeigte den Polkit-Dialog an und protokollierte die einmalige Autorisierung in der VM.</dd></dl>
+        </article>
+        <article class="finding-card st-info" id="nm125-08">
+          <div class="finding-header">
+            <h3>NM125-08 &mdash; Zusätzlicher Schritt bei jeder Paketinstallation</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-info">Entscheidung</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>NetMon aktualisiert nach APT-Läufen Vergleichsdaten für den Rootkit-Scanner.</dd><dt>Beurteilung</dt><dd>Der Schritt läuft mit Administratorrechten im ganzen System.</dd><dt>Korrektur</dt><dd>Keine Änderung. Das Verhalten ist als bewusste Entscheidung dokumentiert.</dd><dt>Nachweis</dt><dd>Im Paket bestätigt.</dd></dl>
+        </article>
+        <article class="finding-card st-info" id="nm125-09">
+          <div class="finding-header">
+            <h3>NM125-09 &mdash; Browser nutzt die Namensauflösung des Systems</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-info">Entscheidung</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Der abgeschottete Browser fragt DNS über das Hostsystem ab.</dd><dt>Beurteilung</dt><dd>Interne Namen können dadurch auflösbar sein.</dd><dt>Korrektur</dt><dd>Keine Änderung. Das Verhalten ist als bewusste Entscheidung dokumentiert.</dd><dt>Nachweis</dt><dd>Im Paket bestätigt.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="c-02">
+          <div class="finding-header">
+            <h3>C-02 &mdash; Defekte Browserbasis wurde als aktuell angezeigt</h3>
+            <span class="badge badge-none">Ohne Einstufung</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Der Update-Dialog prüfte nur die Versionsnummer.</dd><dt>Beurteilung</dt><dd>Ein beschädigter Browser konnte als aktuell erscheinen.</dd><dt>Korrektur</dt><dd>NetMon prüft Version und Nutzbarkeit getrennt und bietet eine Reparatur an.</dd><dt>Nachweis</dt><dd>Regressionstests bestanden.</dd></dl>
+        </article>
+      </section>
+
+      <section class="audit-section" id="teil-2">
+        <h2>Funde aus NetMon 1.1.26</h2>
+        <div class="section-rule"></div>
+        <p class="audit-text">Folgeaudit und Abschlussprüfung am AMD64-Paket.</p>
+        <article class="finding-card st-ok" id="nm126-01">
+          <div class="finding-header">
+            <h3>NM126-01 &mdash; Schutz vor Befehlen in WireGuard-Profilen war umgehbar</h3>
+            <span class="badge badge-high">Hoch</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Speziell gestaltete Profile konnten die Sperre für eingebettete Befehle umgehen.</dd><dt>Beurteilung</dt><dd>Nach Import, Verbindung und Freigabe durch den Nutzer wären Befehle mit Administratorrechten möglich gewesen.</dd><dt>Korrektur</dt><dd>Import und Verbindungsaufbau verwenden dieselbe strengere Prüfung und lehnen solche Profile ab.</dd><dt>Nachweis</dt><dd>4.026 synthetische Profile geprüft, kein gefährliches Profil wurde angenommen. 131 zugehörige Tests am Paket bestanden. In einer Gegenprobe mit dem echten WireGuard-Werkzeug und 2.438 Profilen führte keines der angenommenen Profile einen Befehl aus.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm126-02">
+          <div class="finding-header">
+            <h3>NM126-02 &mdash; Falsche Rechte auf Polkit-Ordnern</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Zwei Ordner im Paket hatten zu enge Zugriffsrechte.</dd><dt>Beurteilung</dt><dd>Auf manchen Systemen hätten Administratorabfragen ausfallen können.</dd><dt>Korrektur</dt><dd>Alle Ordner erhalten beim Bau einheitliche Rechte.</dd><dt>Nachweis</dt><dd>Alle 274 Ordner im AMD64-Paket und alle 50 im allgemeinen Paket geprüft.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm126-03">
+          <div class="finding-header">
+            <h3>NM126-03 &mdash; Browser-Update durch anderes Konto verzögerbar</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Ein lokales Konto konnte Update und Reparatur des Browsers beliebig lange aufhalten.</dd><dt>Beurteilung</dt><dd>Sicherheitsupdates wären ausgeblieben. Zusätzliche Rechte entstanden nicht.</dd><dt>Korrektur</dt><dd>Die Sperre ist nur noch für Administratoren zugänglich, neue Versionen werden in einem Schritt umgeschaltet.</dd><dt>Nachweis</dt><dd>Die Schaltfläche installierte Firefox ESR 153.9.0 aus Mozillas signierter APT-Quelle. Ein fremdes Konto konnte die Sperre in der VM weder lesen noch schreiben. Danach lief der Browser aus der neu aktivierten Laufzeit. Der Startfehler mit Ubuntus Standardprofil steht unter P-2.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm126-04">
+          <div class="finding-header">
+            <h3>NM126-04 &mdash; Supportpaket enthielt ungefilterte Protokolle</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Ältere Protokolle gelangten ohne erneute Filterung in das Supportpaket.</dd><dt>Beurteilung</dt><dd>Vertrauliche Angaben hätten weitergegeben werden können.</dd><dt>Korrektur</dt><dd>Alle Protokolle werden beim Export noch einmal gefiltert.</dd><dt>Nachweis</dt><dd>Test mit künstlichen Geheimnissen, keines blieb sichtbar. Erkannt werden nur bekannte Formate.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm126-05">
+          <div class="finding-header">
+            <h3>NM126-05 &mdash; Chad filterte nicht alle Nachrichten</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Antworten in importierten Verläufen wurden ungefiltert gesendet. Gespeicherte Analysen waren teils für andere Konten lesbar.</dd><dt>Beurteilung</dt><dd>Betroffen waren vor allem importierte oder bearbeitete Analysen.</dd><dt>Korrektur</dt><dd>Alle Nachrichten werden gefiltert, Analysen nur für den Besitzer lesbar gespeichert.</dd><dt>Nachweis</dt><dd>Versand und Speichern mit künstlichen Daten geprüft. Bildanhänge werden nicht gefiltert.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm126-06">
+          <div class="finding-header">
+            <h3>NM126-06 &mdash; Browser konnte ohne Meldung ausfallen</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Ein Fehler bei der Sperrprüfung beendete den Hintergrunddienst des Browsers.</dd><dt>Beurteilung</dt><dd>Links ließen sich danach nicht mehr öffnen. Ein Sicherheitsverlust entstand nicht.</dd><dt>Korrektur</dt><dd>Der fehlerhafte Sperrweg entfiel, bekannte Fehler werden gemeldet.</dd><dt>Nachweis</dt><dd>Paketcode und Fehlerfall geprüft.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm126-07">
+          <div class="finding-header">
+            <h3>NM126-07 &mdash; Neustart aus der App verlor den Startschutz</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Nach einem Neustart aus NetMon galt der isolierte Modus nicht mehr.</dd><dt>Beurteilung</dt><dd>Einstellungen im selben Benutzerkonto konnten den Start beeinflussen.</dd><dt>Korrektur</dt><dd>Der Neustart übernimmt die ursprünglichen Startoptionen.</dd><dt>Nachweis</dt><dd>Echter Prozessneustart im Test bestätigt.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm126-08">
+          <div class="finding-header">
+            <h3>NM126-08 &mdash; Leeren des Firewall-Protokolls folgte Verknüpfungen</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Die Aktion prüfte vorher nicht, ob das Ziel die richtige Datei war.</dd><dt>Beurteilung</dt><dd>Unter engen Voraussetzungen hätte eine andere Datei geleert werden können.</dd><dt>Korrektur</dt><dd>Das Ziel wird geöffnet, geprüft und erst dann geleert.</dd><dt>Nachweis</dt><dd>Mit temporären Dateien geprüft. Der Weg mit Administratorrechten gehört zur VM-Abnahme.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="nm126-09">
+          <div class="finding-header">
+            <h3>NM126-09 &mdash; Veraltete Qt- und Python-Laufzeiten</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Secure Browser und Reader enthielten Versionen mit bekannten Schwachstellen. Betroffen waren auch die Einzeldownloads (G-03).</dd><dt>Beurteilung</dt><dd>Die Erreichbarkeit der bekannten Qt-Lücke wurde als gering beurteilt.</dd><dt>Korrektur</dt><dd>Secure Browser nutzt Qt 6.11.3, der Reader Qt 6.12.1. Python im Reader wurde aktualisiert.</dd><dt>Nachweis</dt><dd>Qt-Dateien sind bytegleich mit den offiziellen Python-Paketen. Die Behebung der Lücke folgt aus der Herstellerangabe.</dd></dl>
+        </article>
+      </section>
+
+      <section class="audit-section" id="teil-3">
+        <h2>Folgepunkte der Gegenprüfungen</h2>
+        <div class="section-rule"></div>
+        <p class="audit-text">Beobachtungen aus der Kontrolle der Korrekturen.</p>
+        <article class="finding-card st-ok" id="g-01">
+          <div class="finding-header">
+            <h3>G-01 &mdash; Fehlalarm beim Lesen der Browserversion</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Während eines Updates konnte die Auswahl kurz als ungültig gelten.</dd><dt>Beurteilung</dt><dd>Das betraf nur die Verfügbarkeit.</dd><dt>Korrektur</dt><dd>NetMon liest die Auswahl in diesem Fall einmal neu.</dd><dt>Nachweis</dt><dd>Belastungstest ohne Fehlalarm.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="g-02">
+          <div class="finding-header">
+            <h3>G-02 &mdash; Gleiche Dateinamen im Supportpaket</h3>
+            <span class="badge badge-none">Ohne Einstufung</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Mehrere Protokolle konnten denselben Namen tragen.</dd><dt>Beurteilung</dt><dd>Beim Auspacken konnte ein Protokoll verloren gehen.</dd><dt>Korrektur</dt><dd>Jede Datei erhält einen eindeutigen Namen.</dd><dt>Nachweis</dt><dd>Inhalt und Namensliste im Test verglichen.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="g-04">
+          <div class="finding-header">
+            <h3>G-04 &mdash; Tests hingen von der Umgebung ab</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Sprache und Standardrechte beeinflussten Testergebnisse.</dd><dt>Beurteilung</dt><dd>Das konnte echte Fehler verdecken oder Fehlalarme erzeugen.</dd><dt>Korrektur</dt><dd>Die Tests setzen beides ausdrücklich.</dd><dt>Nachweis</dt><dd>39 Tests unter abweichender Umgebung bestanden.</dd></dl>
+        </article>
+        <article class="finding-card st-med" id="g-05">
+          <div class="finding-header">
+            <h3>G-05 &mdash; Stiller Wechsel auf eine ältere Browserbasis</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-med">Teilweise behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Bei ungültiger Auswahl nutzte NetMon eine Ersatzversion ohne Hinweis.</dd><dt>Beurteilung</dt><dd>Nutzer konnten die ältere Version übersehen.</dd><dt>Korrektur</dt><dd>Der Updatebereich zeigt die verwendete Ersatzversion an.</dd><dt>Nachweis</dt><dd>Hinweis bestätigt. Beim Browserstart selbst fehlte er in der Abschlussprüfung.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="g-06">
+          <div class="finding-header">
+            <h3>G-06 &mdash; Ordnerrechte wurden beim Bau nicht allgemein geprüft</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Fehler wie NM126-02 konnten erneut entstehen.</dd><dt>Beurteilung</dt><dd>Das betraf die Zuverlässigkeit des Paketbaus.</dd><dt>Korrektur</dt><dd>Der Bau setzt alle Ordnerrechte einheitlich.</dd><dt>Nachweis</dt><dd>Beide Paketarten geprüft.</dd></dl>
+        </article>
+        <article class="finding-card st-med" id="g-07">
+          <div class="finding-header">
+            <h3>G-07 &mdash; Alte Browserversionen bleiben liegen</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-med">Teilweise behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Mehrere Updates können viele alte Versionen hinterlassen.</dd><dt>Beurteilung</dt><dd>Das kostet Speicherplatz, auch nach dem Entfernen von NetMon.</dd><dt>Korrektur</dt><dd>Reparaturen derselben Version sind begrenzt.</dd><dt>Nachweis</dt><dd>Eine Gesamtgrenze und das Aufräumen beim Entfernen fehlten in der Abschlussprüfung.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="g-08">
+          <div class="finding-header">
+            <h3>G-08 &mdash; Polkit-Regel im allgemeinen Paket falsch abgelegt</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Ein Fehler im Bauskript verhinderte die richtige Ablage.</dd><dt>Beurteilung</dt><dd>Die eigene Rechteabfrage hätte im allgemeinen Paket gefehlt.</dd><dt>Korrektur</dt><dd>Aufruf korrigiert und um eine Prüfung ergänzt.</dd><dt>Nachweis</dt><dd>Regel und Hilfsprogramm im fertigen Paket geprüft.</dd></dl>
+        </article>
+        <article class="finding-card st-info" id="b">
+          <div class="finding-header">
+            <h3>B &mdash; Reichweite von Website-Ausnahmen</h3>
+            <span class="badge badge-none">Ohne Einstufung</span>
+            <span class="badge badge-info">Entscheidung</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Die Freigabe einer Hauptdomain umfasst auch alle ihre Unterdomains und Unterseiten.</dd><dt>Beurteilung</dt><dd>Dieses Verhalten ist beabsichtigt. Jedes Browserprofil ist einer Website zugeordnet, die der Nutzer selbst festlegt. Viele Websites verteilen Anmeldung, Shop oder Hilfe auf mehrere Unterdomains. Durch die gemeinsame Freigabe funktionieren diese Bereiche ohne zusätzliche Einträge. Wird nur eine Unterdomain eingetragen, bleibt die Freigabe auf diese und die darunterliegenden Adressen beschränkt. Bei Domains, unter denen viele Anbieter eigene Seiten betreiben, empfiehlt es sich, nur die gewünschte Unterdomain einzutragen.</dd><dt>Korrektur</dt><dd>Keine Änderung erforderlich. Weitere Domains, die eine Website benötigt, lassen sich als Ausnahme ergänzen.</dd><dt>Nachweis</dt><dd>Die erzeugten Freigaben wurden für Hauptdomains, Unterdomains und Adressen mit „www“ geprüft.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="d">
+          <div class="finding-header">
+            <h3>D &mdash; Browser-Update unter Python 3.11</h3>
+            <span class="badge badge-none">Ohne Einstufung</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Ein Programmteil benötigte Python 3.12.</dd><dt>Beurteilung</dt><dd>Auf Systemen mit Python 3.11 wäre die Vorbereitung gescheitert.</dd><dt>Korrektur</dt><dd>Der Aufruf wurde durch eine verträgliche Variante ersetzt.</dd><dt>Nachweis</dt><dd>Unter Python 3.11 wurde das echte Firefox-ESR-Paket geladen, geprüft und vorbereitet. Elf zugehörige Tests bestanden. Ein vollständiges System mit Python 3.11 wurde nicht getestet.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="p-1">
+          <div class="finding-header">
+            <h3>P-1 &mdash; Startabfragen für Laufwerke brechen ab</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Zwei Hintergrundabfragen können fertig sein, bevor die Oberfläche bereit ist. Ihre Rückmeldung geht dann verloren.</dd><dt>Beurteilung</dt><dd>Es entstehen unnötige Fehlerberichte. Laut Code folgt die nächste Laufwerksabfrage nach wenigen Sekunden. Der Hinweis betrifft die Zuverlässigkeit beim Start.</dd><dt>Korrektur</dt><dd>Die Abfragen starten jetzt erst, wenn die Oberfläche bereit ist.</dd><dt>Nachweis</dt><dd>Bei den Programmstarts von 1.1.27 unter X11 und Wayland beobachtet. Der gleiche Fehler wurde auch bei lokalen Starts von 1.1.26 protokolliert. In je drei Starts traten vor der Korrektur neun Abbrüche auf, danach keiner. Drei weitere Starts mit dem neuen Prüfpaket bestätigten das.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="p-2">
+          <div class="finding-header">
+            <h3>P-2 &mdash; NetMon-Browser startet unter Ubuntu 24.04 nicht mit Standardeinstellungen</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>AppArmor verweigert der Browser-Sandbox die Berechtigung, ihr abgeschottetes Netz einzurichten.</dd><dt>Beurteilung</dt><dd>NetMon bricht den Browserstart ab und hält den Schutz durch den Netzfilter aufrecht. Auf dem verwendeten Zorin-Testsystem war die AppArmor-Beschränkung für Benutzer-Namensräume deaktiviert.</dd><dt>Korrektur</dt><dd>NetMon bringt ein eigenes, eng gefasstes AppArmor-Profil für den Browserstart mit. Die Beschränkung von Ubuntu bleibt eingeschaltet.</dd><dt>Nachweis</dt><dd>Codex und Claude bestätigten den Start unabhängig voneinander in getrennten VMs mit Ubuntu 24.04.5 und Standardeinstellungen. Untergeschobene Testprogramme erhielten über den neuen Startweg keine nutzbaren Zusatzrechte. Beim Entfernen des Pakets wird das Profil entladen.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="p-3">
+          <div class="finding-header">
+            <h3>P-3 &mdash; Playlist-Export scheitert bei manchen Ordnerrechten</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Die erste Korrektur am Playlist-Export verlangte Leserechte für jeden übergeordneten Ordner. Vorher genügte das Recht zum Durchqueren.</dd><dt>Beurteilung</dt><dd>Speichern schlug in solchen Ordnern mit einer Meldung fehl. Daten gingen nicht verloren. Übliche Benutzerordner waren nicht betroffen.</dd><dt>Korrektur</dt><dd>Zum Durchqueren eines Ordners genügt wieder dessen Suchrecht. Der Schutz vor Verknüpfungen bleibt erhalten.</dd><dt>Nachweis</dt><dd>Claude bestätigte Speichern und Schutz mit der Exportfunktion aus dem Gesamtpaket und dem Radio-Prüfpaket. Codex prüfte beide Pakete in einer VM.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="p-4">
+          <div class="finding-header">
+            <h3>P-4 &mdash; Playlist-Export lehnt verlinkte Ordner ab</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Führte der Speicherort über einen verlinkten Ordner, brach der Playlist-Export ab. Das betraf zum Beispiel einen Musikordner, der auf eine zweite Festplatte verweist.</dd><dt>Beurteilung</dt><dd>Die Ablehnung gehört zum Schutz vor untergeschobenen Verknüpfungen. Sie traf aber auch Ordner, die der Nutzer selbst so eingerichtet hat, und die Meldung nannte den Grund nicht verständlich. Bestehende Dateien blieben unverändert.</dd><dt>Korrektur</dt><dd>NetMon löst den im Dialog gewählten Ordner auf und speichert danach wie bisher geschützt.</dd><dt>Nachweis</dt><dd>Claude stellte das Verhalten mit der Exportfunktion aus dem Radio-Prüfpaket nach. Die Vorgängerversion speicherte in solchen Ordnern. Mit der Korrektur gelingt das Speichern wieder. Claude bestätigte sie mit dem Code aus den neuen Prüfpaketen für NetMon und Radio, 323 Tests bestanden.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="k-1">
+          <div class="finding-header">
+            <h3>K-1 &mdash; Killswitch trennt bereits offene Verbindungen nicht</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Verbindungen, die vor dem Einschalten geöffnet wurden, konnten trotz aktivem Killswitch außerhalb des VPN weiterlaufen.</dd><dt>Beurteilung</dt><dd>Betroffen waren der Killswitch ohne VPN und der Verlust des Tunnels. Programme konnten dann über den normalen Anschluss weiter senden. Neue Verbindungen waren gesperrt. Bis zur Veröffentlichung von 1.1.27 sollten Programme vor dem Einschalten von VPN und Killswitch geschlossen werden.</dd><dt>Korrektur</dt><dd>Der Killswitch sperrt jetzt auch bestehende Verbindungen außerhalb des Tunnels. Nach dem Update muss ein bereits aktiver Killswitch einmal erneut eingeschaltet werden, damit die neue Sperre greift. NetMon weist beim Start im Log darauf hin. Bei aktivem Killswitch ist der Rechner auch über erlaubte Dienste wie SSH nicht mehr von außen erreichbar.</dd><dt>Nachweis</dt><dd>Codex und Claude prüften die Korrektur unabhängig in VMs mit echter Firewall und WireGuard. Bei Claude sendeten vier offene Verbindungen über TCP und UDP mit IPv4 und IPv6. Mit der alten Fassung verließen Pakete den Rechner am Tunnel vorbei, mit der neuen keine. Das galt beim Einschalten, bei Tunnelverlust und Profilwechsel. Nach einem Neustart blieb die Sperre aktiv. Mit dem neuen Prüfpaket bestanden dieselben Abläufe sowie das Update von 1.1.26 bei eingeschaltetem Killswitch.</dd></dl>
+        </article>
+      </section>
+
+      <section class="audit-section" id="teil-4">
+        <h2>Funde auf dem Weg zu NetMon 1.1.27</h2>
+        <div class="section-rule"></div>
+        <p class="audit-text">Paketbau, Versionen und Herkunft. Geprüft wurden lokale, unsignierte Prüfbauten.</p>
+        <article class="finding-card st-med" id="n-01">
+          <div class="finding-header">
+            <h3>N-01 &mdash; Versionsnummern nicht eindeutig</h3>
+            <span class="badge badge-none">Ohne Einstufung</span>
+            <span class="badge badge-med">Abnahme offen</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Verschiedene Pakete trugen dieselbe Version. Ein Browserpaket galt als älter als bereits installierte Stände.</dd><dt>Beurteilung</dt><dd>Betroffene Systeme hätten Sicherheitsupdates nicht als Upgrade erhalten.</dd><dt>Korrektur</dt><dd>NetMon erhielt die Version 1.1.27, der Secure Browser eine höhere eigene Version.</dd><dt>Nachweis</dt><dd>Reihenfolge und Paketangaben bestätigt. In einer VM gelang das Upgrade des Gesamtpakets von 1.1.26 auf 1.1.27 über APT. Der integrierte Reader startete danach mit demselben Profil, die Paketverwaltung meldete keine Fehler. Auch das Reader-Einzelpaket ließ sich auf eine neuere Revision aktualisieren. Das Entfernen des Gesamtpakets gelang in einer weiteren VM. Weitere Upgradewege, die Ablehnung älterer Versionen und das Entfernen der Einzelpakete sind noch zu testen.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="n-02">
+          <div class="finding-header">
+            <h3>N-02 &mdash; Falsche Lizenz- und Dokumentationsdateien</h3>
+            <span class="badge badge-none">Ohne Einstufung</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Einige Dateien stammten aus einem älteren Paket. In Einzelpaketen fehlte ein Lizenzhinweis.</dd><dt>Beurteilung</dt><dd>Kein Sicherheitsproblem, aber falsche Angaben für Nutzer.</dd><dt>Korrektur</dt><dd>Die Dateien kommen jetzt aus demselben geprüften Paket wie das Programm.</dd><dt>Nachweis</dt><dd>Suite und beide Einzelpakete Datei für Datei verglichen. Eine rechtliche Bewertung war nicht Teil der Prüfung.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="n-03">
+          <div class="finding-header">
+            <h3>N-03 &mdash; Keine Mindestversion für Qt beim Paketbau</h3>
+            <span class="badge badge-none">Ohne Einstufung</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Der Bau hätte eine veraltete Qt-Version annehmen können. Bei bereits fertigen Downloads fehlte die Prüfung ebenfalls (A-1).</dd><dt>Beurteilung</dt><dd>NM126-09 hätte unbemerkt zurückkehren können.</dd><dt>Korrektur</dt><dd>Alle Bauwege und die Prüfung der Downloads lehnen zu alte Versionen ab.</dd><dt>Nachweis</dt><dd>Gegenprüfung mit alten und neuen Paketen bestanden.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="n-04">
+          <div class="finding-header">
+            <h3>N-04 &mdash; Herkunft von Reader und Secure Browser nicht festgehalten</h3>
+            <span class="badge badge-none">Ohne Einstufung</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Für den Reader fehlte ein fester Quellstand.</dd><dt>Beurteilung</dt><dd>Ein unabhängiger Nachbau war nicht möglich.</dd><dt>Korrektur</dt><dd>Quellstände und Baupakete sind festgelegt.</dd><dt>Nachweis</dt><dd>Beide Programme und ihre Einzelpakete auf dem Bausystem bytegleich nachgebaut. Restpunkte stehen in den folgenden Karten.</dd></dl>
+        </article>
+        <article class="finding-card st-med" id="n04-f1">
+          <div class="finding-header">
+            <h3>N04-F1 &mdash; Reader enthält eigene Kopien von Systembibliotheken</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-med">Teilweise behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Updates des Betriebssystems, etwa für OpenSSL, erreichen diese Kopien nicht automatisch.</dd><dt>Beurteilung</dt><dd>Der Reader braucht nach solchen Updates ein neues Paket.</dd><dt>Korrektur</dt><dd>Ein Inventar erfasst die Herkunft. Eine Prüfung meldet neue Versionen, ein eigener Bauweg erzeugt aktualisierte Pakete.</dd><dt>Nachweis</dt><dd>Der Reader wurde mit einem echten SQLite-Update von Ubuntu zweimal bytegleich gebaut. In einer VM lud das aktualisierte Einzelpaket die neue Bibliothek, Profil und Einstellungen blieben erhalten. Die Befehle der täglichen Prüfung meldeten im Systemprotokoll den aktuellen und den veralteten Stand richtig. Die Wiederherstellung einer Sicherung bestand in einer isolierten Umgebung, erreichte in der VM aber das Zeitlimit. Dieser VM-Test und der Nachbau auf einem zweiten System fehlen noch.</dd></dl>
+        </article>
+        <article class="finding-card st-high" id="n04-f2">
+          <div class="finding-header">
+            <h3>N04-F2 &mdash; Bau-Eingaben noch nicht vollständig versioniert</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-high">Offen</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Einige Dateien für den Paketbau lagen nur im lokalen Arbeitsstand.</dd><dt>Beurteilung</dt><dd>Der endgültige Bau muss aus einem festen Commit entstehen.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt.</dd><dt>Nachweis</dt><dd>Die geprüften Dateien sind über Prüfsummen festgehalten.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="n04-f3">
+          <div class="finding-header">
+            <h3>N04-F3 &mdash; Reihenfolge der Reader-Versionen war zufällig</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Bei Bauten am selben Tag entschied eine zufällige Kennung über die höhere Version.</dd><dt>Beurteilung</dt><dd>Ein Sicherheitsupdate hätte als älter gelten können.</dd><dt>Korrektur</dt><dd>Ein fortlaufender Zähler bestimmt die Reihenfolge.</dd><dt>Nachweis</dt><dd>Mit der Debian-Paketverwaltung bestätigt. Gleiche und kleinere Zähler werden abgelehnt.</dd></dl>
+        </article>
+        <article class="finding-card st-high" id="n04-f4">
+          <div class="finding-header">
+            <h3>N04-F4 &mdash; Gesamtpaket nicht bytegleich nachbaubar</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-high">Offen</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Zeitangaben, Handbuch und Bauprotokolle unterscheiden sich je Bau. Ein lokaler Pfad steht im Paket.</dd><dt>Beurteilung</dt><dd>Der Vergleich ist nur über den Inhalt möglich.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt.</dd><dt>Nachweis</dt><dd>Im eigenen Nachbau wichen nur Bauprotokolle, Handbuch-PDF und die zugehörige Prüfsummenliste ab.</dd></dl>
+        </article>
+        <article class="finding-card st-high" id="r-1">
+          <div class="finding-header">
+            <h3>R-1 &mdash; Reader-Update meldet manche Python-Änderungen nicht</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-high">Offen</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Ein Teil der Python-Bibliothek fehlt im Inventar.</dd><dt>Beurteilung</dt><dd>Die Änderung landet im Paket, die Zusammenfassung zeigt aber keine geänderten Laufzeitdateien. Eine Prüfung kann sie dadurch übersehen.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt. Vorgesehen vor dem ersten echten Python-Update des Readers.</dd><dt>Nachweis</dt><dd>Mit einer künstlich geänderten Datei nachgewiesen.</dd></dl>
+        </article>
+        <article class="finding-card st-high" id="r-2">
+          <div class="finding-header">
+            <h3>R-2 &mdash; Kein fertiger Bauweg für neue Reader-Quellen oder Qt-Pakete</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-high">Offen</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Der neue Bauweg deckt Systembibliotheken und Python ab.</dd><dt>Beurteilung</dt><dd>Andere Updates benötigen weiterhin Handarbeit. Das Werkzeug lehnt sie sicher ab.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt.</dd><dt>Nachweis</dt><dd>Beide Fälle ausprobiert.</dd></dl>
+        </article>
+        <article class="finding-card st-high" id="r-3">
+          <div class="finding-header">
+            <h3>R-3 &mdash; Tägliche Reader-Prüfung mit Lücken</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-high">Offen</span>
+          </div>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Nach einem Fehler im ersten Schritt entfällt der zweite. Das Alter der Paketlisten wird nicht geprüft.</dd><dt>Beurteilung</dt><dd>Ein erforderlicher Neubau kann später auffallen.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt.</dd><dt>Nachweis</dt><dd>Vorlagen und Einzelfälle geprüft. Ein Einzellauf mit Systemprotokoll zeigte das beschriebene Verhalten, der tägliche Timer wurde nicht aktiviert.</dd></dl>
+        </article>
+      </section>
+
+      <section class="audit-section" id="offen">
+        <h2>Vor der Freigabe offen</h2>
+        <div class="section-rule"></div>
+        <ul class="open-list">
+          <li>Drei hohe Daybreak-Befunde nach der lokalen Korrektur für den Release abnehmen. Sie betreffen Playlist-Export, Spiele im Backup-Restore und die Werkzeugauswahl des Produktionsbaus.</li>
+          <li>NetMon 1.1.27 aus einem festen Quellstand bauen und signieren, danach den Paketinhalt erneut vergleichen.</li>
+          <li>Neuinstallation, Entfernung und die übrigen Upgradewege in einer VM testen, auch mit den Einzelpaketen. Das Upgrade des Gesamtpakets von 1.1.26 auf 1.1.27, sein Entfernen und das Upgrade des Reader-Einzelpakets sind mit Prüfbauten bestanden.</li>
+          <li>Den geprüften Patch übernehmen, der nach dem Update mit einem Fenster an das erneute Einschalten des Killswitch erinnert. Den Fall mit automatisch startendem Stealthmodus gesondert prüfen.</li>
+          <li>VPN über NetworkManager, echte VPN-Anbieter, Spielmodus und Stealthmodus zusammen mit dem Killswitch prüfen. Für neue Verbindungen sind Killswitch und DNS-Wiederanlauf im Testnetz bestanden, auch bei Profilwechsel, Tunnelverlust und Neustart.</li>
+          <li>NetMon, Reader und Secure Browser auf einem vollständigen Desktop bedienen. Alle drei Programme öffneten ihre Fenster auf virtuellen X11- und Wayland-Anzeigen mit leeren Profilen. Reader und Secure Browser bestanden den Starttest auch als Einzelpakete.</li>
+          <li>Die Wiederherstellung einer Reader-Sicherung in der VM abschließen und den Reader auf einem zweiten System nachbauen.</li>
+        </ul>
+      </section>
+
+      <div class="signature-block">
+        <p><strong>Prüfung:</strong> Codex und Claude<br>
+          <strong>Projektverantwortlicher:</strong> Sven Fr&ouml;hlich<br>
+          <strong>Stand:</strong> 23.&nbsp;Dezember&nbsp;2026, vorläufig</p>
+        <p><strong>NetMon 1.1.26 (AMD64)</strong><br><code class="hash">3cc275d553aee6f6ca57dccf91c6efc3bf848d12a01eae145efb11891b49f0f0</code></p>
+        <p><strong>NetMon 1.1.27 (AMD64), unsignierter Prüfbau, kein Release</strong><br><code class="hash">f45df481b4cd1b6e533f0ceafd08885999409b31459e8bf95c26c096d1d88536</code></p>
+        <p><strong>NetMon 1.1.27 (AMD64), neuester unsignierter Prüfbau, kein Release</strong><br><code class="hash">bc7ee6ebd46f3ea30eaeb410614a67447fdb61be96e50638887f0e7200a8883c</code></p>
+        <p><strong>Hinweis:</strong> Diese KI-gestützte Prüfung ersetzt keinen Penetrationstest durch eine spezialisierte Firma. Die Ergebnisse gelten für die genannten Stände.</p>
+      </div>
+    </main>
+
+    <footer style="margin-top:64px;padding:24px 0;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:0.85rem;">
+      &copy; 2026 Sven Fr&ouml;hlich &mdash; NetMon Roots &mdash;
+      <a href="./legal.html" style="color:var(--muted);">Lizenz &amp; Credits</a>
+      &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+      <a href="https://github.com/Noogman4/dev-lab" target="_blank" rel="noopener noreferrer" style="color:var(--muted);">GitHub</a>
+    </footer>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

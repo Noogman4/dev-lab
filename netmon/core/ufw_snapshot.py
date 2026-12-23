@@ -29,7 +29,7 @@ import tempfile
 import time
 
 HELPER = "/usr/lib/netmon/netmon/core/ufw_snapshot.py"
-PROTOCOL = 11
+PROTOCOL = 12
 REGISTRY = "/var/lib/netmon/ufw-snapshot"
 MUTABLE = (
     "/etc/ufw/user.rules",
@@ -39,7 +39,10 @@ MUTABLE = (
     "/etc/ufw/after.rules",
     "/etc/ufw/after6.rules",
 )
-OBSERVED = MUTABLE + ("/etc/ufw/before.rules", "/etc/ufw/before6.rules")
+BEFORE_RULES = ("/etc/ufw/before.rules", "/etc/ufw/before6.rules")
+OBSERVED = MUTABLE + BEFORE_RULES
+STATE_MATCH = "-m conntrack --ctstate RELATED,ESTABLISHED"
+KILLSWITCH_COMMENT = "-m comment --comment netmon-killswitch"
 MAX_FILE = 1024 * 1024
 MAX_RECORD = 16 * MAX_FILE
 
@@ -321,7 +324,8 @@ def _plan(payload):
             raise SnapshotError("Invalid endpoint")
         if not isinstance(endpoint[0], str):
             raise SnapshotError("Invalid endpoint address")
-        ipaddress.ip_address(endpoint[0])
+        if getattr(ipaddress.ip_address(endpoint[0]), "scope_id", None) is not None:
+            raise SnapshotError("Scoped endpoint address is unsupported")
         if (
             not isinstance(endpoint[1], str)
             or not endpoint[1].isdigit()
@@ -602,6 +606,9 @@ class SnapshotStore:
             previous_plan = record["plan"]
         else:
             record = {"version": 1, "original": current}
+        prepare_guard = getattr(self.backend, "prepare_guard", None)
+        if callable(prepare_guard):
+            prepare_guard(plan, current, record["original"])
         if closed and not self._verify_enabled(record):
             raise SnapshotError("Previous protected plan is not verified", "pending")
         if not interface_fences_ordered(
@@ -692,43 +699,42 @@ class SnapshotStore:
         ):
             self.backend.verify_interface(arguments[3])
         planner = getattr(self.backend, "prepare", None)
-        kernel_committed = False
         if callable(planner) and arguments[:1] != ["status"]:
             # The real UFW parser/serializer runs against private copies first.
             # Persist the exact destination files and both family tables BEFORE
             # the first live write, allowing every per-file/per-family cut.
             try:
-                record["intent"] = planner(
+                intent = planner(
                     arguments, record["expected"], original=record["original"]
                 )
             except (Exception, SystemExit) as exc:
                 raise SnapshotError("Private UFW preparation failed") from exc
-            self._current(token)
-            self.save(record)
-            try:
-                for name in MUTABLE:
-                    if (
-                        record["intent"]["files"][name]
-                        != record["expected"]["files"][name]
-                    ):
-                        self._write(
-                            self.root / name.lstrip("/"),
-                            record["intent"]["files"][name],
-                        )
-                self.backend.restore(record["intent"]["runtime"])
-                kernel_committed = True
-                if self.capture() != record["intent"]:
-                    raise SnapshotError("Prepared operation not verified")
-                rc, output = 0, "UFW operation verified"
-            except Exception:
-                rc, output = (
-                    1,
-                    "UFW operation incomplete; protected restoration required",
-                )
-            if not rc:
-                record.pop("intent", None)
-        else:
-            rc, output = self.backend.command(arguments)
+            return self._apply_intent(record, intent)
+        rc, output = self.backend.command(arguments)
+        record["expected"] = self.capture()
+        if rc:
+            record["phase"] = "recovery"
+        self.save(record)
+        return {"rc": rc, "output": output}
+
+    def _apply_intent(self, record, intent):
+        self._current(record["token"])
+        record["intent"] = intent
+        self.save(record)
+        kernel_committed = False
+        try:
+            for name in OBSERVED:
+                if intent["files"][name] != record["expected"]["files"][name]:
+                    self._write(self.root / name.lstrip("/"), intent["files"][name])
+            self.backend.restore(intent["runtime"])
+            kernel_committed = True
+            if self.capture() != intent:
+                raise SnapshotError("Prepared operation not verified")
+            rc, output = 0, "UFW operation verified"
+        except Exception:
+            rc, output = 1, "UFW operation incomplete; protected restoration required"
+        if not rc:
+            record.pop("intent", None)
         current = self.capture()
         if rc and "intent" in record:
             if kernel_committed and current["files"] == record["intent"]["files"]:
@@ -762,6 +768,16 @@ class SnapshotStore:
         record = self._current(token)
         if record["phase"] != "applying" or not self._verify_enabled(record):
             raise SnapshotError("Activation not verified")
+        prepare_guard = getattr(self.backend, "prepare_guard", None)
+        if callable(prepare_guard):
+            intent = prepare_guard(
+                record["plan"], record["expected"], record["original"]
+            )
+            if (
+                intent != record["expected"]
+                and self._apply_intent(record, intent)["rc"]
+            ):
+                raise SnapshotError("Early Killswitch rules not verified", "pending")
         record["phase"] = "active"
         self.save(record)
         return {"state": "on"}
@@ -789,8 +805,28 @@ class SnapshotStore:
             return {"state": "reviewed", "retired": True}
         if self.capture() != record["expected"] or not self.backend.ready():
             return {"state": "unknown"}
-        result = {"state": "on" if self._verify_enabled(record) else "unknown"}
-        if result["state"] == "on" and record.get("closed"):
+        prepare_guard = getattr(self.backend, "prepare_guard", None)
+        try:
+            intended = (
+                prepare_guard(record["plan"], record["expected"], record["original"])
+                if callable(prepare_guard)
+                else record["expected"]
+            )
+        except SnapshotError:
+            return {"state": "unknown"}
+        if not self._verify_enabled(record):
+            return {"state": "unknown"}
+        if intended != record["expected"]:
+            # An intact pre-K-1 activation has the original before rules.
+            # A conflict or incomplete transaction must stay a generic unknown.
+            if all(
+                record["expected"]["files"][name] == record["original"]["files"][name]
+                for name in BEFORE_RULES
+            ):
+                return {"state": "unknown", "needs_reactivation": True}
+            return {"state": "unknown"}
+        result = {"state": "on"}
+        if record.get("closed"):
             result["closed"] = True
         return result
 
@@ -808,12 +844,8 @@ class SnapshotStore:
         elif record["phase"] == "restoring":
             for name in OBSERVED:
                 allowed = (
-                    (
-                        record["expected"]["files"][name],
-                        record["original"]["files"][name],
-                    )
-                    if name in MUTABLE
-                    else (record["expected"]["files"][name],)
+                    record["expected"]["files"][name],
+                    record["original"]["files"][name],
                 )
                 if current["files"][name] not in allowed:
                     raise SnapshotError(
@@ -841,6 +873,11 @@ class SnapshotStore:
                 self._write(
                     self.root / name.lstrip("/"), record["original"]["files"][name]
                 )
+            for name in BEFORE_RULES:
+                if current["files"][name] != record["original"]["files"][name]:
+                    self._write(
+                        self.root / name.lstrip("/"), record["original"]["files"][name]
+                    )
             self.backend.restore(record["original"]["runtime"])
             if self.capture() != record["original"] or not self.backend.ready():
                 raise SnapshotError("Restoration verification failed")
@@ -942,6 +979,16 @@ class SnapshotStore:
             raise SnapshotError("Active dual-family UFW required", "inactive")
         record = self.load()
         pending = record is not None and record["phase"] not in {"off", "reviewed"}
+        if any(
+            KILLSWITCH_COMMENT.encode()
+            in base64.b64decode(current["files"][name]["data"])
+            for name in BEFORE_RULES
+        ) or any(
+            KILLSWITCH_COMMENT in row
+            for rows in current["runtime"].values()
+            for row in rows
+        ):
+            raise SnapshotError("Early Killswitch rules still present", "pending")
         self.backend.manual_review_check(legacy=not pending)
         if pending:
             if current != record["original"]:
@@ -1453,7 +1500,162 @@ def _ordered_runtime(rows):
     )
 
 
+def _permitted_early_rule(row, targets):
+    tokens = shlex.split(row)[2:]
+    return (
+        tokens.count("-j") == 1
+        and tokens[-1] != "-j"
+        and tokens[tokens.index("-j") + 1] in targets
+    )
+
+
+def _tracking_rule_index(rules, chain, interface_flag):
+    """Find the early UFW state accept and refuse preceding bypasses."""
+    for index, row in enumerate(rules):
+        if row == f"-A {chain} {STATE_MATCH} -j ACCEPT":
+            return index
+        if row == f"-A {chain} {interface_flag} lo -j ACCEPT":
+            continue
+        if not _permitted_early_rule(row, {"DROP", "REJECT", "LOG"}):
+            break
+    raise SnapshotError("Unsupported UFW before-chain order", "preflight")
+
+
+def _tracking_rules(family, chain, interface_flag, plan):
+    clauses = [f"{interface_flag} {name}" for name in ("lo", *plan["interfaces"])]
+    incoming = interface_flag == "-i"
+    for ip, port in plan["endpoints"]:
+        address = ipaddress.ip_address(ip)
+        if address.version == int(family):
+            clauses.append(
+                f"{'-s' if incoming else '-d'} {address}/{address.max_prefixlen}"
+                f" -p udp {'--sport' if incoming else '--dport'} {port}"
+            )
+    if incoming:
+        # Preserve UFW's DHCP client replies and path MTU discovery.
+        clauses.append(
+            "-p udp --sport 67 --dport 68"
+            if family == "4"
+            else "-s fe80::/10 -d fe80::/10 -p udp --sport 547 --dport 546"
+        )
+    rules = [
+        f"-A {chain} {clause} {STATE_MATCH} {KILLSWITCH_COMMENT} -j ACCEPT"
+        for clause in clauses
+    ]
+    if incoming:
+        icmp = (
+            "-p icmp --icmp-type 3/4"
+            if family == "4"
+            else "-p ipv6-icmp --icmpv6-type 2"
+        )
+        rules.append(
+            f"-A {chain} {icmp} -m conntrack --ctstate RELATED {KILLSWITCH_COMMENT} -j ACCEPT"
+        )
+    return [*rules, f"-A {chain} {STATE_MATCH} {KILLSWITCH_COMMENT} -j DROP"]
+
+
 class NativeUfw:
+    def prepare_guard(self, plan, current, original):
+        """Prepare the persistent and live replacements for UFW's early accepts."""
+        files = dict(current["files"])
+        runtime = {}
+        for family, prefix, path in zip(("4", "6"), ("ufw-", "ufw6-"), BEFORE_RULES):
+            live = self._filter_rows(family)
+            rows = list(current["runtime"][family])
+            original_file = original["files"][path]
+            lines = base64.b64decode(original_file["data"]).decode().splitlines(True)
+            filter_start = lines.index("*filter\n") if "*filter\n" in lines else -1
+            if (
+                filter_start < 0
+                or lines.count("*filter\n") != 1
+                or "COMMIT\n" not in lines[filter_start:]
+            ):
+                raise SnapshotError("Missing UFW before filter table", "preflight")
+            for line in lines[filter_start + 1 : lines.index("COMMIT\n", filter_start)]:
+                rule = line.strip()
+                if (
+                    rule
+                    and not rule.startswith(("#", ":"))
+                    and not re.match(r"-A\s+", rule)
+                ):
+                    raise SnapshotError("Unsupported UFW before file", "preflight")
+            for direction, flag in (("input", "-i"), ("output", "-o")):
+                chain = prefix + "before-" + direction
+                builtin = direction.upper()
+                logging = prefix + "before-logging-" + direction
+                hooks = [row for row in live if row.startswith(f"-A {builtin} ")]
+                if hooks[:2] != [
+                    f"-A {builtin} -j {logging}",
+                    f"-A {builtin} -j {chain}",
+                ]:
+                    raise SnapshotError("Unsupported UFW hook order", "preflight")
+                if any(
+                    not _permitted_early_rule(row, {"LOG", "DROP", "RETURN"})
+                    for row in live
+                    if row.startswith(f"-A {logging} ")
+                ):
+                    raise SnapshotError(
+                        "Unsupported UFW early logging rule", "preflight"
+                    )
+
+                replacements = _tracking_rules(family, chain, flag, plan)
+                legacy = f"-A {chain} {STATE_MATCH} -j ACCEPT"
+                for source in (lines, rows):
+                    persistent = source is lines
+                    start = filter_start + 1 if persistent else 0
+                    stop = lines.index("COMMIT\n", start) if persistent else len(rows)
+                    chain_rule = re.compile(rf"-A\s+{re.escape(chain)}\s")
+                    indices = [
+                        index
+                        for index in range(start, stop)
+                        if chain_rule.match(source[index].strip())
+                    ]
+                    existing = [
+                        _runtime_row(source[index].strip()) for index in indices
+                    ]
+                    tagged = [
+                        index
+                        for index, row in enumerate(existing)
+                        if KILLSWITCH_COMMENT in row
+                    ]
+                    if tagged:
+                        if persistent or tagged != list(
+                            range(tagged[0], tagged[-1] + 1)
+                        ):
+                            raise SnapshotError(
+                                "Unexpected Killswitch rules", "preflight"
+                            )
+                        index = _tracking_rule_index(
+                            existing[: tagged[0]] + [legacy], chain, flag
+                        )
+                        if legacy in existing:
+                            raise SnapshotError(
+                                "Duplicate tracking accept", "preflight"
+                            )
+                        end = tagged[-1]
+                    else:
+                        index = end = _tracking_rule_index(existing, chain, flag)
+                        if existing.count(legacy) != 1:
+                            raise SnapshotError(
+                                "Duplicate tracking accept", "preflight"
+                            )
+                    if persistent:
+                        source[indices[index] : indices[end] + 1] = [
+                            rule + "\n" for rule in replacements
+                        ]
+                    else:
+                        source[indices[index] : indices[end] + 1] = replacements
+            data = "".join(lines).encode()
+            if len(data) > MAX_FILE:
+                raise SnapshotError("UFW before file size limit", "preflight")
+            files[path] = {
+                **original_file,
+                "data": base64.b64encode(data).decode(),
+                "sha256": hashlib.sha256(data).hexdigest(),
+            }
+            runtime[family] = _ordered_runtime(rows)
+        return {"files": files, "runtime": runtime}
+
     def prepare(self, arguments, current, *, original=None):
         """Use genuine UFW serialization in private files, with live writes off.
 
@@ -1839,13 +2041,16 @@ class NativeUfw:
             raise SnapshotError("Kernel firewall operation failed")
         return result.stdout.decode()
 
+    def _filter_rows(self, family):
+        program = (
+            "/usr/sbin/iptables-save" if family == "4" else "/usr/sbin/ip6tables-save"
+        )
+        return self._execute([program, "-t", "filter"]).splitlines()
+
     def runtime(self):
         result = {}
-        for family, program, prefix in (
-            ("4", "/usr/sbin/iptables-save", "ufw-"),
-            ("6", "/usr/sbin/ip6tables-save", "ufw6-"),
-        ):
-            rows = self._execute([program, "-t", "filter"]).splitlines()
+        for family, prefix in (("4", "ufw-"), ("6", "ufw6-")):
+            rows = self._filter_rows(family)
             result[family] = [
                 re.sub(r"\[\d+:\d+\]", "[0:0]", line)
                 for line in rows

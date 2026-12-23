@@ -16,9 +16,12 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from netmon_qt_runtime import check_qt_deb
+from netmon_release_source import release_tool_environment
 from read_netmon_version import (
     ROOT,
     read_netmon_version,
+    website_beta_suite,
     website_package,
     website_payload_version,
 )
@@ -109,11 +112,7 @@ def website_metadata():
     return json.loads((ROOT / "site/latest-version.json").read_bytes())
 
 
-def payload_version():
-    return website_payload_version(website_metadata(), read_netmon_version())
-
-
-def expected_files(version, kind, package=None):
+def expected_files(version, kind, package=None, *, beta_suite=None):
     package = package or f"netmon_{version}_all.deb"
     payloads = {
         package,
@@ -161,8 +160,8 @@ def expected_files(version, kind, package=None):
         *MANIFEST_FILES,
         *(f"dist/{name}" for name in payloads),
     }
-    if package.endswith("_all.deb"):
-        files.add("packages/netmonroots-suite17-amd64.deb")
+    if beta_suite:
+        files.add(f"packages/{beta_suite}")
     if kind == "site":
         files.update(
             {
@@ -230,7 +229,7 @@ def expected_files(version, kind, package=None):
     return files, payloads
 
 
-def directory_hashes(directory, required):
+def directory_hashes(directory, required, *, suite_copies=None):
     """Hash an exact upload tree; never accept links or special files."""
     directories = {""} | {
         "/".join(name.split("/")[:depth])
@@ -253,12 +252,16 @@ def directory_hashes(directory, required):
                 if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
                     raise ValueError("Upload member must be a regular file")
                 digest, actual = hashlib.sha256(), 0
-                while chunk := source.read(CHUNK_BYTES):
-                    actual += len(chunk)
-                    total += len(chunk)
-                    if actual > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
-                        raise ValueError("Upload content byte budget exceeded")
-                    digest.update(chunk)
+                target = (suite_copies or {}).get(relative)
+                with target.open("xb") if target else nullcontext() as copy:
+                    while chunk := source.read(CHUNK_BYTES):
+                        actual += len(chunk)
+                        total += len(chunk)
+                        if actual > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
+                            raise ValueError("Upload content byte budget exceeded")
+                        digest.update(chunk)
+                        if copy is not None:
+                            copy.write(chunk)
                 hashes[relative] = digest.hexdigest()
         else:
             raise ValueError("Unexpected or unsafe upload member")
@@ -293,8 +296,6 @@ def check_channel_payloads(hashes, version, package):
             (archive / "SHA256SUMS").read_bytes(),
             {name: hashes[f"dist/{name}"] for name in payloads},
         )
-    elif package.endswith("_all.deb"):
-        return
     package_hashes = {
         name.removeprefix("packages/"): digest
         for name, digest in hashes.items()
@@ -304,9 +305,9 @@ def check_channel_payloads(hashes, version, package):
     if hashlib.sha256(sums).hexdigest() != hashes["packages/SHA256SUMS"]:
         raise ValueError("Product checksums have changed")
     standalone = {
-        "linux-command-reader-amd64.deb": "dist/standalone-system/qt-20261222",
-        "secure-browser-amd64.deb": "dist/standalone-system/qt-20261222",
-        "netmon-radio-amd64.deb": "dist/radio-website",
+        "linux-command-reader-amd64.deb": "dist/standalone-system/qt-20261222-r4",
+        "secure-browser-amd64.deb": "dist/standalone-system/qt-20261222-r4",
+        "netmon-radio-amd64.deb": "dist/radio-website/radio11",
     }
     check_sums(sums, {name: package_hashes[name] for name in standalone})
     pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()
@@ -316,13 +317,33 @@ def check_channel_payloads(hashes, version, package):
             raise ValueError(f"Unpinned package: {name}")
 
 
+def release_layout(kind):
+    latest = website_metadata()
+    app = read_netmon_version()
+    version = website_payload_version(latest, app)
+    package = website_package(latest, app)
+    beta_suite = website_beta_suite(latest, app)
+    required, payloads = expected_files(version, kind, package, beta_suite=beta_suite)
+    suites = set()
+    if package.endswith("_amd64.deb"):
+        suites.add(f"dist/{package}")
+    if beta_suite:
+        suites.add(f"packages/{beta_suite}")
+    return version, package, required, payloads, suites
+
+
 def write_manifest(directory, kind, release_deb_sha256=None):
-    version = payload_version()
-    package = website_package(website_metadata(), read_netmon_version())
-    required, _ = expected_files(version, kind, package)
-    hashes = directory_hashes(directory, required - MANIFEST_FILES)
-    check_release_deb(hashes, package, release_deb_sha256)
-    check_channel_payloads(hashes, version, package)
+    version, package, required, _, suites = release_layout(kind)
+    # Inspect the very bytes hashed for the manifest before it can be signed.
+    with tempfile.TemporaryDirectory(prefix="netmon-suite-check-") as temp:
+        copies = {name: Path(temp) / Path(name).name for name in suites}
+        hashes = directory_hashes(
+            directory, required - MANIFEST_FILES, suite_copies=copies
+        )
+        check_release_deb(hashes, package, release_deb_sha256)
+        check_channel_payloads(hashes, version, package)
+        for copy in copies.values():
+            check_qt_deb(copy, "netmon")
     message = "".join(f"{hashes[name]}  {name}\n" for name in sorted(hashes))
     if len(message.encode("ascii")) > SMALL_FILE_BYTES:
         raise ValueError("Release manifest byte budget exceeded")
@@ -346,14 +367,18 @@ def verify_bundle(
     if path.name != BUNDLE_NAMES[kind]:
         raise ValueError("Not a production bundle filename")
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    with os.fdopen(descriptor, "rb") as handle:
+    with (
+        os.fdopen(descriptor, "rb") as handle,
+        tempfile.TemporaryDirectory(prefix="netmon-suite-verify-") as temporary_suites,
+    ):
         before = os.fstat(handle.fileno())
         if not stat.S_ISREG(before.st_mode):
             raise ValueError("Release ZIP must be a regular file")
         count = check_envelope(handle)
-        version = payload_version()
-        package = website_package(website_metadata(), read_netmon_version())
-        required, payloads = expected_files(version, kind, package)
+        version, package, required, payloads, suites = release_layout(kind)
+        suite_root = (
+            materialize / "public_html" if materialize else Path(temporary_suites)
+        )
         directories = {""} | {
             "/".join(name.split("/")[:depth])
             for name in required
@@ -416,6 +441,9 @@ def verify_bundle(
                 destination = None
                 if materialize is not None:
                     destination = materialize / "public_html" / relative
+                elif relative in suites:
+                    destination = suite_root / relative
+                if destination is not None:
                     destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 with (
                     archive.open(member) as source,
@@ -475,13 +503,15 @@ def verify_bundle(
             for manifest in ("SHA256SUMS", "RELEASE-SHA256SUMS"):
                 subprocess.run(
                     [
-                        "bash",
+                        "/usr/bin/bash",
+                        "-p",
                         str(ROOT / "scripts/verify_netmon_signature.sh"),
                         str(target / "key.pub"),
                         str(target / (manifest + ".minisig")),
                         str(target / manifest),
                     ],
                     check=True,
+                    env=release_tool_environment(),
                     timeout=30,
                 )
         check_sums(
@@ -499,6 +529,9 @@ def verify_bundle(
                 if name not in MANIFEST_FILES
             },
         )
+        # Only inspect package contents after both ZIP manifests authenticate.
+        for relative in suites:
+            check_qt_deb(suite_root / relative, "netmon")
         if (
             upload_directory is not None
             and directory_hashes(upload_directory, required) != hashes

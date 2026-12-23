@@ -1,7 +1,16 @@
 """Third independent review: production binding, resync and recovery."""
 
 from test_review_regressions import native_application
-from support import PLAN, ON, activate, fresh_system, reboot, store, ufw_cli
+from support import (
+    PLAN,
+    ON,
+    activate,
+    fresh_system,
+    reboot,
+    simulate_wireguard_activations,
+    store,
+    ufw_cli,
+)
 from netmon.app import App
 from netmon.core.ufw_snapshot import SnapshotError
 from netmon.features import firewall_controller as fc
@@ -72,6 +81,9 @@ def production_app(system, monkeypatch, refs=("wg0", "wg1"), live=()):
     app.system_ipv6_disabled = False
     app.vpn_slots = [{"profile": n} for n in refs]
     app.get_wg_interfaces = lambda: sorted(app.live)
+    app.activate_test_interface = simulate_wireguard_activations(
+        app, monkeypatch, app.live
+    )
     monkeypatch.setattr(
         fc.nm_ownership, "verified_interface", lambda name: name in app.live
     )
@@ -109,7 +121,7 @@ def test_resync_is_idempotent_then_online_fence_is_removed(system, monkeypatch):
     for _ in range(4):
         assert fc.killswitch_on_sync(app, refresh_ui=False), logs
         assert count_fences(system, "wg1") == 4
-    app.live.add("wg1")
+    app.activate_test_interface("wg1")
     assert fc.killswitch_on_sync(app, refresh_ui=False), logs
     assert count_fences(system, "wg1") == 0
     assert system.state()["state"] == "on"
@@ -177,7 +189,7 @@ def test_confirmed_write_does_not_adopt_concurrent_foreign_file_edit(
 def test_explicit_review_after_manual_repair_archives_original_and_retains_admin_edit(
     system, extra
 ):
-    from netmon.core.ufw_snapshot import MUTABLE
+    from netmon.core.ufw_snapshot import OBSERVED
 
     token, _ = activate(system)
     system.commit(token)
@@ -188,8 +200,11 @@ def test_explicit_review_after_manual_repair_archives_original_and_retains_admin
     with pytest.raises(SnapshotError):
         # Own active KS, not a legacy KS. It must remain pending.
         system.acknowledge()
-    for name in MUTABLE:
+    for name in OBSERVED:
         system._write(Path(name), original["files"][name])
+    if extra == "before-file":
+        with Path("/etc/ufw/before.rules").open("a") as f:
+            f.write("# retained admin note\n")
     system.backend.restore(original["runtime"])
     if extra == "input-rule":
         assert ufw_cli(["allow", "22/tcp"])[0] == 0
@@ -256,7 +271,7 @@ def test_old_duplicate_fences_are_all_removed_without_losing_original_comment(
     record["expected"] = system.capture()
     system.save(record)
     assert count_fences(system, "wg1") > 4
-    app.live.add("wg1")
+    app.activate_test_interface("wg1")
     assert fc.killswitch_on_sync(app, refresh_ui=False), logs
     assert count_fences(system, "wg1") == (2 if user_deny else 0)
     for name in ("user.rules", "user6.rules"):

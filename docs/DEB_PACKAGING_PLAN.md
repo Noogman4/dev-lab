@@ -2,18 +2,153 @@
 
 Diese Datei beschreibt die Soll-Struktur fuer `netmon` als `.deb` auf Basis des aktuellen Repository-Stands.
 
-Aktueller dokumentierter Paketstand: `1.1.26` (lokaler Audit-Kandidat).
+Aktueller dokumentierter Paketstand: `1.1.27` (lokaler Audit-Kandidat).
 
-Das lokale Paket `netmon_1.1.26_amd64.deb` verwendet die gepinnte Suite 17
-und die Browser-Dateien aus dem aktuellen Quellbaum. Die Basis, der
-Paketstarter und die überlagerten Laufzeitdateien lassen sich über
-`/usr/share/doc/netmon/browser-build-inputs.json` dem DEB zuordnen.
+Die stabile AMD64-Suite baut auf dem geprüften Paket `netmon_1.1.26_amd64.deb`
+mit SHA-256 `3cc275d553aee6f6ca57dccf91c6efc3bf848d12a01eae145efb11891b49f0f0` auf.
+Auch gleich benannte Pakete mit anderer Prüfsumme sind ausgeschlossen.
+Der Bau prüft eine private Kopie und verwendet diese zum Entpacken.
+Die Zielversion muss höher sein. Suite 17 ist als Download gesperrt.
 
-Der signierte Website-Build übernimmt die geprüfte Suite 17 als Basis für
-`netmon_1.1.23_amd64.deb`. Er aktualisiert App-Version, Debian-Metadaten
-und Handbuch. Die App-Funktionen und eingebundenen Komponenten stammen aus
-dem getesteten Suite-Paket. Die Finalversion liegt in der Debian-Reihenfolge
-nach den `1.1.22~beta`-Paketen und dem lokalen Testpaket `1.1.22+projectm2+local7`.
+`packaging/component-sources.json` ordnet die Komponenten ihren Git-Commits
+und DEB-Prüfsummen zu. Die Suite enthält diese Zuordnung und die Prüfsummen
+der überlagerten Dateien in `/usr/share/doc/netmon/` als `component-sources.json`
+und `browser-build-inputs.json`.
+
+### Reader-Laufzeit und Sicherheitsupdates
+
+Der Reader enthält eigene Kopien von Systembibliotheken. Ein Systemupdate
+ersetzt diese Kopien erst mit einem neuen Reader-Paket. Die Zuordnung zum
+Reader-DEB steht in `packaging/reader-runtime.json`. Die Prüfsumme dieser
+Datei steht im Eintrag für den Reader in `packaging/component-sources.json`.
+Neue AMD64-Suites installieren beide Dateien unter `/usr/share/doc/netmon/`.
+Beim Einzelpaket bleibt das Inventar im zugehörigen NetMon-Quellstand.
+
+Für den festgelegten Reader enthält das Inventar die Herkunft der 91
+Systembibliotheken, 19 Python-Erweiterungen und 85 Bibliotheken aus Wheels.
+Es erfasst die Paketversionen und SHA-256-Werte der Hostdateien einschließlich
+der Quellen zu 155 Modulen in `base_library.zip`, den Hash des ganzen Archivs
+sowie Python, ensurepip, das pip-Wheel, Git und dpkg. Die Zuordnung der
+Python-Quellen erfolgt über die Modulnamen. Der bytegleiche Nachbau des
+gesamten Reader-DEBs ist eine eigene Prüfung.
+
+Vor dem Nachbau vergleicht das Skript den Bauhost mit diesem Inventar.
+Für die Freigabe auf dem gepflegten AMD64-System zuerst die APT-Listen
+einschließlich der Sicherheitsquellen aktualisieren und Fehler beim Abruf
+klären. Dann beide Prüfungen aus dem NetMon-Verzeichnis ausführen.
+
+```bash
+/usr/bin/python3 -IB scripts/netmon_reader_runtime.py --check-host
+/usr/bin/python3 -IB scripts/netmon_reader_runtime.py --check-updates
+```
+
+Beim Website- und Update-Bau setzt der Release-Snapshot `NETMON_RELEASE_COMMIT`.
+Dann vergleicht die Vorprüfung die erfassten Debian-Pakete mit dem lokalen
+APT-Index. Bei einer neueren oder fehlenden Version bricht sie ab. Für einen
+lokalen Metadatencheck ohne Release-Snapshot entfällt die APT-Abfrage.
+Der Vergleich lädt keine Listen und bewertet weder die Aktualität der
+Quellen noch einzelne Sicherheitsmeldungen. `--package-only` bleibt auf
+Metadaten beschränkt. Ein historischer Offline-Nachbau bleibt möglich,
+sofern die geprüfte Bauumgebung noch vorhanden ist.
+
+**Auslöser für einen Neubau** sind verfügbare Sicherheitsupdates für
+mitgelieferte Bibliotheken, Python oder Wheels. Bei einer entsprechenden
+Sicherheitsmeldung den Reader sofort prüfen, auch zwischen NetMon-Releases.
+Das gilt insbesondere für OpenSSL und Python. Bei anderen Versionsänderungen
+zuerst deren Auswirkungen klären. Interpreter, Systempakete und betroffene
+Wheels in der isolierten Bauumgebung aktualisieren. Den Reader mit höherer
+Debian-Version neu bauen und die neuen Eingaben separat prüfen. Erst nach
+Überprüfung der geänderten Dateien und Versionen die Pins übernehmen.
+
+Für eine neue, bereits im Arbeitsstand gepinnte Reader-Eingabe erzeugt
+dieser Befehl einen Vorschlag für das Inventar. Er verändert keine Pins.
+
+```bash
+/usr/bin/python3 -IB scripts/netmon_reader_runtime.py --inventory "$WHEELS" "$READER_REPO" > "$NEUES_INVENTAR"
+```
+
+Nach Prüfung das Inventar und seinen SHA-256-Wert gemeinsam übernehmen,
+den unabhängigen Nachbau wiederholen und Suite sowie Reader-Einzelpaket
+erneut bauen, signieren und als Upgrade testen. Prüfprotokolle und
+Paketversionen zum Release archivieren. Die Liste der Pakete ersetzt kein
+Archiv des Bausystems. Für den langfristigen Nachbau ist weiterhin eine
+festgehaltene Bauumgebung einschließlich der Zorin-Pakete erforderlich.
+
+#### Sicherheitsneubau des Readers
+
+Für ein Update der Systembibliotheken den geprüften Reader-Commit, seinen
+lokalen Tag und die Wheels beibehalten. Die betroffenen Debian-Pakete auf
+dem isolierten Bausystem aktualisieren. Der folgende Aufruf erstellt einen
+privaten Prüfvorschlag. Das Ziel muss neu sein, sein Elternordner existieren.
+
+```bash
+/usr/bin/python3 -IB scripts/build_netmon_reader_update.py \
+  "$READER_REPO" "$WHEELS" "$VORSCHLAG" --revision 1
+(cd "$VORSCHLAG" && sha256sum -c SHA256SUMS)
+```
+
+Die erste Revision nach dem bisherigen Git-Datumsformat ist 1. Für jeden
+weiteren verteilten Bau eine neue, größere Zahl reservieren. Vom zuletzt
+übernommenen Stand ausgehen. Parallele Prüfvorschläge aus derselben Basis
+teilen keinen Zähler. Die Nummer steht in `0.1.0~dev0+reader.N.gCOMMIT`
+vor der Git-Kennung. Beide Paketvarianten müssen laut dpkg höher sein.
+Neue Quellen oder Wheels erfordern eine eigene Prüfung und neue Pins.
+
+1. In `changes.json` die Hostpakete, Laufzeitdateien und beide DEBs prüfen.
+   Der Vergleich umfasst Inhalt, Typ, Rechte, Eigentümer, Gruppe und Linkziel.
+   Unveränderte Laufzeitdateien belegen nur eine Bauprobe.
+2. `proposal/` enthält die zwei DEBs, Inventar, Pins und Downloadseiten
+   unter ihren relativen Projektpfaden. Die Ordner r3 und r4 bezeichnen
+   Ablageorte. Die Version steht im Paket. Den bisherigen Stand archivieren.
+   Die Dateien erst nach Gegenprüfung in eine getrennte Baukopie übernehmen.
+3. Beide Komponenten und Einzelpakete erneut bauen und byteweise vergleichen.
+   Die Suite höher als die letzte verteilte NetMon-Version nummerieren.
+   Den Suite-Bau aus der geprüften Basis 1.1.26 durchführen. Die eingebettete
+   Reader-Version in `Provides` und `Replaces` sowie das Inventar kontrollieren.
+4. Vor Freigabe den signierten Stand in der VM als Upgrade von Suite und
+   Einzelpaket testen. Die geladene Bibliothek prüfen und einen Reader-Start
+   mit vorhandenen Daten, Sicherung und Wiederherstellung durchführen.
+
+#### Tägliche Prüfung zwischen Releases
+
+Auf dem gepflegten Baukonto können die beiden Benutzervorlagen aus
+`packaging/maintenance/` unter `~/.config/systemd/user/` eingerichtet
+werden. Die Instanz bezeichnet den absoluten Pfad eines vertrauenswürdigen
+Checkouts. Nach bewusster Einrichtung den Timer im Benutzerkonto aktivieren.
+
+```bash
+instanz=$(systemd-escape --path "$(pwd -P)")
+systemctl --user daemon-reload
+systemctl --user enable --now "netmon-reader-check@$instanz.timer"
+journalctl --user -u "netmon-reader-check@$instanz.service"
+```
+
+Der Timer holt verpasste Läufe beim nächsten Start des Benutzermanagers
+nach. Ein Fehler im APT-Abgleich oder beim anschließenden Hostvergleich
+setzt den Dienst auf fehlgeschlagen. Das Journal regelmäßig kontrollieren.
+Der Dienst installiert keine Updates, aktualisiert keine APT-Listen und
+verschickt keine Meldungen. Für aktuelle Paketlisten und die gesonderte
+Prüfung der Wheels bleibt die Release-Pflege zuständig.
+
+### Komponenten offline nachbauen
+
+Im NetMon-Checkout auf dem geprüften AMD64-Bausystem mit Python 3.12,
+venv, Git und dpkg die beiden lokalen Git-Repositories und das Verzeichnis
+mit allen in `packaging/component-wheels.sha256` gelisteten Wheels angeben.
+Das Ausgabeverzeichnis muss neu sein.
+
+```bash
+bash scripts/rebuild_netmon_components.sh "$READER_REPO" "$BROWSER_REPO" "$WHEELS" "$NEUE_AUSGABE"
+```
+
+Der Nachbau liest die Commits mit `git archive`. Er prüft die Wheels vor der
+Installation in temporäre Python-Umgebungen. PyInstaller übernimmt die
+Qt-Bibliotheken aus einem separaten Verzeichnis als reguläre Dateien.
+RECORD-Einträge für externe pip-Starter entfallen, weil sie vom temporären
+Pfad abhängen. Der Vergleich mit den DEB-Prüfsummen ist verbindlich.
+Abweichungen bei Systembibliotheken oder Werkzeugen können andere Bytes ergeben.
+In diesem Fall zuerst die Unterschiede untersuchen. Für einen Release sind
+ein sauberer NetMon-Commit, der signierte Paketbau und die praktische Abnahme erforderlich.
 
 `scripts/build_netmon_deb.sh` bleibt für lokale Einzelpakete verfügbar.
 Das Installationspaket der Website enthält auch den Secure Browser,

@@ -5,6 +5,8 @@ import shlex
 
 from netmon.core.private_logs import ensure_private_log_directory
 
+FUN_GAMES_PATH = ("Fun", "code_the_classics")
+
 
 def _documents_path(value: str) -> str:
     """Expand only the HOME forms supported by user-dirs.dirs; never run shell."""
@@ -101,7 +103,7 @@ def get_netmon_wireguard_dir() -> str:
 
 def get_netmon_fun_dir() -> str:
     return _ensure_private_dir(
-        os.path.join(get_netmon_documents_dir(), "Fun", "code_the_classics")
+        os.path.join(get_netmon_documents_dir(), *FUN_GAMES_PATH)
     )
 
 

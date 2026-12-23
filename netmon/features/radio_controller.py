@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import tempfile
@@ -18,6 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog
 from types import SimpleNamespace
 
@@ -498,11 +500,46 @@ def _read_m3u_playlist(path):
 
 def _write_m3u_playlist(path, entries):
     try:
-        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        path = Path(path).absolute()
+        if not path.name or ".." in path.parts:
+            raise ValueError("Unsicherer Playlist-Pfad.")
         lines = ["#EXTM3U"]
         lines.extend(str(item).strip() for item in entries if str(item).strip())
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write("\n".join(lines) + "\n")
+        # A directory descriptor anchors the walk without reading its contents.
+        flags = os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+        directory = os.open(path.anchor, flags)
+        try:
+            for part in path.parts[1:-1]:
+                try:
+                    os.mkdir(part, dir_fd=directory)
+                except FileExistsError:
+                    pass
+                child = os.open(part, flags, dir_fd=directory)
+                os.close(directory)
+                directory = child
+
+            temporary = ".netmon-playlist-" + secrets.token_hex(16)
+            descriptor = os.open(
+                temporary,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                0o600,
+                dir_fd=directory,
+            )
+            try:
+                with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                    handle.write("\n".join(lines) + "\n")
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(
+                    temporary, path.name, src_dir_fd=directory, dst_dir_fd=directory
+                )
+            finally:
+                try:
+                    os.unlink(temporary, dir_fd=directory)
+                except FileNotFoundError:
+                    pass
+        finally:
+            os.close(directory)
         return True, ""
     except Exception as exc:
         return False, str(exc)
@@ -3512,7 +3549,9 @@ def save_radio_playlist_to_file(app):
     )
     if not path:
         return False
-    ok, err = _write_m3u_playlist(path, entries)
+    # Follow links in the folder the user picked; the writer itself refuses them.
+    folder, name = os.path.split(os.path.abspath(path))
+    ok, err = _write_m3u_playlist(os.path.join(os.path.realpath(folder), name), entries)
     if not ok:
         _recording_status_text(app, f"Playlist konnte nicht gespeichert werden: {err}")
         return False

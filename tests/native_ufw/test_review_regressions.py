@@ -367,7 +367,7 @@ def test_real_controller_cycle_with_umask_0002_and_0770_parent(system, monkeypat
 
 
 def test_manual_completion_changes_no_firewall_and_removal_keeps_active_helper(system):
-    from netmon.core.ufw_snapshot import MUTABLE
+    from netmon.core.ufw_snapshot import OBSERVED
 
     before = system.capture()
     assert system.acknowledge()["state"] == "reviewed"
@@ -387,7 +387,7 @@ def test_manual_completion_changes_no_firewall_and_removal_keeps_active_helper(s
     # Simulate an administrator's completed manual repair, keeping the pending
     # receipt. ACK may retire authority, but must not rewrite these files/tables.
     original = system.load()["original"]
-    for name in MUTABLE:
+    for name in OBSERVED:
         system._write(Path(name), original["files"][name])
     system.backend.restore(original["runtime"])
     repaired = system.capture()

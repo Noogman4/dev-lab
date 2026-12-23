@@ -162,9 +162,9 @@ def isolated_repo(root, sources=None):
     product_checksums = []
     product_pins = []
     for relative in (
-        "dist/standalone-system/qt-20261222/linux-command-reader-amd64.deb",
-        "dist/standalone-system/qt-20261222/secure-browser-amd64.deb",
-        "dist/radio-website/netmon-radio-amd64.deb",
+        "dist/standalone-system/qt-20261222-r4/linux-command-reader-amd64.deb",
+        "dist/standalone-system/qt-20261222-r4/secure-browser-amd64.deb",
+        "dist/radio-website/radio11/netmon-radio-amd64.deb",
     ):
         product = root / relative
         product.parent.mkdir(parents=True, exist_ok=True)
@@ -209,6 +209,14 @@ def isolated_repo(root, sources=None):
     convert = tools / "convert"
     convert.write_text('#!/bin/sh\ncp "$1" "$4"\n')
     convert.chmod(0o700)
+    # Fault injection substitutes the trusted tool directory in this test
+    # checkout. The production launcher has no environment override for it.
+    launcher = root / "scripts/netmon_release_source.py"
+    launcher.write_text(
+        launcher.read_text().replace(
+            'RELEASE_PATH = "/usr/bin:/bin"', f"RELEASE_PATH = {str(tools)!r}"
+        )
+    )
     return root
 
 
@@ -218,7 +226,7 @@ def environment(root, **values):
 
 def run_build(root, profile, **values):
     return subprocess.run(
-        [shutil.which("bash"), str(root / "scripts" / profile[0])],
+        [shutil.which("bash"), "-p", str(root / "scripts" / profile[0])],
         check=False,
         env=environment(root, **values),
         capture_output=True,
@@ -350,6 +358,27 @@ def no_production_output(root, profile):
     assert not list((root / "dist").glob(f"{profile[1]}/**/*.zip"))
 
 
+def test_production_build_uses_system_tools_with_an_empty_caller_path(repo):
+    root, secret = repo
+    launcher = root / "scripts/netmon_release_source.py"
+    launcher.write_text(
+        launcher.read_text().replace(
+            f"RELEASE_PATH = {str(root / 'test-bin')!r}",
+            'RELEASE_PATH = "/usr/bin:/bin"',
+        )
+    )
+    shutil.copyfile(ROOT / "tools/Favicon.png", root / "tools/Favicon.png")
+    git(root, "add", "scripts/netmon_release_source.py", "tools/Favicon.png")
+    git(root, "commit", "-q", "-m", "use actual system tools in fixture")
+    empty_path = root / "empty-path"
+    empty_path.mkdir()
+    result = run_build(
+        root, PROFILES[0], PATH=str(empty_path), NETMON_MINISIGN_SECRET_KEY=str(secret)
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (root / "dist" / PROFILES[0][1] / PROFILES[0][2]).is_file()
+
+
 @pytest.mark.parametrize("profile", PROFILES)
 @pytest.mark.parametrize(
     "failure",
@@ -447,6 +476,10 @@ def test_valid_signature_succeeds_and_old_environment_cannot_disable_verificatio
     assert "Production bundle verified" in result.stdout
     with zipfile.ZipFile(path) as archive:
         assert "public_html/dist/SHA256SUMS.minisig" in archive.namelist()
+        assert (
+            "public_html/packages/netmonroots-suite17-amd64.deb"
+            not in archive.namelist()
+        )
         assert (
             archive.read("public_html/verify/verify_netmon_signature.sh")
             == (root / "scripts/verify_netmon_signature.sh").read_bytes()

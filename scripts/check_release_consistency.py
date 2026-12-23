@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -15,12 +16,15 @@ from read_netmon_version import (
     is_release_version,
     read_netmon_version,
     suite_revision,
+    website_beta_suite,
     website_payload_version,
     website_package,
 )
 
 
 def check_suite_package(beta, config):
+    from netmon_qt_runtime import check_qt_deb
+
     version = beta["package_version"]
     _, suite = suite_revision(version, beta["version"])
     filename = f"netmonroots-suite{suite}-amd64.deb"
@@ -42,6 +46,7 @@ def check_suite_package(beta, config):
         raise ValueError(
             "Suite-DEB stimmt nicht mit den veröffentlichten Prüfsummen und dem Build-Pin überein"
         )
+    check_qt_deb(package, "netmon")
     product_id = f"netmonroots-suite{suite}"
     entry = re.search(r'"' + re.escape(product_id) + r'"\s*=>\s*\[([^\]]*)\]', config)
     if entry is None or f'"target" => "/packages/{filename}"' not in entry[1]:
@@ -52,7 +57,20 @@ def check_suite_package(beta, config):
             raise ValueError(f"{lang}downloads.html: Suite-Download fehlt")
 
 
-def check_download_verification(package_filename, public_key):
+def check_download_verification(package_filename, public_key, *, reader_inventory=None):
+    from netmon_qt_runtime import BROWSER, READER, check_qt_deb
+
+    # The production snapshot builds the primary DEB after this preflight.
+    # Also check any existing local download for the selected release.
+    if package_filename.endswith("_amd64.deb"):
+        for directory in (ROOT / "dist", ROOT / "site/dist"):
+            suite = directory / package_filename
+            if suite.is_symlink():
+                raise ValueError(f"Verlinktes Suite-DEB: {suite}")
+            if suite.exists():
+                if not suite.is_file():
+                    raise ValueError(f"Keine reguläre Suite-Datei: {suite}")
+                check_qt_deb(suite, "netmon", reader_inventory=reader_inventory)
     assets = {}
     for line in (ROOT / "packaging/release-assets.sha256").read_text().splitlines():
         _, _, path = line.partition("  ")
@@ -83,6 +101,15 @@ def check_download_verification(package_filename, public_key):
         # A source checkout need not contain the large ignored DEBs. The
         # production snapshot loader always requires the pinned inputs.
         if package is not None and package.is_file():
+            component = {"secure-browser": BROWSER, "linux-command-reader": READER}.get(
+                product
+            )
+            if component:
+                check_qt_deb(
+                    package,
+                    component + "-standalone",
+                    reader_inventory=reader_inventory if component == READER else None,
+                )
             version = subprocess.check_output(
                 ["dpkg-deb", "-f", str(package), "Version"], text=True
             ).strip()
@@ -143,19 +170,34 @@ def main() -> int:
         if "~beta" not in version and suite in release_readme:
             package_filename = suite
     else:
+        from netmon_reader_runtime import check_updates, load_inventory
+
+        # Both signed builds require NETMON_RELEASE_COMMIT. A local metadata
+        # check can run on a development machine without the builder's APT lists.
+        inventory = None
+        try:
+            inventory = load_inventory()
+            if os.environ.get("NETMON_RELEASE_COMMIT"):
+                check_updates(inventory)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+            errors.append(f"Reader: {exc}")
+
         latest = json.loads(latest_path.read_text(encoding="utf-8"))
         try:
             stable = website_payload_version(latest, version)
             package_filename = website_package(latest, version)
             config = (ROOT / "site/download-config.php").read_text()
             if stable != version:
+                website_beta_suite(latest, version)
                 check_suite_package(latest["beta"], config)
-            elif "~beta" in version and '"netmonroots-suite' in config:
+            elif '"netmonroots-suite' in config:
                 raise ValueError(
                     "Beta-Suite braucht einen eigenen Eintrag beta.package_version"
                 )
-            check_download_verification(package_filename, public_key)
-        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            check_download_verification(
+                package_filename, public_key, reader_inventory=inventory
+            )
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
             errors.append(f"site/{exc}")
 
     required_snippets = {
