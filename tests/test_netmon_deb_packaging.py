@@ -171,6 +171,122 @@ def test_netmon_apparmor_launcher_and_package_hooks_are_staged(tmp_path, monkeyp
         subprocess.run(["/bin/dash", "-n", str(control / name)], check=True)
 
 
+def test_secure_browser_apparmor_profiles_can_coexist(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    import netmon_browser_apparmor_packaging as packaging
+
+    labels = set()
+    for package in ("netmon-secure-browser", "netmon-secure-browser-standalone"):
+        stage = tmp_path / package
+        runtime = Path("usr/lib") / package
+        launcher = runtime / packaging.SECURE_BROWSER_BWRAP
+        control = stage / "DEBIAN"
+        control.mkdir(parents=True)
+        assert packaging.stage_secure_browser_apparmor(stage, runtime) == {}
+        (stage / launcher).parent.mkdir(parents=True)
+        (stage / launcher).touch(mode=0o755)
+        (control / "postinst").write_text("#!/bin/sh\n# profile migration\nexit 0\n")
+
+        payload = packaging.stage_secure_browser_apparmor(stage, runtime)
+        directory = Path("usr/share") / package / "apparmor"
+        profile = (directory / package).as_posix()
+        lifecycle = (directory / "manage-profile").as_posix()
+        assert set(payload) == {profile, lifecycle, launcher.as_posix()}
+        text = payload[profile].read_text()
+        assert f"profile {package}-launch /{launcher}" in text
+        assert f"px -> {package}-launch//setup//&{package}-runtime" in text
+        assert f"px -> {package}-launch//setup//&{package}-audio" in text
+        assert text.count("audit deny capability,") == 2
+        names = {
+            line.split()[1] for line in text.splitlines() if line.startswith("profile ")
+        }
+        assert not labels.intersection(names)
+        labels.update(names)
+        assert "# profile migration" in (control / "postinst").read_text()
+        for hook, action in (("postinst", "configure"), ("prerm", "remove")):
+            path = control / hook
+            assert f"/{lifecycle} {action} /{profile}" in path.read_text()
+            subprocess.run(["/bin/dash", "-n", str(path)], check=True)
+
+
+@pytest.mark.parametrize(
+    "package", ["netmon-secure-browser", "netmon-secure-browser-standalone"]
+)
+def test_secure_browser_migration_failure_leaves_package_configured(
+    tmp_path, monkeypatch, package
+):
+    monkeypatch.syspath_prepend(str(PROJECT_ROOT / "scripts"))
+    from build_netmon_secure_browser_deb import stage_profile_launcher_migration
+    from netmon_browser_apparmor_packaging import (
+        SECURE_BROWSER_BWRAP,
+        stage_secure_browser_apparmor,
+    )
+
+    tree = tmp_path / "package"
+    control = tree / "DEBIAN"
+    control.mkdir(parents=True)
+    runtime = Path("usr/lib") / package
+    wrapper = tree / runtime / SECURE_BROWSER_BWRAP
+    wrapper.parent.mkdir(parents=True)
+    wrapper.touch()
+    migration = wrapper.parent.parent / "services/firefox/profile_launcher_migration.py"
+    migration.parent.mkdir(parents=True)
+    migration.touch()
+    stage_secure_browser_apparmor(tree, runtime)
+    stage_profile_launcher_migration(tree, runtime)
+
+    passwd = tmp_path / "passwd"
+    accounts = ("broken", "timeout", "regular")
+    passwd.write_text(
+        "".join(
+            f"{user}:x:{uid}:{uid}::{tmp_path / user}:/bin/sh\n"
+            for uid, user in enumerate(accounts, 1000)
+        )
+    )
+    profile = tmp_path / "broken/.local/share/secure-browser/example"
+    profile.mkdir(parents=True)
+    shortcut = profile / "start.sh"
+    shortcut.symlink_to("missing")
+
+    runuser = tmp_path / "runuser"
+    runuser.write_text(
+        "#!/bin/sh\n"
+        'printf "migration %s\\n" "$2"\n'
+        'case "$2" in\n'
+        '  broken) test ! -L "${6#HOME=}/.local/share/secure-browser/example/start.sh" ;;\n'
+        "  timeout) exit 124 ;;\n"
+        "esac\n"
+    )
+    runuser.chmod(0o755)
+    postinst = control / "postinst"
+    lifecycle = tree / "usr/share" / package / "apparmor/manage-profile"
+    lifecycle.write_text('printf "AppArmor %s\\n" "$1"\n')
+    script = (
+        postinst.read_text()
+        .replace("/etc/passwd", str(passwd))
+        .replace("/usr/sbin/runuser", str(runuser))
+        .replace(f"/{lifecycle.relative_to(tree)}", str(lifecycle))
+    )
+    assert "/usr/bin/timeout --kill-after=5s 30s" in script
+    postinst.write_text(script)
+    monkeypatch.delenv("DPKG_ROOT", raising=False)
+    result = subprocess.run(
+        ["/bin/dash", str(postinst), "configure"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.splitlines() == [
+        "AppArmor configure",
+        "migration broken",
+        "migration timeout",
+        "migration regular",
+    ]
+    assert "broken nicht vollständig umgestellt (Status 1)" in result.stderr
+    assert "timeout nicht vollständig umgestellt (Status 124)" in result.stderr
+    assert shortcut.is_symlink()
+
+
 def test_main_deb_builder_never_restores_legacy_install_dns():
     import re
 

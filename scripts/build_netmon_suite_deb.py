@@ -11,6 +11,11 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+if __package__:
+    from .netmon_browser_apparmor_packaging import stage_secure_browser_apparmor
+else:
+    from netmon_browser_apparmor_packaging import stage_secure_browser_apparmor
+
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "1.1.22~beta4+projectm1+suite17"
 CHAD_ACCOUNT_DEPENDS = (
@@ -355,6 +360,8 @@ def _write_control(stage, packages):
 
 
 def build(output):
+    from build_netmon_secure_browser_deb import stage_profile_launcher_migration
+
     output = output.resolve()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
@@ -409,6 +416,8 @@ def build(output):
         )
         marker.write_text("NetMonRoots\n", encoding="utf-8")
         marker.chmod(0o644)
+        stage_secure_browser_apparmor(stage, "usr/lib/netmon-secure-browser")
+        stage_profile_launcher_migration(stage, "usr/lib/netmon-secure-browser")
         _write_control(stage, packages)
         subprocess.run(
             [

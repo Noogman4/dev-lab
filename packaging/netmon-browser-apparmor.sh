@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 
-profile=/usr/share/netmon/apparmor/netmon-browser
-policy=/etc/apparmor.d/netmon-browser
+[ -z "${DPKG_ROOT:-}" ] || exit 0
+profile=${2:-/usr/share/netmon/apparmor/netmon-browser}
+policy=/etc/apparmor.d/${profile##*/}
 parser=/usr/sbin/apparmor_parser
 enabled=/sys/module/apparmor/parameters/enabled
 namespaces=/sys/kernel/security/apparmor/features/namespaces/mask
@@ -14,6 +15,9 @@ case "$1" in
             [ ! -r "$enabled" ] || [ "$(/bin/cat "$enabled")" != Y ] ||
             [ ! -r "$namespaces" ] || ! /usr/bin/grep -qw userns_create "$namespaces" ||
             [ ! -r "$restriction" ] || [ "$(/bin/cat "$restriction")" != 1 ]; then
+            exit 0
+        fi
+        if [ -e "/etc/apparmor.d/disable/${profile##*/}" ]; then
             exit 0
         fi
         if [ -e "$policy" ] || [ -L "$policy" ]; then

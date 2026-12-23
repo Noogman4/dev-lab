@@ -30,9 +30,10 @@ browser_commit=$(source_field netmon-secure-browser commit)
 reader_version=$(source_field netmon-linux-reader version)
 [[ "$reader_commit" =~ ^[0-9a-f]{40}$ && "$browser_commit" =~ ^[0-9a-f]{40}$ ]]
 git -C "$browser" archive "$browser_commit" | tar -xf - -C secure-browser
-cp "$root/scripts/"{build_netmon_secure_browser_deb,netmon_qt_runtime}.py scripts/
-mkdir -p netmon/ui/assets
+cp "$root/scripts/"{build_netmon_secure_browser_deb,netmon_browser_apparmor_packaging,netmon_qt_runtime}.py scripts/
+mkdir -p netmon/ui/assets packaging
 cp "$root/netmon/ui/assets/secure-browser.png" netmon/ui/assets/
+cp "$root/packaging/netmon-browser-bwrap" packaging/
 python3 -m venv venv-b
 venv-b/bin/python -m pip install --no-compile PySide6-Essentials==6.11.3 shiboken6==6.11.3
 venv-b/bin/python -m pip check

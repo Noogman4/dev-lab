@@ -11,12 +11,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from netmon_browser_apparmor_packaging import SECURE_BROWSER_BWRAP
 from netmon_qt_runtime import check_qt_runtime
 
 ROOT = Path(__file__).resolve().parents[1]
 BROWSER = ROOT / "secure-browser"
 PACKAGE = "netmon-secure-browser"
-VERSION = "0.1.0~local6"
+VERSION = "0.1.0~local7"
 QT_VERSION = "6.11.3"
 PYTHON_VERSION = (3, 12)
 DEPENDENCIES = (
@@ -118,6 +119,9 @@ def _prepare_runtime(app_root):
         lib / "secure_browser",
         ignore=shutil.ignore_patterns("__pycache__"),
     )
+    wrapper = app_root / SECURE_BROWSER_BWRAP
+    shutil.copyfile(ROOT / "packaging/netmon-browser-bwrap", wrapper)
+    wrapper.chmod(0o755)
 
 
 def install_secure_browser_icon(tree, app_root, icon_name="secure-browser"):
@@ -140,15 +144,16 @@ def stage_profile_launcher_migration(tree, runtime):
     if not (tree / module).is_file():
         return
     postinst = tree / "DEBIAN/postinst"
-    script = f"""if [ "${{1:-}}" = configure ] && [ -z "${{DPKG_ROOT:-}}" ]; then
+    script = rf"""if [ "${{1:-}}" = configure ] && [ -z "${{DPKG_ROOT:-}}" ]; then
     while IFS=: read -r user unused uid gid description home shell; do
         case "$uid" in ""|*[!0-9]*) continue ;; esac
         [ "$uid" -ge 1000 ] && [ "$uid" -lt 65534 ] || continue
         case "$home" in /*) ;; *) continue ;; esac
-        [ -d "$home/.local/share/secure-browser" ] || continue
-        /usr/sbin/runuser -u "$user" -- /usr/bin/env -i HOME="$home" PATH=/usr/bin:/bin \
+        /usr/bin/timeout --kill-after=5s 30s \
+            /usr/sbin/runuser -u "$user" -- /usr/bin/env -i HOME="$home" PATH=/usr/bin:/bin \
             /{runtime}/bin/python3 -IB \
-            -m secure_browser.services.firefox.profile_launcher_migration </dev/null
+            -m secure_browser.services.firefox.profile_launcher_migration </dev/null ||
+            printf 'Secure Browser: Profilstarter für %s nicht vollständig umgestellt (Status %s).\n' "$user" "$?" >&2
     done < /etc/passwd
 fi
 """
@@ -159,7 +164,7 @@ fi
             raise ValueError("Unexpected postinst ending for Secure Browser migration")
         script = body + "\n" + script + "exit 0\n"
     else:
-        script = "#!/bin/sh\nset -eu\n" + script
+        script = "#!/bin/sh\nset -eu\n" + script + "exit 0\n"
     postinst.write_text(script)
     postinst.chmod(0o755)
 

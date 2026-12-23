@@ -1,0 +1,60 @@
+# Bubblewrap sets up the namespaces and then stacks an enforcing payload profile.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile @PROFILE@-launch @LAUNCHER@ {
+  include <abstractions/base>
+  @LAUNCHER@ r,
+  /usr/bin/dash ix,
+  /usr/bin/bwrap Cx -> setup,
+
+  profile setup flags=(attach_disconnected,mediate_deleted) {
+    userns,
+    capability net_admin,
+    capability setgid,
+    capability setpcap,
+    capability setuid,
+    capability sys_admin,
+    capability sys_chroot,
+    capability mknod,
+    capability dac_override,
+    capability dac_read_search,
+    capability fowner,
+    capability chown,
+
+    file rwlkm /{**,},
+    network,
+    unix,
+    dbus bus=session,
+    mount,
+    umount,
+    pivot_root,
+    ptrace (readby) peer=unconfined,
+    signal,
+
+    # Name the whole stack so the transition does not depend on an attachment
+    # on Firefox or a system audio executable.
+    /browser/{firefox,firefox-bin,crashhelper,glxtest,vaapitest} px -> @PROFILE@-launch//setup//&@PROFILE@-runtime,
+    /usr/bin/{python3,pipewire,pipewire-pulse,wireplumber,pactl} px -> @PROFILE@-launch//setup//&@PROFILE@-audio,
+  }
+}
+
+profile @PROFILE@-runtime flags=(attach_disconnected,mediate_deleted) {
+  userns,
+  audit deny capability,
+  file rwlkm /{**,},
+  network,
+  unix,
+  dbus bus=session,
+  signal,
+  /browser/{firefox,firefox-bin,crashhelper,glxtest,vaapitest} ix,
+}
+
+profile @PROFILE@-audio flags=(attach_disconnected,mediate_deleted) {
+  audit deny capability,
+  file rwlkm /{**,},
+  network,
+  unix,
+  signal,
+  /usr/bin/{python3,pipewire,pipewire-pulse,wireplumber,pactl} ix,
+}

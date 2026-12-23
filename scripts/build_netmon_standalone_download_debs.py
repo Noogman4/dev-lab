@@ -14,6 +14,7 @@ from build_netmon_secure_browser_deb import (
     stage_profile_launcher_migration,
 )
 from netmon_appstream import stage_catalog
+from netmon_browser_apparmor_packaging import stage_secure_browser_apparmor
 from netmon_qt_runtime import check_qt_deb, check_qt_runtime
 from netmon_reader_runtime import READER, load_inventory, reader_revision
 
@@ -123,6 +124,7 @@ def stage(source, tree, package, launcher, runtime, component):
     icon.rename(icon.with_name(f"{standalone}.png"))
     if package == "netmon-secure-browser":
         install_secure_browser_icon(tree, tree / standalone_runtime, standalone)
+        stage_secure_browser_apparmor(tree, standalone_runtime)
         stage_profile_launcher_migration(tree, standalone_runtime)
     documentation = component_docs(tree, package)
     # The browser already ships its MIT notice as copyright.original.

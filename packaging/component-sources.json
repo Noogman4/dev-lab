@@ -8,10 +8,10 @@
     "version": "0.1.0~dev0+git.20261222.9797a77+qt1"
   },
   "netmon-secure-browser": {
-    "commit": "f28860966e056f198591a95c7afa82c4062661dd",
+    "commit": "8986f1f30a0f4fa9b37fe88fd549c54bf316a285",
     "repository": "Noogman4/secure-browser",
-    "sha256": "88044f7d05e83135811a95f1ae711cfbb1d3b83497bfc28741a4a985de3e5836",
-    "tag": "netmon-1.1.27-browser-input",
-    "version": "0.1.0~local6"
+    "sha256": "a9d9619ad365bc10abc8a5de1eaa2d23eca121dbb245f0b92700776f65f0a7ed",
+    "tag": "netmon-audit-sb08-sb09",
+    "version": "0.1.0~local7"
   }
 }

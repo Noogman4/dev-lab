@@ -30,6 +30,7 @@ from netmon_browser_apparmor_packaging import (
     LIFECYCLE_PATH,
     PROFILE_PATH,
     stage_browser_apparmor,
+    stage_secure_browser_apparmor,
 )
 from netmon_qt_runtime import check_qt_deb, check_qt_runtime
 from netmon_reader_runtime import MANIFEST, READER, check_payload, load_inventory
@@ -214,7 +215,6 @@ def stage_components(stage):
     )
     marker.write_text("NetMonRoots\n", encoding="utf-8")
     marker.chmod(0o644)
-    stage_profile_launcher_migration(stage, "usr/lib/netmon-secure-browser")
     return versions, inputs
 
 
@@ -274,7 +274,7 @@ def stage_runtime_updates(stage):
         target.chmod(0o755 if relative.endswith("-renderer") else 0o644)
 
 
-def record_browser_build_inputs(stage, suite_source, components):
+def record_browser_build_inputs(stage, suite_source, components, secure_browser_policy):
     """Bind the browser-related source overlays and the pinned base to the DEB."""
 
     provenance = ROOT / "packaging/component-sources.json"
@@ -304,6 +304,7 @@ def record_browser_build_inputs(stage, suite_source, components):
         "packaging/netmon-browser.apparmor": digest(stage / PROFILE_PATH),
         "packaging/netmon-browser-apparmor.sh": digest(stage / LIFECYCLE_PATH),
         "packaging/netmon-browser-bwrap": digest(stage / LAUNCHER_PATH),
+        **{name: digest(path) for name, path in secure_browser_policy.items()},
         "packaging/com.netmonroots.NetMon.firefox-esr.policy": digest(
             stage
             / "usr/share/polkit-1/actions/com.netmonroots.NetMon.firefox-esr.policy"
@@ -384,12 +385,17 @@ def update_control(stage, version, previous_version=SUITE_VERSION, *, components
     )
 
 
-def build(output):
+def build(output, *, test_version=None):
     version = read_netmon_version()
     if not is_release_version(version) or is_prerelease(version):
         raise ValueError("Die Suite benötigt eine Finalversion")
+    if test_version is not None and not re.fullmatch(
+        re.escape(version) + r"\+sb[0-9]{2}test[1-9][0-9]*", test_version
+    ):
+        raise ValueError("Ungültige SB-Prüfversion")
+    package_version = test_version or version
     if (
-        output.name != f"netmon_{version}_amd64.deb"
+        output.name != f"netmon_{package_version}_amd64.deb"
         or output.exists()
         or output.is_symlink()
     ):
@@ -405,10 +411,14 @@ def build(output):
         )
         versions, inputs = stage_components(stage)
         stage_runtime_updates(stage)
+        secure_browser_policy = stage_secure_browser_apparmor(
+            stage, "usr/lib/netmon-secure-browser"
+        )
+        stage_profile_launcher_migration(stage, "usr/lib/netmon-secure-browser")
         stage_release_files(stage, version)
         stage_desktop_catalog(stage)
-        record_browser_build_inputs(stage, source, inputs)
-        update_control(stage, version, components=versions)
+        record_browser_build_inputs(stage, source, inputs, secure_browser_policy)
+        update_control(stage, package_version, components=versions)
         result = Path(temp) / output.name
         subprocess.run(
             [
@@ -427,7 +437,8 @@ def build(output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--test-version")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    build(args.output)
+    build(args.output, test_version=args.test_version)
     print(args.output)
