@@ -25,6 +25,8 @@ MAINTAINER = "Mozilla <release@mozilla.com>"
 PACKAGE = "firefox-esr"
 HELPER = "/usr/lib/netmon/netmon/core/mozilla_esr_apt.py"
 RUNTIME_STORE = Path("/var/lib/netmon-browser-esr")
+ACTIVE_FILE = "active.json"
+UPDATE_BOOT_FILE = "update-boot-id"
 _ROOT_UID = 0
 SYSTEM_ENV = {
     "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
@@ -105,6 +107,18 @@ def installed_package():
     ):
         return fields[1]
     return None
+
+
+def _require_installed_suite():
+    message = "Firefox-Updates benötigen eine installierte NetMon-Suite."
+    try:
+        status = _command(
+            "dpkg-query", "-W", "-f=${db:Status-Want} ${db:Status-Status}", "netmon"
+        )
+    except RuntimeError as exc:
+        raise RuntimeStateError(message) from exc
+    if status not in {"install installed", "hold installed"}:
+        raise RuntimeStateError(message)
 
 
 def newer_than(candidate, installed):
@@ -248,7 +262,7 @@ def active_runtime():
     for attempt in range(2):
         try:
             store = _runtime_store()
-            data = _read_selection(store)
+            data = _read_state_file(store, ACTIVE_FILE)
         except FileNotFoundError:
             return None
         if data is not None:
@@ -260,9 +274,9 @@ def active_runtime():
     return _parse_selection(store, data)
 
 
-def _read_selection(store):
+def _read_state_file(store, name):
     fd = os.open(
-        store / "active.json",
+        store / name,
         os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
     )
     with os.fdopen(fd, "rb") as source:
@@ -427,33 +441,76 @@ def _boot_id():
     return value
 
 
-def _prune_previous_boot(store, previous, boot_id):
+def _generations(store):
+    paths = [path for path in store.iterdir() if _GENERATION.fullmatch(path.name)]
+    for path in paths:
+        _protected_directory(path)
+    return paths
+
+
+def _prepare_generations(store, previous, boot_id):
+    try:
+        state = _read_state_file(store, UPDATE_BOOT_FILE) or b""
+    except FileNotFoundError:
+        state = b""
+    last_boot = state.decode("ascii", errors="replace")
+    generations = _generations(store)
     # Only the still-active runtime could have been selected since a reboot.
     # Never remove inactive generations during the boot in which we retired them.
-    if previous is None or previous.boot_id == boot_id:
-        return
-    for path in store.iterdir():
-        if _GENERATION.fullmatch(path.name) and path != previous.directory:
-            _protected_directory(path)
-            shutil.rmtree(path)
+    selected = previous.directory if previous else None
+    last_activation = previous.boot_id if previous else last_boot
+    if _BOOT_ID.fullmatch(last_activation) and last_activation != boot_id:
+        for path in generations:
+            if path != selected:
+                shutil.rmtree(path)
+        generations = [path for path in generations if path == selected]
+    if last_boot != boot_id:
+        _write_state_file(store, UPDATE_BOOT_FILE, boot_id)
+    if len(generations) >= MAX_GENERATIONS:
+        raise RuntimeStateError(
+            "Mehrere Firefox-Kopien sind noch reserviert. Bitte Linux vor dem "
+            "nächsten Firefox-Update oder einer Reparatur neu starten."
+        )
+
+
+def _write_state_file(store, name, contents):
+    with TemporaryDirectory(prefix=".active-", dir=store) as staging:
+        selection = Path(staging) / name
+        with selection.open("x", encoding="ascii") as record:
+            record.write(contents)
+            record.flush()
+            os.fchmod(record.fileno(), 0o644)
+            os.fsync(record.fileno())
+        os.replace(selection, store / name)
+    _sync_directory(store)
 
 
 def _activate_runtime(store, staged, version, boot_id):
     generation = store / f"runtime-{uuid4().hex}"
     staged.rename(generation)
     _sync_directory(store)
-    with TemporaryDirectory(prefix=".active-", dir=store) as staging:
-        selection = Path(staging) / "active.json"
-        with selection.open("x", encoding="ascii") as record:
-            json.dump(
-                {"version": version, "runtime": generation.name, "boot_id": boot_id},
-                record,
-            )
-            record.flush()
-            os.fchmod(record.fileno(), 0o644)
-            os.fsync(record.fileno())
-        os.replace(selection, store / "active.json")
-    _sync_directory(store)
+    _write_state_file(
+        store,
+        ACTIVE_FILE,
+        json.dumps(
+            {"version": version, "runtime": generation.name, "boot_id": boot_id}
+        ),
+    )
+
+
+def _remove_cached_runtime():
+    """Remove Suite-owned runtime copies during package removal."""
+    try:
+        store = _runtime_store()
+    except FileNotFoundError:
+        return
+    with _update_lock(store):
+        generations = _generations(store)
+        (store / ACTIVE_FILE).unlink(missing_ok=True)
+        (store / UPDATE_BOOT_FILE).unlink(missing_ok=True)
+        for path in generations:
+            shutil.rmtree(path)
+        _sync_directory(store)
 
 
 def _install(expected_version, *, repair=False):
@@ -469,6 +526,7 @@ def _install(expected_version, *, repair=False):
             )
         store = _runtime_store(create=True)
         with _update_lock(store):
+            _require_installed_suite()
             installed = installed_package()
             try:
                 previous = active_runtime()
@@ -485,20 +543,7 @@ def _install(expected_version, *, repair=False):
             ):
                 raise ValueError("Die installierte Version ist bereits neuer.")
             boot_id = _boot_id()
-            _prune_previous_boot(store, previous, boot_id)
-            # Retired generations may still be in use. Limit repeated installs
-            # of the same version without preventing a real upgrade.
-            if (
-                previous
-                and previous.version == candidate.version
-                and sum(
-                    1 for entry in store.iterdir() if _GENERATION.fullmatch(entry.name)
-                )
-                >= MAX_GENERATIONS
-            ):
-                raise RuntimeStateError(
-                    "Mehrere Firefox-Kopien sind noch reserviert. Bitte Linux vor der nächsten Reparatur neu starten."
-                )
+            _prepare_generations(store, previous, boot_id)
             package = _verified_deb(work, candidate)
             with TemporaryDirectory(prefix=".prepare-", dir=store) as staging:
                 runtime = _stage_runtime(package, Path(staging), candidate)

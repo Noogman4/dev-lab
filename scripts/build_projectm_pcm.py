@@ -1,7 +1,7 @@
 """Explicit local build of the version-bound PCM renderer; never run at startup."""
 
-import hashlib
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -35,18 +35,18 @@ def main(gpu=False):
         "-fPIE",
         "-pie",
         "-Wl,-z,relro,-z,now",
-        "-I" + str(SOURCE / "include"),
-        str(SOURCE / "pcm_renderer.cpp"),
+        "-Iinclude",
+        "pcm_renderer.cpp",
         str(library),
         "-lGL",
         "-lX11",
         "-o",
-        str(binary),
+        str(binary.relative_to(SOURCE)),
     ]
     if gpu:
         command.insert(1, "-DNETMON_EGL")
         command[command.index("-lX11")] = "-lEGL"
-    subprocess.run(command, check=True, timeout=60)
+    subprocess.run(command, cwd=SOURCE, check=True, timeout=60)
     binary.chmod(0o700)
     sources = [SOURCE / "pcm_renderer.cpp", *sorted((SOURCE / "include").iterdir())]
     if gpu:
@@ -56,6 +56,7 @@ def main(gpu=False):
         "library_sha256": LIBRARY_SHA256,
         "binary_sha256": digest(binary),
         "sources": {str(p.relative_to(SOURCE)): digest(p) for p in sources},
+        "working_directory": str(SOURCE.relative_to(ROOT)),
         "argv": command,
     }
     (output / ("egl-build.json" if gpu else "build.json")).write_text(

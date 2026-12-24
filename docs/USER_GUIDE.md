@@ -760,6 +760,8 @@ Für einen Sprachwechsel ist ein Neustart sinnvoll. **NetMon neu starten** start
 
 **Auf Firefox-Update prüfen** vergleicht die beim Browserstart gewählte Firefox-ESR-Version mit der aktuellen Mozilla-Version. Liegt eine neuere Version vor, zeigt NetMon an, ob seine lokale APT-Paketliste ein passendes Laufzeitpaket kennt. Die Prüfung installiert nichts.
 
+NetMon hält bis zu vier eigene Firefox-ESR-Laufzeitkopien vor. Sind alle Plätze belegt, starte Linux vor dem nächsten Update oder der nächsten Reparatur neu. So bleiben Kopien verfügbar, die eine laufende Browsersitzung noch verwenden kann. Schließe den NetMonRoots Browser vor der Paketentfernung. Das Entfernen der Suite räumt ihre Firefox-Kopien auf. Browserprofile und das installierte Mozilla-Paket bleiben erhalten.
+
 **Passwörter im Browser speichern erlauben** ist standardmäßig aus. Änderungen wirken beim nächsten Browserstart. Gespeicherte Einträge bleiben beim Ausschalten erhalten.
 
 Der eigene Browser erzwingt HTTPS-Only und installiert uBlock Origin automatisch aus dem Mozilla-Add-on-Katalog. Über das Lesezeichen **NoScript (optional)** kannst du NoScript zusätzlich für diesen Browser installieren und Skripte pro Website freigeben. Neue Anfragen für Kamera, Mikrofon und Standort sind gesperrt.
