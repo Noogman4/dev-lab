@@ -162,9 +162,9 @@ def isolated_repo(root, sources=None):
     product_checksums = []
     product_pins = []
     for relative in (
-        "dist/standalone-system/qt-20261224-sb10/linux-command-reader-amd64.deb",
-        "dist/standalone-system/qt-20261224-sb10/secure-browser-amd64.deb",
-        "dist/radio-website/radio11/netmon-radio-amd64.deb",
+        "dist/standalone-system/qt-20261222-r4/linux-command-reader-amd64.deb",
+        "dist/standalone-system/qt-20261222-r4/secure-browser-amd64.deb",
+        "dist/radio-website/radio13/netmon-radio-amd64.deb",
     ):
         product = root / relative
         product.parent.mkdir(parents=True, exist_ok=True)

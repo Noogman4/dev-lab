@@ -1,17 +1,16 @@
 {
   "netmon-linux-reader": {
-    "commit": "9797a77178f65f646c484356b34a1db2d0c020d9",
+    "commit": "fa9d65099ed649d6f66a0ad658ebb853a935c8cd",
     "repository": "Noogman4/netmon-linux-reader",
-    "runtime_sha256": "f43fdd3d70d574dc19ccfe019d2d86335e9e3bdb2e3036c11999cf6052a0d096",
-    "sha256": "c8ef87888a2ab2c2b22f387bec281ba3dd87a95f8cdcb4cac8050378a31eaed3",
-    "tag": "netmon-1.1.27-reader-input",
-    "version": "0.1.0~dev0+git.20261222.9797a77+qt1"
+    "runtime_sha256": "aaf08462dad1bdfd87e358f936e837a36179b77c4e0c58865717df83178b2552",
+    "sha256": "de4f6edba74a5a424099214891b976eab0aa4a2a359b79fac50f7b0fe37c908e",
+    "tag": "netmon-1.1.29-reader-input",
+    "version": "0.1.0~dev0+reader.1.gfa9d650"
   },
   "netmon-secure-browser": {
-    "commit": "fcc6d15c4d04a026a6928d47f38c2bfc5fa0aa37",
+    "commit": "fa41cea8760f7509563385540923f7763e6ce058",
     "repository": "Noogman4/secure-browser",
-    "sha256": "20f3e6c32923327d01e0b005d6791c11bfb28cb89037d97e8950a0bb74596df0",
-    "tag": "netmon-audit-sb10",
-    "version": "0.1.0~local8"
+    "sha256": "9e9c49f231c4166312dbaa2e19f1f953255ec4cde6113b2ab46f914f0f9cef1d",
+    "version": "0.1.0~local10"
   }
 }

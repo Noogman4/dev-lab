@@ -655,6 +655,89 @@ def test_apt_save_command_binds_the_source_set_and_draft(monkeypatch):
     assert calls == [(path, draft.encode(), digest)]
 
 
+@pytest.mark.parametrize(
+    "filename, first, remaining",
+    [
+        ("retired.sources", _APT_SOURCES + "Enabled: no\n", ""),
+        (
+            "shared.sources",
+            _APT_SOURCES + "\n",
+            _APT_SOURCES.replace("fixture", "other"),
+        ),
+        ("shared.list", "# " + _APT_LIST, _APT_LIST.replace("fixture", "other")),
+    ],
+)
+def test_apt_source_removal_preserves_other_entries_and_backs_up_original(
+    tmp_path, monkeypatch, filename, first, remaining
+):
+    path = f"{writer.APT_SOURCE_PARTS}/{filename}"
+    local_file = tmp_path / filename
+    original = (first + remaining).encode()
+    local_file.write_bytes(original)
+    local_file.chmod(0o640)
+    sources = {path: original, writer.APT_SOURCE_LIST: _APT_LIST.encode()}
+    reviewed_sets = []
+    monkeypatch.setattr(writer, "require_local_apt_source", lambda _: None)
+    monkeypatch.setattr(writer, "read_apt_source_set", lambda: sources.copy())
+    monkeypatch.setattr(
+        writer,
+        "_destination_directory",
+        lambda _: os.open(tmp_path, os.O_RDONLY | os.O_DIRECTORY),
+    )
+    monkeypatch.setattr(
+        writer, "is_protected_regular_file", lambda info: stat.S_ISREG(info.st_mode)
+    )
+    monkeypatch.setattr(os, "fchown", lambda *args: None)
+    monkeypatch.setattr(
+        system_files,
+        "_check_apt_source_set",
+        lambda items: reviewed_sets.append(items) or system_files.FileCheck("ok"),
+    )
+
+    with pytest.raises(ValueError, match="inzwischen"):
+        system_files.review_apt_source_removal(path, 1, first + "# old scan")
+    review, digest, remove_file = system_files.review_apt_source_removal(path, 1, first)
+    assert review.outcome == "ok"
+    assert remove_file is (not remaining)
+    separator = "\n" if filename == "shared.sources" else ""
+    expected = (separator + remaining).encode() if remaining else None
+    assert reviewed_sets[0].get(path) == expected
+    assert reviewed_sets[0][writer.APT_SOURCE_LIST] == sources[writer.APT_SOURCE_LIST]
+
+    sources[writer.APT_SOURCE_LIST] += b"# changed during preview\n"
+    with pytest.raises(ValueError, match="inzwischen"):
+        writer._remove_apt_source(path, 1, digest)
+    assert local_file.read_bytes() == original
+    assert list(tmp_path.iterdir()) == [local_file]
+
+    _, digest, _ = system_files.review_apt_source_removal(path, 1, first)
+    backup = tmp_path / Path(writer._remove_apt_source(path, 1, digest)).name
+    assert backup.read_bytes() == original
+    assert stat.S_IMODE(backup.stat().st_mode) == 0o600
+    if remaining:
+        assert local_file.read_bytes() == expected
+        assert stat.S_IMODE(local_file.stat().st_mode) == 0o640
+    else:
+        assert not local_file.exists()
+
+
+def test_apt_remove_command_passes_only_path_line_and_source_set_digest(monkeypatch):
+    path = f"{writer.APT_SOURCE_PARTS}/example.list"
+    digest = "a" * 64
+    calls = []
+    monkeypatch.setattr(writer, "__file__", writer.HELPER)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(writer, "_remove_apt_source", lambda *args: calls.append(args))
+
+    def runner(argv, *, input_text, timeout):
+        assert input_text == ""
+        assert argv[6:] == ["--remove-apt-source", path, "2", digest]
+        return writer.main(argv[6:]), ""
+
+    assert writer.remove_apt_source_config(path, 2, digest, run_cmd_fn=runner)[0] == 0
+    assert calls == [(path, 2, digest)]
+
+
 def test_apt_toggle_preview_requires_click_before_saving(file_view, monkeypatch):
     root, view, files, _, _ = file_view
     path = f"{writer.APT_SOURCE_PARTS}/example.sources"

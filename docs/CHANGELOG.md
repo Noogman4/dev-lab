@@ -2,6 +2,12 @@
 
 Release-Hinweise und Eintraege aus der Git-Historie des Repositories.
 
+## 2026-12-24 – Version 1.1.29
+
+- Secure Browser übernimmt die geprüften Korrekturen für Browserprofile, Anzeigeverbindungen und Website-Symbole.
+- Der Reader lehnt Sicherungen mit ungültigen Werten ab. Das Inventar erfasst die mitgelieferten Systembibliotheken und die Python-Quellen.
+- **Nach dem Update einmal ab- und wieder anmelden.**
+
 ## 2026-12-24 – Version 1.1.28
 
 - Secure Browser schützt Profilstarter und Firefox-Einstellungen bei Installation, Start und Profilpflege (SB‑01).

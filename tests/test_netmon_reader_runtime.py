@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -46,7 +47,7 @@ def test_audited_runtime_is_fully_accounted_for(runtime):
     assert len(libs) == 91
     assert len({d["package"] for d in libs.values()}) == 84
     assert len(extensions) == 19
-    assert len([name for name in files if name.startswith("stdlib/")]) == 155
+    assert len([name for name in files if name.startswith("stdlib/")]) == 570
     assert len(inventory["wheels"]) == 85
     assert set(inventory["runtime"]) == set(libs) | extensions | set(
         inventory["wheels"]
@@ -54,7 +55,16 @@ def test_audited_runtime_is_fully_accounted_for(runtime):
     assert {"git", "dpkg", "python", "pip-seed", "ensurepip"} <= files.keys()
     assert {"libssl3t64:amd64", "libpython3.12t64:amd64"} <= packages.keys()
     assert all(record["version"] for record in packages.values())
-    assert all(record["source"].startswith("/usr/") for record in files.values())
+    assert {
+        name: (record["source"], record["package"])
+        for name, record in files.items()
+        if not record["source"].startswith("/usr/")
+    } == {
+        "stdlib/sitecustomize.py": (
+            "/etc/python3.12/sitecustomize.py",
+            "libpython3.12-minimal:amd64",
+        )
+    }
 
 
 @pytest.mark.parametrize(
@@ -166,6 +176,60 @@ def test_apt_older_versions_are_allowed_alongside_current(runtime, monkeypatch):
     runtime.check_updates(
         {"host": {"packages": {"sample:amd64": {"version": "1.0-10"}}}}
     )
+
+
+def test_inventory_sources_include_python_modules_outside_base_archive(
+    runtime, monkeypatch
+):
+    def list_sources(*args):
+        assert args == ("dpkg-query", "-L", *runtime.STDLIB_PACKAGES)
+        return "\n".join(
+            [
+                "/usr/lib/python3.12/ssl.py",
+                "/usr/lib/python3.12/http/client.py",
+                "/usr/lib/python3.12/lib-dynload/example.so",
+                "/usr/share/doc/libpython3.12-stdlib/example.py",
+            ]
+        )
+
+    monkeypatch.setattr(runtime, "query", list_sources)
+    assert runtime.standard_library_sources() == {"ssl.py", "http/client.py"}
+
+
+@pytest.mark.parametrize("age", [None, -1, 3600, 48 * 3600 + 1])
+def test_apt_freshness(runtime, monkeypatch, tmp_path, age):
+    stamp = tmp_path / "update-success-stamp"
+    now = 1_800_000_000
+    monkeypatch.setattr(runtime, "APT_UPDATE_STAMP", stamp)
+    monkeypatch.setattr(runtime.time, "time", lambda: now)
+    if age is not None:
+        stamp.touch()
+        os.utime(stamp, (now - age, now - age))
+    if age == 3600:
+        runtime.check_apt_freshness()
+    else:
+        with pytest.raises(ValueError, match="APT-Listenabruf"):
+            runtime.check_apt_freshness()
+
+
+@pytest.mark.parametrize("apt_error", [False, True])
+def test_maintenance_always_runs_host_check(runtime, monkeypatch, capsys, apt_error):
+    data = {"host": {}}
+    checked = []
+
+    def updates(actual):
+        assert actual is data
+        if apt_error:
+            raise subprocess.CalledProcessError(4, "apt-cache")
+
+    monkeypatch.setattr(runtime, "check_apt_freshness", lambda: None)
+    monkeypatch.setattr(runtime, "check_updates", updates)
+    monkeypatch.setattr(runtime, "check_host", checked.append)
+    assert runtime.check_maintenance(data) == int(apt_error)
+    assert checked == [data]
+    output = capsys.readouterr()
+    assert "Reader-Bauhost: OK" in output.out
+    assert ("APT-Paketstände" in output.err) is apt_error
 
 
 @pytest.mark.parametrize("change", ["tamper", "remove", "extra", "symlink", "archive"])

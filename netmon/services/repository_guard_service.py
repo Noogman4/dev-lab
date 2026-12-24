@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import glob
 import os
+import re
 import shutil
 import subprocess
 import json
@@ -274,7 +275,6 @@ class RepositoryGuardService:
             scheme = str(source.get("scheme") or "").strip().lower()
             components = list(source.get("components") or [])
             signed_by = str(source.get("signed_by") or "").strip()
-            signed_by_paths = list(source.get("signed_by_paths") or [])
             signed_by_embedded = bool(source.get("signed_by_embedded", False))
             origin_class = str(source.get("origin_class") or "").strip()
             source_kind = str(source.get("kind") or "").strip().lower()
@@ -370,7 +370,7 @@ class RepositoryGuardService:
                     )
                 )
             elif signed_by and not signed_by_embedded:
-                for keyring_path in signed_by_paths or [signed_by]:
+                for keyring_path in self._extract_signed_by_paths(signed_by):
                     if not self._is_absolute_keyring_path(keyring_path):
                         findings.append(
                             self._finding(
@@ -1113,8 +1113,11 @@ class RepositoryGuardService:
             return []
         if self._signed_by_is_embedded_key(raw):
             return []
-        separators_normalized = raw.replace(",", " ")
-        return [part.strip() for part in separators_normalized.split() if part.strip()]
+        # APT accepts full fingerprints and an optional ! to select the key itself.
+        entries = raw.replace(",", " ").split() or [raw]
+        return [
+            entry for entry in entries if not re.fullmatch(r"[0-9a-fA-F]{40}!?", entry)
+        ]
 
     def _signed_by_is_embedded_key(self, signed_by: str) -> bool:
         raw = str(signed_by or "").strip()

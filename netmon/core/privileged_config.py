@@ -158,6 +158,20 @@ def is_deb822_source(path):
     )
 
 
+def is_local_apt_source_path(path):
+    return (
+        path == APT_SOURCE_LIST
+        or is_deb822_source(path)
+        or bool(
+            path
+            and re.fullmatch(
+                re.escape(APT_SOURCE_PARTS) + r"/[A-Za-z0-9_-][A-Za-z0-9._-]*\.list",
+                path,
+            )
+        )
+    )
+
+
 def apt_enabled_draft(content, enabled):
     """Change only Enabled fields, retaining the rest of the Deb822 file."""
     value = "yes" if enabled else "no"
@@ -195,8 +209,8 @@ def apt_enabled_draft(content, enabled):
 
 def require_local_apt_source(path):
     """Check dpkg ownership before offering or performing a source change."""
-    if not is_deb822_source(path):
-        raise ValueError("Nur vorhandene .sources-Dateien sind bearbeitbar.")
+    if not is_local_apt_source_path(path):
+        raise ValueError("Diese APT-Quelldatei ist nicht bearbeitbar.")
     try:
         result = subprocess.run(
             ["/usr/bin/dpkg-query", "--admindir=/var/lib/dpkg", "--search", path],
@@ -259,6 +273,50 @@ def apt_source_set_digest(sources):
         (path, hashlib.sha256(data).hexdigest()) for path, data in sources.items()
     )
     return hashlib.sha256(json.dumps(entries).encode("ascii")).hexdigest()
+
+
+def apt_source_removal_draft(path, original, line_no):
+    """Remove exactly one line or Deb822 stanza from a captured source file."""
+    if not is_local_apt_source_path(path) or b"\0" in original:
+        raise ValueError("Ungültige APT-Quelldatei.")
+    lines = original.splitlines(keepends=True)
+    start = line_no - 1
+    if not 0 <= start < len(lines) or not lines[start].strip():
+        raise ValueError("APT-Eintrag fehlt. Bitte neu scannen.")
+
+    end = start + 1
+    if is_deb822_source(path):
+        if start and lines[start - 1].strip():
+            raise ValueError("APT-Auswahl steht nicht am Anfang eines Abschnitts.")
+        while end < len(lines) and lines[end].strip():
+            end += 1
+        if not any(
+            re.match(rb"(?i)^Types:[ \t]*\S", line) for line in lines[start:end]
+        ):
+            raise ValueError("Der Abschnitt enthält keine APT-Quelle.")
+    elif not re.match(rb"^[ \t]*(?:#[ \t]*)?deb(?:-src)?[ \t]+", lines[start]):
+        raise ValueError("Die Zeile enthält keine APT-Quelle.")
+
+    removed = b"".join(lines[start:end])
+    draft = b"".join(lines[:start] + lines[end:])
+    return removed, draft if draft.strip() or path == APT_SOURCE_LIST else None
+
+
+def remove_apt_source_config(path, line_no, source_set_digest, *, run_cmd_fn=None):
+    if (
+        not is_local_apt_source_path(path)
+        or not 1 <= line_no <= MAX_CONTENT
+        or not re.fullmatch(r"[0-9a-f]{64}", source_set_digest)
+    ):
+        raise ValueError("Ungültige APT-Datei, Zeile oder Prüfwert.")
+    if run_cmd_fn is None and not hosts_save_available():
+        return 1, "Protected installed root helper required"
+    return _run_helper(
+        ["--remove-apt-source", path, str(line_no), source_set_digest],
+        "",
+        run_cmd_fn,
+        20,
+    )
 
 
 def save_apt_source_config(path, content, source_set_digest, *, run_cmd_fn=None):
@@ -473,18 +531,20 @@ def _replace_hosts(data, original_digest):
     return _replace_reviewed_file(HOSTS, data, original_digest, backup_kind="hosts")
 
 
+def _verify_apt_source_set(path, original, source_set_digest):
+    sources = read_apt_source_set()
+    if (
+        sources.get(path) != original
+        or apt_source_set_digest(sources) != source_set_digest
+    ):
+        raise ValueError("APT-Quellen wurden inzwischen geändert. Bitte neu prüfen.")
+
+
 def _replace_apt_source(path, data, source_set_digest):
     require_local_apt_source(path)
 
     def verify(original):
-        sources = read_apt_source_set()
-        if (
-            sources.get(path) != original
-            or apt_source_set_digest(sources) != source_set_digest
-        ):
-            raise ValueError(
-                "APT-Quellen wurden inzwischen geändert. Bitte neu prüfen."
-            )
+        _verify_apt_source_set(path, original, source_set_digest)
 
     def validate(original):
         content = original.decode("utf-8")
@@ -502,9 +562,36 @@ def _replace_apt_source(path, data, source_set_digest):
     )
 
 
+def _remove_apt_source(path, line_no, source_set_digest):
+    require_local_apt_source(path)
+
+    def verify(original):
+        _verify_apt_source_set(path, original, source_set_digest)
+
+    return _replace_reviewed_file(
+        path,
+        None,
+        backup_kind="apt",
+        validate=verify,
+        verify=verify,
+        derive_draft=lambda original: apt_source_removal_draft(path, original, line_no)[
+            1
+        ],
+    )
+
+
 def _replace_reviewed_file(
-    path, data, original_digest=None, *, backup_kind, validate=None, verify=None
+    path,
+    data,
+    original_digest=None,
+    *,
+    backup_kind,
+    validate=None,
+    verify=None,
+    derive_draft=None,
 ):
+    if data is None and derive_draft is None:
+        raise ValueError("Ungültiger Konfigurationsentwurf.")
     directory = _destination_directory(path)
     name = Path(path).name
     nonce = secrets.token_hex(16)
@@ -522,14 +609,17 @@ def _replace_reviewed_file(
             raise ValueError("Datei wurde inzwischen geändert. Bitte neu laden.")
         if validate is not None:
             validate(original)
-        _write_reviewed_staging(
-            directory,
-            staging,
-            data,
-            gid=info.st_gid,
-            mode=stat.S_IMODE(info.st_mode),
-            attrs=attrs,
-        )
+        if derive_draft is not None:
+            data = derive_draft(original)
+        if data is not None:
+            _write_reviewed_staging(
+                directory,
+                staging,
+                data,
+                gid=info.st_gid,
+                mode=stat.S_IMODE(info.st_mode),
+                attrs=attrs,
+            )
         try:
             _write_reviewed_staging(
                 directory, backup, original, gid=0, mode=0o600, attrs={}
@@ -545,9 +635,13 @@ def _replace_reviewed_file(
                 or latest_attrs != attrs
             ):
                 raise ValueError("Datei wurde inzwischen geändert. Bitte neu laden.")
-            os.replace(staging, name, src_dir_fd=directory, dst_dir_fd=directory)
+            if data is None:
+                os.unlink(name, dir_fd=directory)
+            else:
+                os.replace(staging, name, src_dir_fd=directory, dst_dir_fd=directory)
         except BaseException:
-            os.unlink(staging, dir_fd=directory)
+            if data is not None:
+                os.unlink(staging, dir_fd=directory)
             raise
         try:
             os.fsync(directory)
@@ -567,6 +661,14 @@ def main(arguments=None):
             if arguments[1] not in PROTECTED_READ_PATHS:
                 raise ValueError("Destination not allowed")
             print(json.dumps(_read_system_config(arguments[1])))
+            return 0
+        if len(arguments) == 4 and arguments[0] == "--remove-apt-source":
+            _, path, line, digest = arguments
+            if not re.fullmatch(r"[1-9][0-9]{0,6}", line) or not re.fullmatch(
+                r"[0-9a-f]{64}", digest
+            ):
+                raise ValueError("Ungültige APT-Zeile oder Prüfwert.")
+            print(_remove_apt_source(path, int(line), digest))
             return 0
         hosts_write = (
             len(arguments) == 3

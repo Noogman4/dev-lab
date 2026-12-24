@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,9 @@ STDLIB = Path("/usr/lib/python3.12")
 LIBDIR = Path("/usr/lib/x86_64-linux-gnu")
 DYNLOAD = "python3.12/lib-dynload"
 PACKAGE = re.compile(r"[a-z0-9][a-z0-9+.-]+(?::amd64)?")
+STDLIB_PACKAGES = ("libpython3.12-minimal:amd64", "libpython3.12-stdlib:amd64")
+APT_UPDATE_STAMP = Path("/var/lib/apt/periodic/update-success-stamp")
+APT_MAX_AGE = 48 * 60 * 60
 
 
 def sha(path):
@@ -72,6 +76,18 @@ def runtime_path(name):
     return LIBDIR / relative.name
 
 
+def standard_library_sources():
+    """Cover Debian's Python sources, including modules frozen inside the launcher."""
+    sources = set()
+    for name in query("dpkg-query", "-L", *STDLIB_PACKAGES).splitlines():
+        path = Path(name)
+        if path.suffix == ".py" and path.is_relative_to(STDLIB):
+            sources.add(path.relative_to(STDLIB).as_posix())
+    if not sources:
+        raise ValueError("Keine Python-Standardbibliothek in der Paketdatenbank")
+    return sources
+
+
 def build_host(libraries, modules):
     import ensurepip
 
@@ -93,7 +109,7 @@ def build_host(libraries, modules):
         }
     )
     for name in modules:
-        if not re.fullmatch(r"(?:\w+/)*\w+\.py", name):
+        if not re.fullmatch(r"(?:\w+/)*[\w-]+\.py", name):
             raise ValueError(f"Ungültiger Modulname {name}")
         paths["stdlib/" + name] = STDLIB / name
     resolved = {name: str(p.resolve(strict=True)) for name, p in paths.items()}
@@ -226,10 +242,11 @@ def inventory(wheels, repository, *, root=None):
         internal = tree / "opt" / READER / "_internal"
         files = native_files(internal)
         with zipfile.ZipFile(internal / "base_library.zip") as archive:
-            modules = sorted(name.removesuffix("c") for name in archive.namelist())
+            modules = {name.removesuffix("c") for name in archive.namelist()}
+        modules.update(standard_library_sources())
         from_wheels = wheel_files(wheels, files, lock, root=root)
         libraries = sorted(files.keys() - from_wheels.keys() - {"base_library.zip"})
-        host = build_host(libraries, modules)
+        host = build_host(libraries, sorted(modules))
         for name in libraries:
             if host["files"][name]["sha256"] != files[name]:
                 raise ValueError(f"Abweichende Systembibliothek {name}")
@@ -325,6 +342,32 @@ def check_updates(data):
         raise ValueError("Reader-Neubau prüfen. " + ", ".join(alerts))
 
 
+def check_apt_freshness():
+    try:
+        age = time.time() - APT_UPDATE_STAMP.stat().st_mtime
+    except FileNotFoundError as exc:
+        raise ValueError("Letzter erfolgreicher APT-Listenabruf unbelegt.") from exc
+    if not 0 <= age <= APT_MAX_AGE:
+        raise ValueError("APT-Listenabruf älter als 48 Stunden oder Uhrzeit ungültig.")
+
+
+def check_maintenance(data):
+    failed = False
+    for label, check, args in (
+        ("APT-Listenalter", check_apt_freshness, ()),
+        ("APT-Paketstände", check_updates, (data,)),
+        ("Reader-Bauhost", check_host, (data,)),
+    ):
+        try:
+            check(*args)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            print(f"{label}: {exc}", file=sys.stderr)
+            failed = True
+        else:
+            print(f"{label}: OK")
+    return int(failed)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
@@ -333,12 +376,15 @@ def main():
     )
     group.add_argument("--check-host", action="store_true")
     group.add_argument("--check-updates", action="store_true")
+    group.add_argument("--check-maintenance", action="store_true")
     args = parser.parse_args()
     if args.inventory:
         print(json.dumps(inventory(*args.inventory), sort_keys=True, indent=2))
     elif args.check_host:
         check_host(load_inventory())
         print("Reader-Bauhost entspricht dem Herkunftsnachweis.")
+    elif args.check_maintenance:
+        return check_maintenance(load_inventory())
     else:
         check_updates(load_inventory())
         print("Kein neuerer Paketstand im lokalen APT-Index gefunden.")
@@ -346,6 +392,6 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(f"Reader: {exc}")

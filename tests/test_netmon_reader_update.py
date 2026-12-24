@@ -200,8 +200,7 @@ def test_timer_only_checks_local_inputs():
     timer = (units / "netmon-reader-check@.timer").read_text()
     assert "WorkingDirectory=%f" in service
     assert [line for line in service.splitlines() if line.startswith("Exec")] == [
-        f"ExecStart=/usr/bin/python3 -IB scripts/netmon_reader_runtime.py --check-{check}"
-        for check in ("updates", "host")
+        "ExecStart=/usr/bin/python3 -IB scripts/netmon_reader_runtime.py --check-maintenance"
     ]
     assert "OnCalendar=daily" in timer
     assert "Persistent=true" in timer

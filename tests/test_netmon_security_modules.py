@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from types import SimpleNamespace
 
 from netmon.features import security_monitoring_controller
 from tools.netmon_security_parser import NetmonSecurityParser
@@ -751,6 +752,26 @@ def test_collected_device_watch_paths_handles_empty_sources(monkeypatch):
     assert security_monitoring_controller._collected_device_watch_paths() == []
 
 
+def test_device_watch_paths_excludes_directories_and_the_combined_mouse(monkeypatch):
+    controller = security_monitoring_controller
+    monkeypatch.setattr(
+        controller,
+        "_collected_device_watch_paths",
+        lambda: [
+            "/dev/input/by-id",
+            "/dev/input/by-path",
+            "/dev/input/mice",
+            "/sys/class/input/mice",
+            "/dev/input/event12",
+            "/dev/input/mouse2",
+        ],
+    )
+    assert controller.device_watch_paths() == [
+        "/dev/input/event12",
+        "/dev/input/mouse2",
+    ]
+
+
 def test_append_device_event_for_path_uses_device_type_from_mapping(monkeypatch):
     events = []
 
@@ -762,7 +783,7 @@ def test_append_device_event_for_path_uses_device_type_from_mapping(monkeypatch)
     monkeypatch.setattr(
         security_monitoring_controller,
         "_append_device_change_event",
-        lambda sink, _app, kind, change, path, device_type: sink.append(
+        lambda sink, _app, kind, change, path, device_type, *, known: sink.append(
             (kind, change, path, device_type)
         ),
     )
@@ -800,7 +821,7 @@ def test_append_device_event_for_path_passes_default_device_type_through(monkeyp
     monkeypatch.setattr(
         security_monitoring_controller,
         "_append_device_change_event",
-        lambda sink, _app, kind, change, path, device_type: sink.append(
+        lambda sink, _app, kind, change, path, device_type, *, known: sink.append(
             (kind, change, path, device_type)
         ),
     )
@@ -823,8 +844,8 @@ def test_append_device_events_for_paths_sorts_and_forwards_each_path(monkeypatch
     monkeypatch.setattr(
         security_monitoring_controller,
         "_append_device_event_for_path",
-        lambda events, app, mapping, kind, change, path: calls.append(
-            (events, app, mapping, kind, change, path)
+        lambda events, app, mapping, kind, change, path, *, known: calls.append(
+            (events, app, mapping, kind, change, path, known)
         ),
     )
 
@@ -839,11 +860,12 @@ def test_append_device_events_for_paths_sorts_and_forwards_each_path(monkeypatch
         "DEVICE NEW",
         "new",
         {"/dev/input/event2", "/dev/input/event1"},
+        {"/dev/input/event2"},
     )
 
     assert calls == [
-        (events, app, mapping, "DEVICE NEW", "new", "/dev/input/event1"),
-        (events, app, mapping, "DEVICE NEW", "new", "/dev/input/event2"),
+        (events, app, mapping, "DEVICE NEW", "new", "/dev/input/event1", False),
+        (events, app, mapping, "DEVICE NEW", "new", "/dev/input/event2", True),
     ]
 
 
@@ -874,8 +896,8 @@ def test_append_device_change_events_delegates_added_and_removed_paths(monkeypat
     monkeypatch.setattr(
         security_monitoring_controller,
         "_append_device_events_for_paths",
-        lambda events, app, mapping, kind, change, paths: calls.append(
-            (events, app, mapping, kind, change, paths)
+        lambda events, app, mapping, kind, change, paths, known: calls.append(
+            (events, app, mapping, kind, change, paths, known)
         ),
     )
 
@@ -894,8 +916,8 @@ def test_append_device_change_events_delegates_added_and_removed_paths(monkeypat
     )
 
     assert calls == [
-        (events, app, current, "DEVICE NEW", "new", {"/dev/input/event2"}),
-        (events, app, baseline, "DEVICE REMOVED", "removed", {"/dev/input/event1"}),
+        (events, app, current, "DEVICE NEW", "new", {"/dev/input/event2"}, ()),
+        (events, app, baseline, "DEVICE REMOVED", "removed", {"/dev/input/event1"}, ()),
     ]
 
 
@@ -941,60 +963,145 @@ def test_device_change_path_sets_handles_empty_mappings():
     )
 
 
-def test_device_scan_context_returns_current_baseline_and_diff_sets(monkeypatch):
-    app = object()
-
-    monkeypatch.setattr(
-        security_monitoring_controller,
-        "_current_device_state",
-        lambda current_app: {"/dev/input/event1": "same", "/dev/input/event2": "new"},
-    )
-    monkeypatch.setattr(
-        security_monitoring_controller,
-        "_device_baseline",
-        lambda current_app: {"/dev/input/event0": "old", "/dev/input/event1": "same"},
-    )
-    monkeypatch.setattr(
-        security_monitoring_controller,
-        "_device_change_path_sets",
-        lambda baseline, current: (
-            set(baseline),
-            set(current),
-            {"/dev/input/event2"},
-            {"/dev/input/event0"},
-        ),
-    )
-
-    assert security_monitoring_controller._device_scan_context(app) == (
-        {"/dev/input/event1": "same", "/dev/input/event2": "new"},
-        {"/dev/input/event0": "old", "/dev/input/event1": "same"},
-        {"/dev/input/event2"},
-        {"/dev/input/event0"},
+def _device_test_app(paths, baseline_path=""):
+    controller = security_monitoring_controller
+    return SimpleNamespace(
+        _device_watch_paths=lambda: list(paths),
+        _device_type_from_path=controller.device_type_from_path,
+        _security_create_device_event=controller.security_create_device_event,
+        _integrity_watch_files=lambda: [],
+        security_baseline_path=str(baseline_path),
     )
 
 
-def test_device_scan_context_handles_empty_current_and_baseline(monkeypatch):
+def test_saved_device_is_recognized_when_its_event_number_changes(
+    tmp_path, monkeypatch
+):
+    controller = security_monitoring_controller
+    sys_class = tmp_path / "class-input"
+    sys_class.mkdir()
+    node = tmp_path / "input6"
+    (node / "id").mkdir(parents=True)
+    for relative, value in {
+        "id/vendor": "1234",
+        "id/product": "5678",
+        "id/bustype": "0003",
+        "name": "Example keyboard",
+        "phys": "usb-port/input0",
+    }.items():
+        (node / relative).write_text(value, encoding="utf-8")
+    (sys_class / "input6").symlink_to(node, target_is_directory=True)
+    for event in ("event1", "event8"):
+        (sys_class / event).mkdir()
+        (sys_class / event / "device").symlink_to(node, target_is_directory=True)
     monkeypatch.setattr(
-        security_monitoring_controller,
-        "_current_device_state",
-        lambda _app: {},
-    )
-    monkeypatch.setattr(
-        security_monitoring_controller,
-        "_device_baseline",
-        lambda _app: {},
-    )
-    monkeypatch.setattr(
-        security_monitoring_controller,
-        "_device_change_path_sets",
-        lambda baseline, current: (set(), set(), set(), set()),
+        controller,
+        "_device_sysfs_base",
+        lambda path: str(sys_class / path.rsplit("/", 1)[-1]),
     )
 
-    assert security_monitoring_controller._device_scan_context(object()) == (
-        {},
-        {},
-        set(),
-        set(),
+    paths = ["/dev/input/event1", "/sys/class/input/event1", "/sys/class/input/input6"]
+    baseline = tmp_path / "baseline.json"
+    app = _device_test_app(paths, baseline)
+    controller.build_device_baseline(app)
+    assert controller.save_security_baseline(app)
+    assert len(set(app.device_baseline_identities.values())) == 1
+
+    paths[:] = [
+        "/dev/input/event8",
+        "/sys/class/input/event8",
+        "/sys/class/input/input6",
+    ]
+    restarted = _device_test_app(paths, baseline)
+    assert controller.load_security_baseline(restarted)
+    events = controller.scan_device_changes(restarted)
+    assert events and all(event["level"] == "INFO" for event in events)
+    assert any(event["type"] == "DEVICE NEW" for event in events)
+    assert controller._security_scan_alert_state([], [], [], events, []) == (
+        "green",
+        None,
+    )
+    assert all(
+        device["known_in_baseline"]
+        for device in controller.connected_device_inventory(restarted)
+    )
+    assert restarted.device_baseline == app.device_baseline
+    paths[:] = ["/sys/class/input/input6"]
+    controller.scan_device_changes(restarted)
+    paths.append("/dev/input/event8")
+    reconnected = controller.scan_device_changes(restarted)
+    assert len(reconnected) == 1
+    assert reconnected[0]["level"] == "INFO"
+    assert reconnected[0]["key"] not in {event["key"] for event in events}
+
+
+def test_ambiguous_device_identity_does_not_downgrade_a_new_device(monkeypatch):
+    controller = security_monitoring_controller
+    paths = ["/dev/input/event1"]
+    app = _device_test_app(paths)
+    monkeypatch.setattr(controller, "_device_identity", lambda path: ("same", path))
+    controller.build_device_baseline(app)
+    paths.append("/dev/input/event2")
+
+    events = controller.scan_device_changes(app)
+
+    assert events and all(event["level"] == "WARN" for event in events)
+    assert not any(
+        device["known_in_baseline"]
+        for device in controller.connected_device_inventory(app)
+    )
+
+
+def test_baseline_recognizes_multiple_input_nodes_of_one_physical_usb_device(
+    tmp_path, monkeypatch
+):
+    controller = security_monitoring_controller
+    sys_class = tmp_path / "class-input"
+    sys_class.mkdir()
+    usb_bus = tmp_path / "bus" / "usb"
+    usb_bus.mkdir(parents=True)
+    usb_device = tmp_path / "usb-device"
+    usb_device.mkdir()
+    (usb_device / "subsystem").symlink_to(usb_bus, target_is_directory=True)
+    (usb_device / "idVendor").write_text("1234", encoding="utf-8")
+    (usb_device / "idProduct").write_text("5678", encoding="utf-8")
+
+    for index in (12, 13):
+        node = usb_device / "hid" / "input" / f"input{index}"
+        (node / "id").mkdir(parents=True)
+        for relative, value in {
+            "id/vendor": "1234",
+            "id/product": "5678",
+            "id/bustype": "0003",
+            "name": "USB Mouse",
+            "phys": "usb-port/input1",
+        }.items():
+            (node / relative).write_text(value, encoding="utf-8")
+        (sys_class / f"input{index}").symlink_to(node, target_is_directory=True)
+        event = sys_class / f"event{index}"
+        event.mkdir()
+        (event / "device").symlink_to(node, target_is_directory=True)
+
+    monkeypatch.setattr(
+        controller,
+        "_device_sysfs_base",
+        lambda path: str(sys_class / path.rsplit("/", 1)[-1]),
+    )
+    paths = [
+        "/dev/input/event12",
+        "/dev/input/event13",
+        "/sys/class/input/input12",
+        "/sys/class/input/input13",
+    ]
+    app = _device_test_app(paths)
+
+    controller.build_device_baseline(app)
+
+    assert set(app.device_baseline_identities) == set(paths)
+    assert len(set(app.device_baseline_identities.values())) == 1
+    assert all(
+        device["known_in_baseline"]
+        for device in controller.connected_device_inventory(app)
     )
 
 
@@ -1648,48 +1755,39 @@ def test_run_security_input_access_scan_job_logs_error_and_finishes(monkeypatch)
     assert calls == [(app, [])]
 
 
-def test_finish_scan_device_changes_stores_current_baseline_and_returns_events(
-    monkeypatch,
-):
-    calls = []
-    app = object()
-    current = {"/dev/input/event0": "input-event"}
-    events = [{"type": "DEVICE NEW"}]
-
+def test_replaced_device_warns_and_stays_new_until_baseline_is_saved(monkeypatch):
+    controller = security_monitoring_controller
+    path = "/dev/input/event0"
+    app = _device_test_app([path])
+    current_identity = "first-device"
     monkeypatch.setattr(
-        security_monitoring_controller,
-        "_store_device_baseline",
-        lambda current_app, baseline: calls.append((current_app, baseline)),
+        controller, "_device_identity", lambda path: (current_identity, path)
     )
+    controller.build_device_baseline(app)
 
-    assert (
-        security_monitoring_controller._finish_scan_device_changes(
-            app,
-            current,
-            events,
-        )
-        is events
-    )
-    assert calls == [(app, current)]
+    current_identity = "replacement"
+    events = controller.scan_device_changes(app)
+
+    assert [(event["type"], event["level"]) for event in events] == [
+        ("DEVICE NEW", "WARN")
+    ]
+    assert controller.scan_device_changes(app) == []
+    assert not controller.connected_device_inventory(app)[0]["known_in_baseline"]
+    assert app.device_baseline_identities == {path: "first-device"}
+    controller.build_device_baseline(app)
+    assert controller.connected_device_inventory(app)[0]["known_in_baseline"]
 
 
-def test_finish_scan_device_changes_preserves_empty_event_list(monkeypatch):
-    monkeypatch.setattr(
-        security_monitoring_controller,
-        "_store_device_baseline",
-        lambda *_args: None,
-    )
+def test_automatic_baseline_does_not_approve_devices(monkeypatch):
+    controller = security_monitoring_controller
+    app = _device_test_app(["/dev/input/event0"])
+    monkeypatch.setattr(controller, "_device_identity", lambda path: ("device", path))
 
-    events = []
+    controller.build_device_baseline(app, confirm=False)
 
-    assert (
-        security_monitoring_controller._finish_scan_device_changes(
-            object(),
-            {},
-            events,
-        )
-        is events
-    )
+    assert app.device_baseline_identities == {}
+    assert controller.scan_device_changes(app) == []
+    assert not controller.connected_device_inventory(app)[0]["known_in_baseline"]
 
 
 def test_device_name_is_input_event_detects_event_prefix():
@@ -1905,43 +2003,54 @@ def test_run_security_baseline_build_runs_build_and_finish_steps(monkeypatch):
     monkeypatch.setattr(
         security_monitoring_controller,
         "_build_all_security_baselines",
-        lambda current_app: calls.append(("build", current_app)),
+        lambda current_app, *, confirm_devices: calls.append(("build", current_app)),
     )
     monkeypatch.setattr(
         security_monitoring_controller,
         "_finish_security_build_baseline",
-        lambda current_app: calls.append(("finish", current_app)),
+        lambda current_app, *, saved: calls.append(("finish", current_app, saved)),
+    )
+    monkeypatch.setattr(
+        security_monitoring_controller,
+        "_save_security_baseline_callback_safe",
+        lambda current_app: calls.append(("save", current_app)) or True,
     )
 
     assert security_monitoring_controller._run_security_baseline_build(app) is None
-    assert calls == [("build", app), ("finish", app)]
+    assert calls == [("build", app), ("save", app), ("finish", app, True)]
 
 
-def test_finish_security_build_baseline_delegates_to_rebuild_followups(monkeypatch):
-    calls = []
-    app = object()
-
+def test_failed_baseline_save_does_not_approve_changed_device(monkeypatch):
+    controller = security_monitoring_controller
+    path = "/dev/input/event0"
+    app = _device_test_app([path])
+    app.device_baseline_identities = {path: "confirmed"}
+    app.device_baseline = {path: "input-event"}
+    app.build_integrity_baseline = lambda: None
+    app.build_input_access_baseline = lambda: None
+    app.build_device_baseline = lambda *, confirm: controller.build_device_baseline(
+        app, confirm=confirm
+    )
+    app._save_security_baseline = lambda: False
+    logged = []
+    app.log = logged.append
     monkeypatch.setattr(
-        security_monitoring_controller,
-        "_run_security_baseline_rebuild_followups",
-        lambda current_app: calls.append(current_app),
+        controller, "_device_identity", lambda _path: ("replacement", path)
     )
 
-    assert security_monitoring_controller._finish_security_build_baseline(app) is None
-    assert calls == [app]
+    controller.security_build_baseline(app)
+
+    assert app.device_baseline_identities == {path: "confirmed"}
+    assert not controller.connected_device_inventory(app)[0]["known_in_baseline"]
+    assert logged == ["Security-Baseline konnte nicht gespeichert werden."]
 
 
-def test_run_security_baseline_rebuild_followups_preserves_execution_order(
+def test_finish_security_baseline_preserves_execution_order(
     monkeypatch,
 ):
     calls = []
     app = type("DummyApp", (), {"log": lambda self, message: calls.append(message)})()
 
-    monkeypatch.setattr(
-        security_monitoring_controller,
-        "_save_security_baseline_callback_safe",
-        lambda current_app: calls.append(("save", current_app)),
-    )
     monkeypatch.setattr(
         security_monitoring_controller,
         "_refresh_connected_devices_safe",
@@ -1959,11 +2068,10 @@ def test_run_security_baseline_rebuild_followups_preserves_execution_order(
     )
 
     assert (
-        security_monitoring_controller._run_security_baseline_rebuild_followups(app)
+        security_monitoring_controller._finish_security_build_baseline(app, saved=True)
         is None
     )
     assert calls == [
-        ("save", app),
         ("devices", app),
         "rebuilt",
         ("table", app),
@@ -2059,7 +2167,7 @@ def test_build_all_security_baselines_runs_all_builders_in_order():
         def build_integrity_baseline(self):
             calls.append("integrity")
 
-        def build_device_baseline(self):
+        def build_device_baseline(self, *, confirm):
             calls.append("device")
 
         def build_input_access_baseline(self):
@@ -2077,7 +2185,7 @@ def test_build_all_security_baselines_runs_input_builder_last():
         def build_integrity_baseline(self):
             calls.append("integrity")
 
-        def build_device_baseline(self):
+        def build_device_baseline(self, *, confirm):
             calls.append("device")
 
         def build_input_access_baseline(self):
@@ -2088,17 +2196,12 @@ def test_build_all_security_baselines_runs_input_builder_last():
     assert calls[-1] == "input"
 
 
-def test_finish_security_build_baseline_runs_save_refresh_log_and_refresh(
+def test_finish_security_build_baseline_refreshes_views(
     monkeypatch,
 ):
     calls = []
     app = type("DummyApp", (), {"log": lambda self, message: calls.append(message)})()
 
-    monkeypatch.setattr(
-        security_monitoring_controller,
-        "_save_security_baseline_callback_safe",
-        lambda _app: calls.append("save") or True,
-    )
     monkeypatch.setattr(
         security_monitoring_controller,
         "_refresh_connected_devices_safe",
@@ -2115,9 +2218,9 @@ def test_finish_security_build_baseline_runs_save_refresh_log_and_refresh(
         lambda _app: calls.append("table") or True,
     )
 
-    security_monitoring_controller._finish_security_build_baseline(app)
+    security_monitoring_controller._finish_security_build_baseline(app, saved=True)
 
-    assert calls == ["save", "devices", "rebuilt", "table"]
+    assert calls == ["devices", "rebuilt", "table"]
 
 
 def test_finish_security_build_baseline_logs_even_without_callbacks(monkeypatch):
@@ -2145,9 +2248,9 @@ def test_finish_security_build_baseline_logs_even_without_callbacks(monkeypatch)
         lambda _app: False,
     )
 
-    security_monitoring_controller._finish_security_build_baseline(app)
+    security_monitoring_controller._finish_security_build_baseline(app, saved=False)
 
-    assert calls == ["rebuilt"]
+    assert calls == ["Security-Baseline konnte nicht gespeichert werden."]
 
 
 def test_export_security_logs_counts_portscan_case_insensitively(tmp_path, monkeypatch):
@@ -4729,6 +4832,7 @@ def test_save_security_baseline_callback_safe_calls_save_callback():
     class DummyApp:
         def _save_security_baseline(self):
             calls.append("saved")
+            return True
 
     assert (
         security_monitoring_controller._save_security_baseline_callback_safe(DummyApp())
@@ -6431,7 +6535,9 @@ def test_append_integrity_change_event_handles_missing_values():
     assert events == [("FILE DELETED", "missing.txt", "||")]
 
 
-def test_append_device_change_event_appends_created_event():
+def test_append_device_change_event_appends_created_event(monkeypatch):
+    monkeypatch.setattr(security_monitoring_controller.time, "time_ns", lambda: 42)
+
     class DummyApp:
         @staticmethod
         def _security_create_device_event(kind, path, device_type, token):
@@ -6458,12 +6564,14 @@ def test_append_device_change_event_appends_created_event():
             "kind": "DEVICE NEW",
             "path": "/dev/input/event0",
             "device_type": "input-event",
-            "token": "new|input-event",
+            "token": "new|input-event|42",
         }
     ]
 
 
-def test_append_device_change_event_handles_plain_values():
+def test_append_device_change_event_handles_plain_values(monkeypatch):
+    monkeypatch.setattr(security_monitoring_controller.time, "time_ns", lambda: 42)
+
     class DummyApp:
         @staticmethod
         def _security_create_device_event(kind, path, device_type, token):
@@ -6481,7 +6589,7 @@ def test_append_device_change_event_handles_plain_values():
     )
 
     assert events == [
-        ("DEVICE REMOVED", "/dev/input/event1", "unknown", "removed|unknown")
+        ("DEVICE REMOVED", "/dev/input/event1", "unknown", "removed|unknown|42")
     ]
 
 
@@ -9232,7 +9340,7 @@ def test_connected_device_inventory_prefers_dev_input_paths(monkeypatch):
     inventory = security_monitoring_controller.connected_device_inventory(DummyApp())
 
     assert inventory[0]["path"] == "/dev/input/event0"
-    assert inventory[0]["known_in_baseline"] is True
+    assert inventory[0]["known_in_baseline"] is False
     assert any(item["sys_name"] == "mouse0" for item in inventory)
 
 

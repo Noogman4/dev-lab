@@ -39,8 +39,10 @@ except ModuleNotFoundError:
 
 from ._core import (
     _app_callback,
+    _app_dict_value,
     _app_logger,
     _app_tr,
+    _app_value,
     _append_device_change_event,
     _append_input_access_change_event,
     _append_integrity_change_event,
@@ -56,6 +58,7 @@ from ._core import (
     _integrity_baseline,
     _integrity_entry,
     _integrity_scan_state,
+    _known_device_paths,
     _mapping_path_sets,
     _normalized_device_name,
     _refresh_connected_devices_safe,
@@ -67,14 +70,18 @@ from ._core import (
     _security_export_blocks_for_app,
     _security_export_target,
     _security_export_write_blocks,
+    _security_event_is_relevant,
     _security_monitoring_log_message,
     _security_scan_log_message,
     _store_device_baseline,
     _store_input_access_baseline,
     _store_integrity_baseline,
+    _unique_device_identities,
     _write_security_baseline,
     security_integrity_ignore_path,
 )
+
+_DEVICE_SCAN_LOCK = threading.RLock()
 
 
 def _ui_call_or_after(app, callback) -> None:
@@ -264,42 +271,57 @@ def _collected_device_watch_paths() -> list[str]:
     return devices
 
 
+def _is_device_watch_path(path: str) -> bool:
+    return os.path.basename(path) not in {"by-id", "by-path", "mice"}
+
+
 def device_watch_paths():
-    devices = _collected_device_watch_paths()
-    return _sorted_device_watch_paths(devices)
+    return _sorted_device_watch_paths(
+        path for path in _collected_device_watch_paths() if _is_device_watch_path(path)
+    )
 
 
 def _current_device_state(app) -> dict:
     return _device_type_mapping(app)
 
 
-def _device_scan_context(app) -> tuple[dict, dict, set[str], set[str]]:
-    current = _current_device_state(app)
-    baseline = _device_baseline(app)
-    _old_paths, _new_paths, added_paths, removed_paths = _device_change_path_sets(
-        baseline, current
-    )
-    return current, baseline, added_paths, removed_paths
+def build_device_baseline(app, *, confirm: bool = True):
+    with _DEVICE_SCAN_LOCK:
+        paths = _current_device_state(app)
+        identities = _unique_device_identities(paths)
+        app.device_observation = (paths, identities)
+        app.device_baseline_identities = identities if confirm else {}
+        return _store_device_baseline(app, paths)
 
 
-def build_device_baseline(app):
-    return _store_device_baseline(app, _current_device_state(app))
-
-
-def _append_device_event_for_path(events, app, mapping, kind, change, path) -> None:
+def _append_device_event_for_path(
+    events, app, mapping, kind, change, path, *, known=False
+) -> None:
     device_type = _device_type(mapping, path)
-    _append_device_change_event(events, app, kind, change, path, device_type)
+    _append_device_change_event(
+        events, app, kind, change, path, device_type, known=known
+    )
 
 
 def _append_device_events_for_paths(
-    events, app, mapping, kind: str, change: str, paths
+    events, app, mapping, kind: str, change: str, paths, known_paths=()
 ) -> None:
     for path in sorted(paths or []):
-        _append_device_event_for_path(events, app, mapping, kind, change, path)
+        _append_device_event_for_path(
+            events, app, mapping, kind, change, path, known=path in known_paths
+        )
 
 
 def _append_device_change_events(
-    events, app, current, baseline, added_paths, removed_paths
+    events,
+    app,
+    current,
+    previous,
+    added_paths,
+    removed_paths,
+    *,
+    known_current=(),
+    known_previous=(),
 ) -> None:
     _append_device_events_for_paths(
         events,
@@ -308,14 +330,16 @@ def _append_device_change_events(
         "DEVICE NEW",
         "new",
         added_paths,
+        known_current,
     )
     _append_device_events_for_paths(
         events,
         app,
-        baseline,
+        previous,
         "DEVICE REMOVED",
         "removed",
         removed_paths,
+        known_previous,
     )
 
 
@@ -324,11 +348,6 @@ def _device_change_path_sets(
 ) -> tuple[set[str], set[str], set[str], set[str]]:
     old_paths, new_paths = _mapping_path_sets(baseline, current)
     return old_paths, new_paths, new_paths - old_paths, old_paths - new_paths
-
-
-def _finish_scan_device_changes(app, current, events):
-    _store_device_baseline(app, current)
-    return events
 
 
 def _device_name_is_input_event(name: str) -> bool:
@@ -354,50 +373,102 @@ def _device_type_for_name(name: str) -> str:
 
 
 def scan_device_changes(app):
-    current, baseline, added_paths, removed_paths = _device_scan_context(app)
-    events = []
-
-    _append_device_change_events(
-        events, app, current, baseline, added_paths, removed_paths
-    )
-
-    return _finish_scan_device_changes(app, current, events)
+    with _DEVICE_SCAN_LOCK:
+        previous, previous_ids = _app_value(
+            app, "device_observation", (_device_baseline(app), {})
+        )
+        current = _current_device_state(app)
+        identities = _unique_device_identities(current)
+        old_paths, new_paths, added, removed = _device_change_path_sets(
+            previous, current
+        )
+        replaced = {
+            path
+            for path in old_paths & new_paths
+            if path in previous_ids and previous_ids[path] != identities.get(path)
+        }
+        events = []
+        _append_device_change_events(
+            events,
+            app,
+            current,
+            previous,
+            added | replaced,
+            removed,
+            known_current=_known_device_paths(app, identities),
+            known_previous=_known_device_paths(app, previous_ids),
+        )
+        app.device_observation = (current, identities)
+        return events
 
 
 def device_type_from_path(path):
     return _device_type_for_name(_normalized_device_name(path))
 
 
-def security_build_baseline(app):
-    _run_security_baseline_build(app)
+def security_build_baseline(app, *, confirm_devices=True):
+    _run_security_baseline_build(app, confirm_devices=confirm_devices)
 
 
-def _build_all_security_baselines(app) -> None:
+def _build_all_security_baselines(app, *, confirm_devices=True) -> None:
     app.build_integrity_baseline()
-    app.build_device_baseline()
+    app.build_device_baseline(confirm=confirm_devices)
     app.build_input_access_baseline()
 
 
-def _run_security_baseline_build(app) -> None:
-    _build_all_security_baselines(app)
-    _finish_security_build_baseline(app)
+def _run_security_baseline_build(app, *, confirm_devices=True) -> None:
+    with _DEVICE_SCAN_LOCK:
+        previous_paths = _device_baseline(app)
+        previous_identities = _app_dict_value(app, "device_baseline_identities")
+        saved = False
+        try:
+            _build_all_security_baselines(app, confirm_devices=confirm_devices)
+            saved = _save_security_baseline_callback_safe(app)
+        finally:
+            if not saved:
+                _store_device_baseline(app, previous_paths)
+                app.device_baseline_identities = previous_identities
+    _finish_security_build_baseline(app, saved=saved)
 
 
-def _finish_security_build_baseline(app) -> None:
-    _run_security_baseline_rebuild_followups(app)
-
-
-def _run_security_baseline_rebuild_followups(app) -> None:
-    _save_security_baseline_callback_safe(app)
+def _finish_security_build_baseline(app, *, saved: bool) -> None:
     _refresh_connected_devices_safe(app)
-    app.log(_security_baseline_rebuilt_log_message(app))
+    message = (
+        _security_baseline_rebuilt_log_message(app)
+        if saved
+        else _app_tr(
+            app,
+            "security_log_baseline_not_saved",
+            "Security-Baseline konnte nicht gespeichert werden.",
+        )
+    )
+    app.log(message)
     _refresh_security_table_callback_safe(app)
 
 
 def _restore_security_baselines(app, data: dict) -> dict:
     raw_integrity = data.get("integrity", {}) or {}
     _store_integrity_baseline(app, sanitize_integrity_baseline(app, raw_integrity))
-    _store_device_baseline(app, data.get("device", {}))
+    device_paths = _store_device_baseline(
+        app,
+        {
+            path: device_type
+            for path, device_type in (data.get("device", {}) or {}).items()
+            if _is_device_watch_path(path)
+        },
+    )
+    saved = data.get("device_identities")
+    identities = (
+        {
+            path: identity
+            for path, identity in saved.items()
+            if isinstance(identity, str) and _is_device_watch_path(path)
+        }
+        if isinstance(saved, dict)
+        else {}
+    )
+    app.device_baseline_identities = identities
+    app.device_observation = (device_paths, identities)
     _store_input_access_baseline(app, data.get("input_access", {}))
     app.lynis_security_baseline_state = dict(
         data.get("lynis_security_baseline", {}) or {}
@@ -513,7 +584,8 @@ def _run_security_baseline_save(app) -> bool:
 
 
 def save_security_baseline(app):
-    return _save_current_security_baseline_result(app)
+    with _DEVICE_SCAN_LOCK:
+        return _save_current_security_baseline_result(app)
 
 
 def build_input_access_baseline(app):
@@ -649,7 +721,9 @@ def security_create_file_event(kind, path, occurrence_token=None):
 
 def security_create_device_event(kind, path, devtype, occurrence_token=None):
     level = "INFO"
-    if os.path.basename(path).startswith("event"):
+    if devtype in {"input-event", "keyboard", "mouse"} or os.path.basename(
+        path
+    ).startswith("event"):
         level = "WARN"
 
     raw = f"Security: {kind} {path} ({devtype})"
@@ -892,7 +966,11 @@ def _security_scan_alert_state(
         for event in (new_events or [])
     ):
         return "yellow", "Neue BLOCK-Events"
-    if integrity_events or device_events or input_access_events:
+    if (
+        integrity_events
+        or input_access_events
+        or any(_security_event_is_relevant(event) for event in device_events or [])
+    ):
         return "yellow", "Datei-/Geräte-Änderung"
     return "green", None
 
@@ -1315,9 +1393,10 @@ def _run_security_device_scan_job(app) -> None:
     try:
         events = list(app.scan_device_changes() or [])
         if events:
-            color = "yellow"
-            alarm_text = "Datei-/Geräte-Änderung"
             feedback_message = f"{len(events)} Device-Änderung(en) erkannt."
+            if any(_security_event_is_relevant(event) for event in events):
+                color = "yellow"
+                alarm_text = "Datei-/Geräte-Änderung"
     except Exception as exc:
         app.log_safe(f"Device-Scan fehlgeschlagen: {exc}")
         feedback_message = f"Device-Scan fehlgeschlagen: {exc}"

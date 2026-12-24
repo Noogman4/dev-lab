@@ -1,5 +1,92 @@
+from types import SimpleNamespace
+
 from netmon.features import repository_guard_controller
 from netmon.services.repository_guard_service import RepositoryGuardService
+
+
+def test_delete_apt_source_uses_live_selection_and_requires_confirmation(monkeypatch):
+    controller = repository_guard_controller
+    source = {
+        "kind": "apt",
+        "file_path": "/etc/apt/sources.list.d/retired.sources",
+        "line_no": 1,
+        "uri": "https://fixture.invalid/retired",
+        "raw_line": "Types: deb\nURIs: https://fixture.invalid/retired",
+    }
+    other = dict(source, file_path="/etc/apt/sources.list.d/other.sources")
+    writes, confirmations, scans = [], [], []
+    approved = False
+    app = SimpleNamespace(
+        repository_guard_sources_tree=SimpleNamespace(
+            selection=lambda: ("repo-src-1",)
+        ),
+        repository_guard_visible_sources=[other, source],
+        repository_guard_selected_source=other,
+        repository_guard_last_result={"sources": [other, source]},
+        tr=lambda _key, fallback: fallback,
+        log=lambda _message: None,
+        ensure_sudo_session=lambda _title: True,
+        run_async=lambda worker, **_kwargs: worker(),
+    )
+
+    def ask(_title, prompt, **kwargs):
+        assert kwargs["default"] == "no"
+        confirmations.append(prompt)
+        return approved
+
+    def review(path, line, raw_line):
+        assert (path, line, raw_line) == (source["file_path"], 1, source["raw_line"])
+        return controller.system_files.FileCheck("ok"), "a" * 64, True
+
+    monkeypatch.setattr(controller.messagebox, "askyesno", ask)
+    monkeypatch.setattr(controller.messagebox, "showinfo", lambda *_a, **_k: None)
+    monkeypatch.setattr(
+        controller.privileged_config, "hosts_save_available", lambda: True
+    )
+    monkeypatch.setattr(controller.system_files, "review_apt_source_removal", review)
+    monkeypatch.setattr(
+        controller.privileged_config,
+        "remove_apt_source_config",
+        lambda *args: (
+            writes.append(args) or (0, "/etc/apt/sources.list.d/.netmon-apt-test.bak")
+        ),
+    )
+    monkeypatch.setattr(controller, "run_repository_guard_scan", scans.append)
+
+    controller.delete_selected_repository_guard_source(app)
+    assert writes == [] and scans == []
+    assert not app._repository_guard_delete_pending
+    assert source["file_path"] in confirmations[0]
+
+    approved = True
+    controller.delete_selected_repository_guard_source(app)
+    assert writes == [(source["file_path"], 1, "a" * 64)]
+    assert scans == [app]
+
+
+def test_delete_apt_source_does_not_remove_shared_deb822_stanza(monkeypatch):
+    controller = repository_guard_controller
+    source = {
+        "kind": "apt",
+        "file_path": "/etc/apt/sources.list.d/shared.sources",
+        "line_no": 1,
+    }
+    app = SimpleNamespace(
+        repository_guard_sources_tree=SimpleNamespace(
+            selection=lambda: ("repo-src-0",)
+        ),
+        repository_guard_visible_sources=[source],
+        repository_guard_last_result={"sources": [source, dict(source, suite="other")]},
+        tr=lambda _key, fallback: fallback,
+    )
+    errors = []
+    monkeypatch.setattr(
+        controller.messagebox,
+        "showerror",
+        lambda _title, text, **_: errors.append(text),
+    )
+    controller.delete_selected_repository_guard_source(app)
+    assert "mehrere APT-Quellen" in errors[0]
 
 
 def test_keyring_filter_matches_expected_codes():

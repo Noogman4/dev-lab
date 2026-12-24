@@ -8,7 +8,6 @@ import pwd
 import re
 import stat
 import subprocess
-import tempfile
 import time
 from dataclasses import dataclass
 from itertools import islice
@@ -74,7 +73,7 @@ _PSEUDO_FILESYSTEMS = {
 }
 
 
-def run_hdd_command(args, timeout=15, input_text=None):
+def run_hdd_command(args, timeout=15, input_text=None, *, pass_fds=()):
     """Run HDD tools with fixed system paths and no inherited process environment.
 
     UDisks uses the default system bus and the user's registered Polkit agent.
@@ -121,6 +120,7 @@ def run_hdd_command(args, timeout=15, input_text=None):
             check=False,
             shell=False,
             input=input_text,
+            pass_fds=pass_fds,
             env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C", "LC_ALL": "C"},
         )
     except subprocess.TimeoutExpired:
@@ -897,9 +897,12 @@ def unlock_device(identity, passphrase, runner):
     """Unlock only through UDisks policy; no generic sudo/cryptsetup fallback."""
     if not identity.is_luks or identity.source is not None:
         raise MountPolicyError("Device is not a locked LUKS container.")
-    # NamedTemporaryFile creates a private 0600 file. Never put the secret in argv.
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as key:
-        key.write(passphrase)
+    # udisksctl opens the inherited descriptor through procfs. The passphrase
+    # has no named file in the filesystem and is never a command argument.
+    fd = os.memfd_create("netmon-luks-key", os.MFD_CLOEXEC)
+    with open(fd, "wb") as key:
+        os.fchmod(fd, 0o600)
+        key.write(passphrase.encode("utf-8"))
         key.flush()
         revalidate(identity, runner)
         rc, _out = runner(
@@ -909,9 +912,10 @@ def unlock_device(identity, passphrase, runner):
                 "--block-device",
                 identity.device.path,
                 "--key-file",
-                key.name,
+                f"/proc/self/fd/{fd}",
             ],
             timeout=25,
+            pass_fds=(fd,),
         )
     if rc != 0:
         raise MountPolicyError(

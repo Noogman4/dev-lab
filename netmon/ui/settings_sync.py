@@ -287,6 +287,12 @@ def update_base_network_settings_from_app(app, *, new_language: str) -> None:
     settings["path_guard_autorun"] = bool(
         app_var_value(app, "var_path_guard_autorun", False)
     )
+    settings["roots_guard_autorun"] = bool(
+        app_var_value(app, "var_roots_guard_autorun", False)
+    )
+    settings["roots_guard_autorun_root"] = bool(
+        app_var_value(app, "var_roots_guard_autorun_root", False)
+    )
     settings["start_network_mode"] = "system"
     settings["start_vpn_profile"] = ""
     settings["dns_guard_enabled"] = bool(

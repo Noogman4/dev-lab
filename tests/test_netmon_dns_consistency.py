@@ -342,6 +342,7 @@ def test_on_light_click_routes_to_matching_tabs():
     app.tab_dns = object()
     app.tab_conn = object()
     app.tab_security = object()
+    app.tab_firewall = object()
     app.tab_lynis = object()
     app.tab_lynis_hardening = object()
     app.tab_path_guard = object()
@@ -371,11 +372,11 @@ def test_on_light_click_routes_to_matching_tabs():
     assert events == [
         ("select", app.tab_dns),
         ("select", app.tab_conn),
+        ("security", app.tab_firewall),
+        ("security", app.tab_firewall),
+        ("security", app.tab_firewall),
         ("security", app.tab_security),
-        ("security", app.tab_security),
-        ("security", app.tab_security),
-        ("security", app.tab_security),
-        ("security", app.tab_security),
+        ("security", app.tab_firewall),
         ("security", app.tab_path_guard),
         ("system", app.tab_vpn_slots),
         ("select", app.tab_dns),

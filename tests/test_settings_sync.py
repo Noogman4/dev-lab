@@ -436,6 +436,8 @@ def test_update_base_network_settings_from_app_normalizes_startup_and_dns():
         var_startup_guard_autorun=DummyVar(False),
         var_process_guard_autorun=DummyVar(True),
         var_path_guard_autorun=DummyVar(True),
+        var_roots_guard_autorun=DummyVar(True),
+        var_roots_guard_autorun_root=DummyVar(True),
         var_dns_guard_enabled=DummyVar(False),
         var_dnssec_mode=DummyVar(" STRICT "),
         var_isp_dns_fallback_profile=DummyVar(" Quad9 "),
@@ -449,6 +451,8 @@ def test_update_base_network_settings_from_app_normalizes_startup_and_dns():
     assert app.settings["startup_guard_autorun"] is False
     assert app.settings["process_guard_autorun"] is True
     assert app.settings["path_guard_autorun"] is True
+    assert app.settings["roots_guard_autorun"] is True
+    assert app.settings["roots_guard_autorun_root"] is True
     assert app.settings["start_network_mode"] == "system"
     assert app.settings["start_vpn_profile"] == ""
     assert app.settings["dns_guard_enabled"] is False

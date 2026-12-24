@@ -2,6 +2,8 @@ import pytest
 
 from netmon.services.repository_guard_service import RepositoryGuardService
 
+APT_FINGERPRINT = "0123456789ABCDEF0123456789ABCDEF01234567"
+
 
 @pytest.fixture(autouse=True)
 def private_flatpak_defaults(monkeypatch):
@@ -59,7 +61,7 @@ def test_scan_keeps_disabled_entries_as_notice_only(tmp_path):
 def test_collect_sources_parses_signed_by_option(tmp_path):
     sources_file = tmp_path / "thirdparty.list"
     sources_file.write_text(
-        "deb [arch=amd64 signed-by=/usr/share/keyrings/demo.gpg] "
+        f"deb [arch=amd64 signed-by=/usr/share/keyrings/demo.gpg,{APT_FINGERPRINT}!] "
         "https://example.invalid/repo stable main\n",
         encoding="utf-8",
     )
@@ -70,9 +72,54 @@ def test_collect_sources_parses_signed_by_option(tmp_path):
     assert errors == []
     assert len(sources) == 1
     assert sources[0]["options"]["arch"] == "amd64"
-    assert sources[0]["signed_by"] == "/usr/share/keyrings/demo.gpg"
+    assert sources[0]["signed_by"] == f"/usr/share/keyrings/demo.gpg,{APT_FINGERPRINT}!"
     assert sources[0]["signed_by_paths"] == ["/usr/share/keyrings/demo.gpg"]
     assert sources[0]["origin_class"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    "signed_by, paths, expected_warning",
+    [
+        (
+            f"/etc/apt/keyrings/demo.gpg {APT_FINGERPRINT}",
+            ["/etc/apt/keyrings/demo.gpg"],
+            None,
+        ),
+        (
+            f"/etc/apt/keyrings/missing.gpg\n {APT_FINGERPRINT.lower()}!",
+            ["/etc/apt/keyrings/missing.gpg"],
+            "repo_signed_by_missing_file",
+        ),
+        (f"{APT_FINGERPRINT}!", [], None),
+        (
+            APT_FINGERPRINT[:-1],
+            [APT_FINGERPRINT[:-1]],
+            "repo_signed_by_unexpected_path",
+        ),
+        (",,,", [",,,"], "repo_signed_by_unexpected_path"),
+    ],
+)
+def test_scan_distinguishes_signed_by_fingerprints_and_keyring_paths(
+    tmp_path, signed_by, paths, expected_warning
+):
+    sources_file = tmp_path / "example.sources"
+    sources_file.write_text(
+        "Types: deb\nURIs: https://example.invalid/repo\nSuites: stable\n"
+        f"Components: main\nSigned-By: {signed_by}\n",
+        encoding="utf-8",
+    )
+    service = RepositoryGuardService(
+        source_patterns=[str(sources_file)],
+        file_exists_fn=lambda path: path == "/etc/apt/keyrings/demo.gpg",
+    )
+
+    result = service.scan()
+
+    assert result["sources"][0]["signed_by_paths"] == paths
+    warnings = {finding["code"] for finding in result["findings"]}
+    assert warnings == {"repo_unknown_origin"} | (
+        {expected_warning} if expected_warning else set()
+    )
 
 
 def test_scan_reports_missing_signed_by_keyring_file(tmp_path):
@@ -97,7 +144,9 @@ def test_scan_reports_missing_signed_by_keyring_file(tmp_path):
 @pytest.mark.parametrize(
     "suite, should_warn", [("./", False), ("releases/amd64/", False), ("stable", True)]
 )
-def test_scan_only_requires_components_for_named_apt_suites(tmp_path, suite, should_warn):
+def test_scan_only_requires_components_for_named_apt_suites(
+    tmp_path, suite, should_warn
+):
     sources_file = tmp_path / "example.sources"
     sources_file.write_text(
         f"Types: deb\nURIs: https://example.invalid/repo\nSuites: {suite}\n",

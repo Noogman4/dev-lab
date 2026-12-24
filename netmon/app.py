@@ -44,7 +44,10 @@ from netmon.core import (  # noqa: E402 - needs the repo path above
     passive_sudo,
     projectm_archive,
 )
-from netmon.services import firewall_listener_service  # noqa: E402
+from netmon.services import (  # noqa: E402
+    firewall_listener_service,
+    networkmanager_connectivity,
+)
 from netmon.core.import_limits import load_bounded_json  # noqa: E402
 from netmon.core.tk_input_method import x_input_method_bypass  # noqa: E402
 from netmon.ui.button_sound import (  # noqa: E402
@@ -2530,6 +2533,8 @@ class App(TkBase):
         self.network_active_operation = ""
         self._network_op_owner = None
         self._network_op_depth = 0
+        self._internet_probe_results = queue.SimpleQueue()
+        self._internet_probe_pending = False
         self.network_ops_coordinator = None
         if NetworkOperationCoordinator is not None:
             self.network_ops_coordinator = NetworkOperationCoordinator(
@@ -3291,6 +3296,12 @@ class App(TkBase):
         )
         self.var_path_guard_autorun = tk.BooleanVar(
             value=bool(self.settings.get("path_guard_autorun", False))
+        )
+        self.var_roots_guard_autorun = tk.BooleanVar(
+            value=bool(self.settings.get("roots_guard_autorun", False))
+        )
+        self.var_roots_guard_autorun_root = tk.BooleanVar(
+            value=bool(self.settings.get("roots_guard_autorun_root", False))
         )
         self.autostart_var = tk.BooleanVar(value=self.is_autostart_enabled())
         self.radio_desktop_launcher_var = tk.BooleanVar(
@@ -4532,6 +4543,7 @@ class App(TkBase):
         self.l_startup_guard = self.make_light(amp_core, "Startup Guard")
         self.l_process_guard = self.make_light(amp_extra, "Process Guard")
         self.l_path_guard = self.make_light(amp_extra, "PATH Guard")
+        self.l_roots_baseline_guard = self.make_light(amp_extra, "Roots")
         self.l_capture = self.make_light(amp_extra, "Capture")
         self.l_game_mode = self.make_light(amp_extra, "Spielmodus")
         self._bind_light_click(self.l_inet, "connections")
@@ -4647,6 +4659,15 @@ class App(TkBase):
         self._bind_light_click(self.l_startup_guard, "startup_guard")
         self._bind_light_click(self.l_process_guard, "process_guard")
         self._bind_light_click(self.l_path_guard, "path_guard")
+        self._bind_light_click(
+            self.l_roots_baseline_guard, "roots", context_menu=self.show_roots_menu
+        )
+        roots_hint = self.tr(
+            "tooltip_roots_light",
+            "Left-click: open Roots\nRight-click: baseline actions",
+        )
+        for widget in (self.l_roots_baseline_guard[0], self.l_roots_baseline_guard[2]):
+            self.add_tooltip(widget, roots_hint)
         self._bind_light_click(self.l_capture, "capture")
         self._bind_light_click(self.l_game_mode, "game_mode")
         self.l_startup_guard[2].bind(
@@ -4887,7 +4908,13 @@ class App(TkBase):
         self._bind_light_click(self.l_dot, "dot")
         self._bind_light_click(self.l_ks, "killswitch")
         self._bind_light_click(self.l_sec, "security")
-        self._bind_light_click(self.l_ssh, "ssh")
+        self._bind_light_click(self.l_ssh, "ssh", context_menu=self.show_ssh_menu)
+        ssh_hint = self.tr(
+            "tooltip_ssh_light",
+            "Linksklick: Firewall öffnen\nRechtsklick: SSH-Regeln und Port Reality Check",
+        )
+        for widget in (self.l_ssh[0], self.l_ssh[2]):
+            self.add_tooltip(widget, ssh_hint)
         self._bind_light_click(self.l_ufw_log, "ufw_logging")
         self.l_dot[2].bind(
             "<Button-3>",
@@ -5319,6 +5346,12 @@ class App(TkBase):
                 "tooltip_port_reality_last",
                 "Öffnet den Firewall-Tab und zeigt den letzten Port Reality Check im Firewall-Kontext an.",
             ),
+        )
+        self._ssh_action_buttons = (
+            btn_ssh_add,
+            btn_ssh_rm,
+            btn_port_reality,
+            btn_port_reality_last,
         )
 
         connf = ttk.LabelFrame(
@@ -6167,7 +6200,7 @@ class App(TkBase):
         self.after(0, self.hdd_refresh_async)
         self._security_update_status("gray")
         if not self._load_security_baseline():
-            self.security_build_baseline()
+            self.security_build_baseline(confirm_devices=False)
         else:
             # update after load, run immediate check
             self.after(0, self.security_scan_now)
@@ -6185,6 +6218,8 @@ class App(TkBase):
         self.after(900, self.start_dns_startup_sequence)
         if self.settings.get("path_guard_autorun", False):
             self.after(2500, self.run_path_guard_check)
+        if self.settings.get("roots_guard_autorun", False):
+            self.after(3000, self._check_roots_at_startup)
         self.after(3600, self.auto_refresh)
         self.after(2400, self.maybe_offer_quickstart_tour)
         self.schedule_donation_popup_startup()
@@ -11289,7 +11324,7 @@ class App(TkBase):
     def set_light(self, light, color):
         update_light_widget(light, color)
 
-    def _bind_light_click(self, light, key):
+    def _bind_light_click(self, light, key, *, context_menu=None):
         for part in light:
             if not hasattr(part, "bind"):
                 continue
@@ -11300,6 +11335,8 @@ class App(TkBase):
                     add="+",
                 )
                 bind_status_click_sound(part)
+                if context_menu is not None:
+                    part.bind("<Button-3>", context_menu, add="+")
             except Exception:
                 pass
             try:
@@ -11319,7 +11356,7 @@ class App(TkBase):
             )
             if target is not None:
                 self._select_system_tab(target)
-        elif key in {"ufw", "ufw_logging"}:
+        elif key in {"ufw", "ufw_logging", "ssh"}:
             tab = self.__dict__.get("tab_firewall") or self.__dict__.get("tab_security")
             if tab is not None:
                 self._select_security_tab(tab)
@@ -11327,7 +11364,7 @@ class App(TkBase):
             tab = self.__dict__.get("tab_firewall") or self.__dict__.get("tab_security")
             if tab is not None:
                 self._select_security_tab(tab)
-        elif key in {"killswitch", "ssh"}:
+        elif key == "killswitch":
             tab = self.__dict__.get("tab_security")
             if tab is not None:
                 self._select_security_tab(tab)
@@ -11347,6 +11384,10 @@ class App(TkBase):
                 self._select_security_tab(tab)
         elif key == "process_guard":
             tab = self.__dict__.get("tab_process_guard")
+            if tab is not None:
+                self._select_security_tab(tab)
+        elif key == "roots":
+            tab = self.__dict__.get("tab_roots_baseline_guard")
             if tab is not None:
                 self._select_security_tab(tab)
         elif key == "capture":
@@ -11375,6 +11416,35 @@ class App(TkBase):
             label="Firewall Status",
             command=self.show_firewall_status_clean,
         )
+        return self._show_context_menu(menu, event)
+
+    def show_ssh_menu(self, event):
+        menu = tk.Menu(self, tearoff=0)
+        for button in self._ssh_action_buttons:
+            menu.add_command(
+                label=button.cget("text"),
+                command=button.invoke,
+                state="disabled" if button.instate(["disabled"]) else "normal",
+            )
+        return self._show_context_menu(menu, event)
+
+    def show_roots_menu(self, event):
+        menu = tk.Menu(self, tearoff=0)
+
+        def open_and_invoke(button):
+            self.on_light_click("roots")
+            button.invoke()
+
+        for button in (
+            self.btn_roots_baseline_guard_check_baseline,
+            self.btn_roots_baseline_guard_show_last_comparison,
+            self.btn_roots_baseline_guard_read_current_state,
+        ):
+            menu.add_command(
+                label=button.cget("text"),
+                command=lambda button=button: open_and_invoke(button),
+                state="disabled" if button.instate(["disabled"]) else "normal",
+            )
         return self._show_context_menu(menu, event)
 
     def show_vpn_profile_menu(self, event):
@@ -20732,6 +20802,8 @@ class App(TkBase):
             "startup_guard_autorun": True,
             "process_guard_autorun": False,
             "path_guard_autorun": False,
+            "roots_guard_autorun": False,
+            "roots_guard_autorun_root": False,
             "start_network_mode": "system",
             "start_vpn_profile": "",
             "dns_guard_enabled": True,
@@ -20848,6 +20920,12 @@ class App(TkBase):
             ),
             "var_path_guard_autorun": bool(
                 self.settings.get("path_guard_autorun", False)
+            ),
+            "var_roots_guard_autorun": bool(
+                self.settings.get("roots_guard_autorun", False)
+            ),
+            "var_roots_guard_autorun_root": bool(
+                self.settings.get("roots_guard_autorun_root", False)
             ),
             "var_start_network_mode": "system",
             "var_start_vpn_profile": "",
@@ -23141,6 +23219,44 @@ class App(TkBase):
             )
             return None
 
+    def _warn_if_killswitch_needs_reactivation(self, state, *, stealth_autostart=False):
+        if (
+            state.get("state") != "unknown"
+            or state.get("needs_reactivation") is not True
+        ):
+            return False
+
+        message = self.tr(
+            "killswitch_startup_needs_reactivation",
+            "Nach dem Update sind bereits offene Verbindungen noch nicht "
+            "durch den Killswitch gesperrt. Bitte am Rechner direkt auf "
+            "„Killswitch AN“ klicken, damit die neue Sperre greift.",
+        )
+        if stealth_autostart:
+            message += "\n\n" + self.tr(
+                "killswitch_stealth_autostart_paused",
+                "Der Stealth-Autostart wurde pausiert. Starte den Stealthmodus "
+                "nach dem erneuten Einschalten des Killswitch bei Bedarf manuell.",
+            )
+        self.log_safe(message)
+
+        def show_warning():
+            if stealth_autostart:
+                # Update the display without changing the saved autostart choice.
+                self.isp_stealth_enabled.set(False)
+            messagebox.showwarning(
+                self.tr(
+                    "killswitch_startup_needs_reactivation_title",
+                    "Killswitch erneuern",
+                ),
+                message,
+                parent=self,
+            )
+
+        # Both callers run in a worker; dialogs belong to the Tk thread.
+        self.after(0, show_warning)
+        return True
+
     def repair_orphaned_killswitch_on_startup(self) -> bool:
         if self._stealth_startup_enabled() or bool(
             self.__dict__.get("isp_stealth_running", False)
@@ -23161,18 +23277,7 @@ class App(TkBase):
             active = self.killswitch_is_on()
         else:
             state = snapshots.request("state", {})
-            if (
-                state.get("state") == "unknown"
-                and state.get("needs_reactivation") is True
-            ):
-                self.log_safe(
-                    self.tr(
-                        "killswitch_startup_needs_reactivation",
-                        "Nach dem Update sind bereits offene Verbindungen noch nicht "
-                        "durch den Killswitch gesperrt. Bitte am Rechner direkt auf "
-                        "„Killswitch AN“ klicken, damit die neue Sperre greift.",
-                    )
-                )
+            if self._warn_if_killswitch_needs_reactivation(state):
                 return False
             active = state.get("state") == "on"
         if not active:
@@ -28832,6 +28937,10 @@ class App(TkBase):
             return
         repository_guard_controller.remove_selected_repository_guard_trusted(self)
 
+    def delete_selected_repository_guard_source(self):
+        if repository_guard_controller is not None:
+            repository_guard_controller.delete_selected_repository_guard_source(self)
+
     def show_repository_guard_trustlist(self):
         if repository_guard_controller is None:
             return
@@ -29050,6 +29159,13 @@ class App(TkBase):
         )
         menu.add_separator()
         menu.add_command(
+            label=self.tr("repository_guard_delete_source", "APT-Quelle löschen …"),
+            command=self.delete_selected_repository_guard_source,
+            state="disabled",
+        )
+        delete_entry = menu.index("end")
+        menu.add_separator()
+        menu.add_command(
             label=self.tr(
                 "menu_send_selection_to_chad",
                 "Auswahl an Chad Analyse senden",
@@ -29071,6 +29187,14 @@ class App(TkBase):
             except Exception:
                 row_id = ""
             self._prepare_context_menu_tree_selection(table, row_id)
+            can_delete = (
+                repository_guard_controller is not None
+                and repository_guard_controller.repository_guard_delete_candidate(self)
+                is not None
+            )
+            menu.entryconfigure(
+                delete_entry, state="normal" if can_delete else "disabled"
+            )
             return self._show_context_menu(menu, event)
 
         table.bind("<Button-3>", show_menu, add="+")
@@ -29429,8 +29553,8 @@ class App(TkBase):
     def _device_watch_paths(self):
         return security_monitoring_controller.device_watch_paths()
 
-    def build_device_baseline(self):
-        return security_monitoring_controller.build_device_baseline(self)
+    def build_device_baseline(self, *, confirm=True):
+        return security_monitoring_controller.build_device_baseline(self, confirm=confirm)
 
     def scan_device_changes(self):
         return security_monitoring_controller.scan_device_changes(self)
@@ -29812,7 +29936,7 @@ class App(TkBase):
         if light is not None:
             self.set_light(light, color)
 
-    def security_build_baseline(self):
+    def security_build_baseline(self, *, confirm_devices=True):
         self._record_diagnostic_action(
             "Security-Baseline erstellen",
             "security",
@@ -29820,7 +29944,9 @@ class App(TkBase):
                 "events_count": len(list(getattr(self, "security_events", []) or [])),
             },
         )
-        security_monitoring_controller.security_build_baseline(self)
+        security_monitoring_controller.security_build_baseline(
+            self, confirm_devices=confirm_devices
+        )
 
     def _load_security_baseline(self):
         return security_monitoring_controller.load_security_baseline(self)
@@ -29870,6 +29996,16 @@ class App(TkBase):
             self.roots_baseline_guard_placeholder_action("Baseline prüfen")
             return
         roots_baseline_guard_controller.check_roots_baseline_guard_baseline(self)
+
+    def _check_roots_at_startup(self):
+        if (
+            self.settings.get("roots_guard_autorun", False)
+            and roots_baseline_guard_controller is not None
+        ):
+            roots_baseline_guard_controller.check_roots_at_startup(
+                self,
+                request_root=bool(self.settings.get("roots_guard_autorun_root", False)),
+            )
 
     def roots_baseline_guard_update_baseline(self):
         if roots_baseline_guard_controller is None:
@@ -31699,10 +31835,8 @@ class App(TkBase):
 
     def isp_stealth_apply_startup(self):
         self._apply_privacy_config_to_vars(self.privacy_config)
-        if self.privacy_config.get("enabled", False) and self.privacy_config.get(
-            "autostart", False
-        ):
-            self.isp_stealth_on(from_startup=True)
+        if self._stealth_startup_enabled():
+            self.after(0, lambda: self.isp_stealth_on(from_startup=True))
 
     def isp_stealth_on(self, from_startup=False):
         if self.isp_stealth_running:
@@ -31719,6 +31853,13 @@ class App(TkBase):
 
         def job():
             with self.isp_stealth_lock:
+                snapshots = self.__dict__.get("firewall_snapshots")
+                if from_startup and snapshots is not None:
+                    state = snapshots.request("state", {})
+                    if self._warn_if_killswitch_needs_reactivation(
+                        state, stealth_autostart=True
+                    ):
+                        return
                 self.isp_stealth_running = True
                 tx = self._new_rollback_transaction("ISP-Stealthmodus AN")
                 if tx is not None:
@@ -31829,7 +31970,7 @@ class App(TkBase):
                 finally:
                     self.isp_stealth_running = False
 
-        threading.Thread(target=job, daemon=True).start()
+        self.run_async(job, job_name="ISP-Stealthmodus AN")
 
     def isp_stealth_off(self):
         if self.isp_stealth_running:
@@ -34133,34 +34274,44 @@ class App(TkBase):
         return None
 
     def check_internet(self):
-        if has_cmd("nmcli"):
-            try:
-                rc, out = run_cmd(
-                    ["nmcli", "-t", "-f", "CONNECTIVITY", "general"], timeout=4
-                )
-                if rc == 0:
-                    connectivity = (out or "").strip().splitlines()
-                    state = (connectivity[0] if connectivity else "").strip().lower()
-                    if state == "full":
-                        return True
-            except Exception:
-                pass
+        reachable, _ = networkmanager_connectivity.probe_internet()
+        return reachable
 
+    def _invalidate_internet_probe(self):
+        self._internet_probe_generation = (
+            self.__dict__.get("_internet_probe_generation", 0) + 1
+        )
+
+    def _refresh_internet_probe(self, *, network=()):
+        results = self.__dict__.get("_internet_probe_results")
+        if results is None:
+            return self.check_internet()
+        network = (*network, self.__dict__.get("_internet_probe_generation", 0))
+        result = None
         try:
-            for target in ("1.1.1.1", "8.8.8.8"):
-                p = subprocess.run(
-                    ["ping", "-c", "1", "-W", "1", target],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=2,
-                    check=False,
-                    text=True,
-                )
-                if p.returncode == 0:
-                    return True
-        except Exception:
+            checked_network, reachable, ping = results.get_nowait()
+        except queue.Empty:
             pass
-        return False
+        else:
+            self._internet_probe_pending = False
+            self._internet_probe_last_ping = ping
+            if checked_network == network:
+                result = reachable
+        if not self._internet_probe_pending:
+            self._internet_probe_pending = True
+            previous_ping = self.__dict__.get("_internet_probe_last_ping")
+
+            def worker():
+                reachable, ping = False, previous_ping
+                try:
+                    reachable, ping = networkmanager_connectivity.probe_internet(
+                        network, previous_ping
+                    )
+                finally:
+                    results.put((network, reachable, ping))
+
+            self.run_async(worker, job_name="Internet status")
+        return result
 
     def _internet_transition_active(self):
         if self._dns_runtime_transition_active():
@@ -34408,20 +34559,22 @@ class App(TkBase):
             self.log_network_debug(body)
 
     def wait_for_network_ready(self, timeout=20):
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            rc_conn, out_conn = run_cmd(
-                ["nmcli", "networking", "connectivity"], timeout=5
-            )
-            connectivity = (out_conn or "").strip().lower()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                status = networkmanager_connectivity.read_status()
+            except networkmanager_connectivity.ConnectivityError:
+                status = None
             rc_route, out_route = run_cmd(["ip", "route", "show", "default"], timeout=5)
             has_default_route = rc_route == 0 and bool((out_route or "").strip())
-            if (
-                rc_conn == 0
-                and connectivity in {"full", "limited"}
-                and has_default_route
-            ):
-                return True
+            if status is not None and has_default_route:
+                if status.available and status.enabled:
+                    if status.connectivity in (3, 4):
+                        return True
+                # Reconnecting a VPN needs a local connection and a route.
+                # A killswitch can block public probes until the tunnel is up.
+                elif status.network_state in (50, 60, 70):
+                    return True
             time.sleep(1)
         return False
 
@@ -34526,6 +34679,7 @@ class App(TkBase):
                     self._debug_log_system_cmd(cmd, rc, out)
                     self.debug_nm_state("nach Internet AUS")
                     if rc == 0:
+                        self._invalidate_internet_probe()
                         self.log_safe(
                             self.tr(
                                 "internet_off_log_networking_off",
@@ -34634,6 +34788,7 @@ class App(TkBase):
 
             def finish():
                 try:
+                    self._invalidate_internet_probe()
                     if result:
                         self.set_light(self.l_inet, "yellow")
                     else:
@@ -41801,11 +41956,18 @@ class App(TkBase):
             firewall_controller.end_refresh_scope(self)
 
     def _refresh_lights(self):
-        inet = self.check_internet()
+        vpn_profile = self.active_wg_profile()
+        wg_if = self.get_wg_iface()
+        default_if = self.get_default_iface() or "–"
+        inet = self._refresh_internet_probe(network=(vpn_profile, wg_if, default_if))
         inet_state = self._internet_suspend_indicator_override()
         if inet_state is None:
-            inet_state = self._update_internet_indicator_state(bool(inet))
-        vpn_profile = self.active_wg_profile()
+            if inet is not None:
+                inet_state = self._update_internet_indicator_state(bool(inet))
+            elif self._internet_transition_active():
+                inet_state = "transition"
+            else:
+                inet_state = self.__dict__.get("internet_indicator_state", "checking")
 
         fw = False
         fw_readable = True
@@ -41838,7 +42000,7 @@ class App(TkBase):
             self.set_light(self.l_inet, "gray")
         elif inet_state == "warning":
             self.set_light(self.l_inet, "yellow")
-        elif inet_state == "transition":
+        elif inet_state in {"transition", "checking"}:
             self.set_light(self.l_inet, "yellow")
         else:
             self.set_light(self.l_inet, "red")
@@ -41865,7 +42027,7 @@ class App(TkBase):
             self.set_light(self.l_ks, "gray")
         self.update_game_mode_light()
         active_profile_for_ipv6 = (vpn_profile or "").strip()
-        active_iface_for_ipv6 = (self.get_wg_iface() or "").strip()
+        active_iface_for_ipv6 = (wg_if or "").strip()
         runtime_ipv6 = None
         if not active_profile_for_ipv6:
             ipv6_light = "gray"
@@ -41887,8 +42049,6 @@ class App(TkBase):
         self.ip_country_async(force=False)
         self.whoami_async(force=False)
 
-        wg_if = self.get_wg_iface()
-        default_if = self.get_default_iface() or "–"
         route_txt = (
             self.tr("header_traffic_via", "via {iface}").format(iface=wg_if)
             if wg_if
@@ -41926,7 +42086,11 @@ class App(TkBase):
                         else (
                             self.tr("header_internet_warn", "Internet WARN")
                             if inet_state == "warning"
-                            else self.tr("header_internet_down", "Internet DOWN")
+                            else (
+                                self.tr("header_internet_checking", "Checking internet…")
+                                if inet_state == "checking"
+                                else self.tr("header_internet_down", "Internet DOWN")
+                            )
                         )
                     )
                 )

@@ -236,13 +236,23 @@ def test_startup_keeps_enabled_killswitch_with_vpn_without_detection_or_sudo(
 
 
 @pytest.mark.parametrize("needs_reactivation", [False, True])
-def test_startup_warns_only_for_confirmed_older_killswitch(needs_reactivation):
+def test_startup_warns_only_for_confirmed_older_killswitch(
+    monkeypatch, needs_reactivation
+):
     app = netmon.App.__new__(netmon.App)
     app.privacy_config = {}
     app._network_operation_active_elsewhere = lambda: False
     app.tr = lambda _key, fallback: fallback
     logs = []
     app.log_safe = logs.append
+    scheduled = []
+    app.after = lambda delay, callback: scheduled.append((delay, callback))
+    dialogs = []
+    monkeypatch.setattr(
+        netmon.messagebox,
+        "showwarning",
+        lambda title, message, parent: dialogs.append((title, message, parent)),
+    )
 
     def request(operation, payload):
         assert operation == "state" and payload == {}
@@ -262,8 +272,15 @@ def test_startup_warns_only_for_confirmed_older_killswitch(needs_reactivation):
         assert len(logs) == 1
         assert "bereits offene Verbindungen" in logs[0]
         assert "„Killswitch AN“" in logs[0]
+        # The worker only schedules the dialog; Tk opens it later.
+        assert dialogs == []
+        ((delay, show),) = scheduled
+        assert delay == 0
+        show()
+        assert dialogs == [("Killswitch erneuern", logs[0], app)]
     else:
         assert logs == []
+        assert scheduled == []
 
 
 def test_startup_repair_skips_stealth_autostart():
@@ -982,6 +999,79 @@ def test_isp_stealth_on_skips_duplicate_killswitch_activation_when_already_activ
     assert "ISP-Stealthmodus per Autostart aktiviert." in logs
     assert not any("Killswitch AN" in entry for entry in logs)
     assert refreshes == [True]
+
+
+def test_stealth_autostart_pauses_for_old_killswitch_and_shows_warning(monkeypatch):
+    app = netmon.App.__new__(netmon.App)
+    app.privacy_config = {"enabled": True, "autostart": True}
+    app.isp_stealth_running = False
+    app.isp_stealth_lock = threading.Lock()
+    app.isp_stealth_runtime_state = None
+    app.ensure_sudo_session = lambda _reason: True
+    app._apply_privacy_config_to_vars = lambda _config: None
+    app.tr = lambda _key, fallback: fallback
+    app.killswitch_is_on = lambda: True
+    app._capture_stealth_runtime_state = lambda: {
+        "killswitch_was_on": app.killswitch_is_on()
+    }
+
+    def value(initial):
+        return SimpleNamespace(get=lambda: initial)
+
+    app.isp_stealth_disable_ipv6 = value(True)
+    app.isp_stealth_enable_killswitch = value(True)
+    app.isp_stealth_vpn_profile = value("test-vpn")
+    app.isp_stealth_dns_profile = value("System (DHCP/auto)")
+    shown_states = []
+    app.isp_stealth_enabled = SimpleNamespace(set=shown_states.append)
+    scheduled = []
+    app.after = lambda delay, callback: scheduled.append((delay, callback))
+    app.run_async = lambda job, *, job_name: job()
+    logs = []
+    app.log_safe = logs.append
+    dialogs = []
+    monkeypatch.setattr(
+        netmon.messagebox,
+        "showwarning",
+        lambda title, message, parent: dialogs.append((title, message, parent)),
+    )
+
+    def request(operation, payload):
+        assert operation == "state" and payload == {}
+        return {"state": "unknown", "needs_reactivation": True}
+
+    app.firewall_snapshots = netmon.firewall_controller.UfwSnapshotClient(request)
+
+    def unexpected_change(*_args, **_kwargs):
+        pytest.fail("Stealth autostart must pause before changing the network")
+
+    app._new_rollback_transaction = unexpected_change
+    app.ipv6_disable = unexpected_change
+    app.vpn_switch = unexpected_change
+    app.killswitch_on = unexpected_change
+    app.apply_dns = unexpected_change
+    app.save_privacy_config = unexpected_change
+
+    app.isp_stealth_apply_startup()
+    ((delay, start),) = scheduled
+    assert delay == 0
+    scheduled.clear()
+    start()
+    app.schedule_startup_killswitch_repair()
+
+    assert app.isp_stealth_runtime_state is None
+    assert app.isp_stealth_running is False
+    assert app.privacy_config == {"enabled": True, "autostart": True}
+    assert dialogs == []
+    assert shown_states == []
+    assert len(logs) == 1
+    assert "„Killswitch AN“" in logs[0]
+    assert "Stealth-Autostart wurde pausiert" in logs[0]
+    ((delay, show),) = scheduled
+    assert delay == 0
+    show()
+    assert shown_states == [False]
+    assert dialogs == [("Killswitch erneuern", logs[0], app)]
 
 
 def test_vpn_switch_force_reconnect_rebuilds_same_profile(monkeypatch):

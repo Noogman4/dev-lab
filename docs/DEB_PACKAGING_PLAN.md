@@ -2,7 +2,7 @@
 
 Diese Datei beschreibt die Soll-Struktur fuer `netmon` als `.deb` auf Basis des aktuellen Repository-Stands.
 
-Aktueller dokumentierter Paketstand: `1.1.28` (Endbau zur Abnahme).
+Aktueller dokumentierter Paketstand: `1.1.29` (Endbau zur Abnahme).
 
 Die stabile AMD64-Suite baut auf dem geprüften Paket `netmon_1.1.26_amd64.deb`
 mit SHA-256 `3cc275d553aee6f6ca57dccf91c6efc3bf848d12a01eae145efb11891b49f0f0` auf.
@@ -31,6 +31,12 @@ der Quellen zu 155 Modulen in `base_library.zip`, den Hash des ganzen Archivs
 sowie Python, ensurepip, das pip-Wheel, Git und dpkg. Die Zuordnung der
 Python-Quellen erfolgt über die Modulnamen. Der bytegleiche Nachbau des
 gesamten Reader-DEBs ist eine eigene Prüfung.
+
+Bei neu erzeugten Inventaren kommen die Python-Quelldateien aus den beiden
+Debian-Paketen der Standardbibliothek hinzu. Damit erfasst der Hostvergleich
+auch Quellen von Modulen, die im Reader-Programm selbst eingefroren sind.
+Die Liste umfasst vorsorglich auch Standardmodule, die der Reader nicht
+verwendet. Historische Inventare behalten ihren ursprünglichen Umfang.
 
 Vor dem Nachbau vergleicht das Skript den Bauhost mit diesem Inventar.
 Für die Freigabe auf dem gepflegten AMD64-System zuerst die APT-Listen
@@ -124,11 +130,11 @@ journalctl --user -u "netmon-reader-check@$instanz.service"
 ```
 
 Der Timer holt verpasste Läufe beim nächsten Start des Benutzermanagers
-nach. Ein Fehler im APT-Abgleich oder beim anschließenden Hostvergleich
-setzt den Dienst auf fehlgeschlagen. Das Journal regelmäßig kontrollieren.
-Der Dienst installiert keine Updates, aktualisiert keine APT-Listen und
-verschickt keine Meldungen. Für aktuelle Paketlisten und die gesonderte
-Prüfung der Wheels bleibt die Release-Pflege zuständig.
+nach. Der Dienst prüft die APT-Paketstände und den Bauhost unabhängig
+voneinander. Er meldet auch, wenn die APT-Erfolgsmarke fehlt, älter als
+48 Stunden ist oder in der Zukunft liegt. Jeder Fehler steht im Journal
+und lässt den Dienst fehlschlagen. Die Release-Pflege aktualisiert die
+APT-Listen und prüft die Wheels gesondert.
 
 ### Komponenten offline nachbauen
 

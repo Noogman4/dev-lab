@@ -8,10 +8,12 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from threading import Event, current_thread, main_thread
 from types import SimpleNamespace
 
 import pytest
 
+from netmon.features import web_browser_launcher, web_browser_updates
 from netmon.modules.secure_browser import (
     browser_audio,
     container_launcher,
@@ -655,3 +657,55 @@ def test_x11_metadata_skips_a_log_without_a_window_id(tmp_path, monkeypatch):
         session.subprocess, "run", lambda *_a, **_kw: pytest.fail("Changed a window")
     )
     session._brand_weston_window(log, "NetmonRoots Browser", {})
+
+
+@pytest.mark.parametrize(
+    ("fallback", "remote", "expected"),
+    [
+        (True, None, "Ersatzversion"),
+        (False, None, ""),
+        (False, "153.9.0esr", ""),
+        (False, "153.10.0esr", "Firefox ESR 153.10.0 ist verfügbar"),
+    ],
+)
+def test_menu_runtime_warning(monkeypatch, fallback, remote, expected):
+    def lookup():
+        if remote is None:
+            raise OSError("offline")
+        return remote
+
+    monkeypatch.setattr(
+        web_browser_updates, "installed_status", lambda: ((153, 9, 0), fallback)
+    )
+    monkeypatch.setattr(web_browser_updates, "latest_esr_release", lookup)
+    result = web_browser_launcher._startup_warning()
+    if expected:
+        assert expected in result
+    else:
+        assert not result
+
+
+def test_menu_starts_the_browser_before_waiting_for_the_warning(monkeypatch):
+    started = Event()
+    warned = Event()
+
+    def open_browser(url, *, wait):
+        assert url == "https://netmonroots.com/" and wait
+        started.set()
+        assert warned.wait(5)
+
+    def lookup():
+        assert started.wait(5)
+        return "Firefox-Update verfügbar"
+
+    def show_warning(title, detail):
+        assert current_thread() is main_thread()
+        assert title == "NetMonRoots Browser"
+        assert detail == "Firefox-Update verfügbar"
+        warned.set()
+
+    monkeypatch.setattr(web_browser_launcher, "_startup_warning", lookup)
+    monkeypatch.setattr(web_browser_launcher.messagebox, "showwarning", show_warning)
+    web_browser_launcher._run_browser(
+        SimpleNamespace(open=open_browser, close=warned.set)
+    )

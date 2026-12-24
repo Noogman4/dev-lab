@@ -8,9 +8,16 @@ import os
 from datetime import datetime
 
 try:
-    from tkinter import filedialog
+    from tkinter import filedialog, messagebox
 except Exception:
-    filedialog = None
+    filedialog = messagebox = None
+
+try:
+    from netmon.core import privileged_config, system_files
+    from netmon.core.utils import call_in_ui_thread
+except ModuleNotFoundError:
+    from core import privileged_config, system_files
+    from core.utils import call_in_ui_thread
 
 
 KEYRING_RELATED_CODES = {
@@ -150,6 +157,137 @@ def _repository_guard_selected_source_or_log(app) -> dict | None:
         app.log("Repository Guard: Keine Quelle ausgewählt.")
         return None
     return source
+
+
+def repository_guard_delete_candidate(app) -> dict | None:
+    table = _app_value(app, "repository_guard_sources_tree")
+    if (
+        table is None
+        or len(table.selection()) != 1
+        or _app_value(app, "_repository_guard_delete_pending", False)
+    ):
+        return None
+    source = _selected_repository_guard_tree_item(
+        table, _app_list(app, "repository_guard_visible_sources")
+    )
+    if (
+        source
+        and source.get("kind") == "apt"
+        and privileged_config.is_local_apt_source_path(source.get("file_path"))
+    ):
+        return source
+    return None
+
+
+def delete_selected_repository_guard_source(app):
+    source = repository_guard_delete_candidate(app)
+    if source is None:
+        return
+    source = dict(source)
+    title = app.tr("repository_guard_delete_source", "APT-Quelle löschen …")
+    path = source["file_path"]
+    line = source["line_no"]
+    siblings = [
+        entry
+        for entry in _repository_guard_last_result(app).get("sources", [])
+        if entry.get("file_path") == path and entry.get("line_no") == line
+    ]
+    if len(siblings) != 1:
+        messagebox.showerror(
+            title,
+            app.tr(
+                "repository_guard_delete_shared_section",
+                "Dieser Abschnitt enthält mehrere APT-Quellen. Er kann hier nicht einzeln gelöscht werden.",
+            ),
+            parent=app,
+        )
+        return
+    if not privileged_config.hosts_save_available():
+        messagebox.showerror(
+            title,
+            app.tr(
+                "repository_guard_delete_helper_missing",
+                "Zum Löschen wird der geschützte Helfer aus dem installierten NetMon-Paket benötigt.",
+            ),
+            parent=app,
+        )
+        return
+
+    def failed(detail):
+        app._repository_guard_delete_pending = False
+        messagebox.showerror(
+            title,
+            app.tr(
+                "repository_guard_delete_failed",
+                "Die APT-Quelle konnte nicht gelöscht werden.\n\n{detail}",
+            ).format(detail=detail),
+            parent=app,
+        )
+
+    def finished(code, detail):
+        app._repository_guard_delete_pending = False
+        run_repository_guard_scan(app)
+        if code:
+            messagebox.showerror(
+                title,
+                app.tr(
+                    "repository_guard_delete_status",
+                    "Die Löschung konnte nicht bestätigt werden. Bitte den neuen Scan prüfen.\n\n{detail}",
+                ).format(detail=detail),
+                parent=app,
+            )
+            return
+        message = app.tr(
+            "repository_guard_delete_done",
+            "APT-Quelle gelöscht. Sicherung unter {path}.",
+        ).format(path=detail)
+        app.log(message)
+        messagebox.showinfo(title, message, parent=app)
+
+    def remove(digest):
+        try:
+            code, detail = privileged_config.remove_apt_source_config(
+                path, line, digest
+            )
+        except (OSError, ValueError) as exc:
+            code, detail = 1, str(exc)
+        call_in_ui_thread(app, lambda: finished(code, detail))
+
+    def reviewed(result, digest, remove_file):
+        if result.outcome not in {"ok", "warnings"}:
+            failed(result.detail or result.outcome)
+            return
+        prompt = app.tr(
+            "repository_guard_delete_confirm",
+            "Diese APT-Quelle löschen?\n\n{uri}\n{file}:{line}\n\nPaketupdates aus dieser Quelle entfallen. NetMon erstellt eine Sicherung.",
+        ).format(uri=source["uri"], file=path, line=line)
+        if remove_file:
+            prompt += "\n\n" + app.tr(
+                "repository_guard_delete_entire_file",
+                "Die Quelldatei wird nach dem Löschen des Eintrags leer und deshalb entfernt.",
+            )
+        if result.detail:
+            prompt += "\n\n" + result.detail
+        if not messagebox.askyesno(
+            title, prompt, default="no", parent=app
+        ) or not app.ensure_sudo_session(title):
+            app._repository_guard_delete_pending = False
+            return
+        app.run_async(lambda: remove(digest), job_name="APT-Quelle löschen")
+
+    def review():
+        try:
+            result = system_files.review_apt_source_removal(
+                path, line, source["raw_line"]
+            )
+        except (OSError, ValueError) as exc:
+            detail = str(exc)
+            call_in_ui_thread(app, lambda: failed(detail))
+        else:
+            call_in_ui_thread(app, lambda: reviewed(*result))
+
+    app._repository_guard_delete_pending = True
+    app.run_async(review, job_name="APT-Quelle prüfen")
 
 
 def _copy_repository_guard_payload(

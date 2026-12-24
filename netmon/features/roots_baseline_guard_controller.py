@@ -6,8 +6,11 @@ import json
 import os
 import re
 import fnmatch
+import stat
 from glob import glob
 from datetime import datetime
+from pathlib import Path
+from queue import Empty, SimpleQueue
 
 from .chad_controller import reject_chad_analysis
 
@@ -28,6 +31,7 @@ ROOTS_GUARD_SUPPORTED_AREAS = (
 )
 
 ROOTS_GUARD_PLACEHOLDER_TEXT = "Noch keine Änderungen erkannt."
+ROOTS_GUARD_PROTECTED_DIRECTORIES = {"/etc/sudoers.d", "/root/.config/systemd/user"}
 
 ROOTS_GUARD_DEFAULT_AREA_PATHS = {
     "SSH Konfiguration": [
@@ -129,6 +133,8 @@ def _is_allowed_guard_path(path: str) -> bool:
     normalized = _normalize_guard_path_pattern(path)
     if not normalized:
         return False
+    if os.path.dirname(normalized) in ROOTS_GUARD_PROTECTED_DIRECTORIES:
+        return True
     for patterns in ROOTS_GUARD_DEFAULT_AREA_PATHS.values():
         for pattern in patterns:
             allowed = _normalize_guard_path_pattern(pattern)
@@ -212,6 +218,12 @@ def _roots_root_mode_enabled(app) -> bool:
 def _is_optional_snapshot_path(path: str) -> bool:
     normalized = os.path.abspath(os.path.expanduser(str(path or "")))
     basename = os.path.basename(normalized)
+    if normalized in {
+        "/etc/ld.so.preload",
+        "/boot/grub/grub.cfg",
+        "/boot/grub2/grub.cfg",
+    }:
+        return True
     if "*" in str(path or ""):
         return True
     if basename in {"sshd_config", ".bashrc", ".profile", "authorized_keys"}:
@@ -1304,6 +1316,48 @@ def _signal_explanation_lines(
     return explanations
 
 
+def _root_path_metadata(path: str):
+    try:
+        info = os.lstat(path)
+        return info.st_uid, info.st_mode, info.st_size, info.st_mtime
+    except FileNotFoundError:
+        return None
+    except PermissionError:
+        code, output = run_cmd(
+            ["sudo", "-n", "--", "/usr/bin/stat", "-c", "%u|%f|%s|%Y", "--", path],
+            timeout=8,
+        )
+        if code == 0:
+            try:
+                owner, mode, size, mtime = output.split("|")
+                return int(owner), int(mode, 16), int(size), float(mtime)
+            except ValueError as exc:
+                raise OSError(
+                    "Root-Dateimetadaten konnten nicht gelesen werden."
+                ) from exc
+        if (
+            code == 1
+            and output.startswith(("/usr/bin/stat: cannot stat", "stat: cannot stat"))
+            and output.endswith(": No such file or directory")
+        ):
+            return None
+        raise OSError(output or "Root-Dateimetadaten konnten nicht gelesen werden.")
+
+
+def _verified_root_metadata(path: str):
+    # Each directory must be trusted before stat may traverse it as root.
+    for parent in reversed(Path(path).parents):
+        info = _root_path_metadata(str(parent))
+        if info is None:
+            return None
+        owner, mode, _, _ = info
+        if owner != 0 or mode & 0o022 or not stat.S_ISDIR(mode):
+            raise PermissionError(
+                "Root-Lesen: Übergeordneter Ordner ist nicht vertrauenswürdig."
+            )
+    return _root_path_metadata(path)
+
+
 def _capture_file_state_with_root(
     app, path: str, entry: dict[str, object]
 ) -> dict[str, object]:
@@ -1325,34 +1379,43 @@ def _capture_file_state_with_root(
 
     if not _is_allowed_guard_path(path):
         entry["error"] = "Root-Read fuer diesen Pfad ist nicht erlaubt."
+        entry["unverified"] = True
         return entry
 
-    rc_stat, out_stat = run_cmd(
-        ["sudo", "-n", "stat", "-c", "%s|%Y|%a", path],
-        timeout=8,
-    )
-    if rc_stat == 0:
-        try:
-            size_text, mtime_text, mode_text = str(out_stat or "").split("|", 2)
-            entry["size"] = int(size_text or 0)
-            entry["mtime"] = float(mtime_text or 0.0)
-            entry["mode"] = oct(int(mode_text or "0", 8))
-        except Exception:
-            pass
+    try:
+        metadata = _verified_root_metadata(path)
+        if metadata is None:
+            entry["exists"] = False
+            return entry
+        owner, mode, size, mtime = metadata
+        entry.update(exists=True, size=size, mtime=int(mtime), mode=oct(mode & 0o777))
+        if owner != 0 or mode & 0o022:
+            raise PermissionError("Root-Lesen: Pfad ist nicht vertrauenswürdig.")
+        if stat.S_ISDIR(mode) and path in ROOTS_GUARD_PROTECTED_DIRECTORIES:
+            entry["root_directory"] = True
+            return entry
+        if not stat.S_ISREG(mode):
+            raise PermissionError("Root-Lesen: Pfad ist keine reguläre Datei.")
 
-    rc_sha, out_sha = run_cmd(["sudo", "-n", "sha256sum", path], timeout=10)
-    if rc_sha == 0:
-        entry["sha256"] = str(out_sha or "").split()[0]
-        entry["readable"] = True
+        rc_sha, out_sha = run_cmd(
+            ["sudo", "-n", "--", "/usr/bin/sha256sum", "--", path], timeout=10
+        )
+        digest = re.match(r"\\?([0-9a-f]{64})(?:\s|$)", out_sha)
+        if rc_sha != 0 or digest is None:
+            raise OSError(out_sha or "Root-Prüfsumme konnte nicht gelesen werden.")
+        entry["sha256"] = digest[1]
         entry["read_via_root"] = True
-        entry["error"] = ""
+        entry["readable"] = True
         if _path_supports_signal_scan(path):
-            rc_cat, out_cat = run_cmd(["sudo", "-n", "cat", path], timeout=10)
-            if rc_cat == 0:
-                _populate_security_signals(entry, path, out_cat)
-        return entry
-
-    entry["error"] = str(out_sha or out_stat or "sudo read failed").strip()
+            rc_cat, out_cat = run_cmd(
+                ["sudo", "-n", "--", "/usr/bin/cat", "--", path], timeout=10
+            )
+            if rc_cat != 0:
+                raise OSError("Datei konnte nicht mit Root gelesen werden.")
+            _populate_security_signals(entry, path, out_cat)
+    except OSError as exc:
+        entry["error"] = str(exc)
+        entry["unverified"] = True
     return entry
 
 
@@ -1360,7 +1423,7 @@ def _capture_file_state(app, path: str, *, use_root: bool = False) -> dict[str, 
     normalized = os.path.abspath(os.path.expanduser(str(path)))
     entry: dict[str, object] = {
         "path": normalized,
-        "exists": os.path.exists(normalized),
+        "exists": False,
         "sha256": "",
         "size": 0,
         "mtime": 0.0,
@@ -1371,19 +1434,26 @@ def _capture_file_state(app, path: str, *, use_root: bool = False) -> dict[str, 
         "signals": [],
     }
 
-    if not entry["exists"]:
-        return entry
-
     try:
         st = os.stat(normalized)
-        entry["size"] = int(st.st_size)
-        entry["mtime"] = float(st.st_mtime)
-        entry["mode"] = oct(st.st_mode & 0o777)
-    except Exception as exc:
-        entry["error"] = str(exc)
+    except (FileNotFoundError, NotADirectoryError):
         return entry
+    except PermissionError:
+        if use_root:
+            return _capture_file_state_with_root(app, normalized, entry)
+        entry["unverified"] = True
+        return entry
+    except OSError as exc:
+        entry["error"] = str(exc)
+        entry["unverified"] = True
+        return entry
+    entry.update(
+        exists=True, size=st.st_size, mtime=st.st_mtime, mode=oct(st.st_mode & 0o777)
+    )
 
-    if os.path.isfile(normalized) and os.access(normalized, os.R_OK):
+    if not stat.S_ISREG(st.st_mode):
+        return entry
+    if os.access(normalized, os.R_OK):
         entry["readable"] = True
         try:
             entry["sha256"] = _read_file_sha(app, normalized)
@@ -1397,8 +1467,10 @@ def _capture_file_state(app, path: str, *, use_root: bool = False) -> dict[str, 
                     _populate_security_signals(entry, normalized, handle.read())
             except Exception:
                 entry["signals"] = []
-    elif use_root and os.path.isfile(normalized):
+    elif use_root:
         entry = _capture_file_state_with_root(app, normalized, entry)
+    if entry["exists"] and not entry["sha256"]:
+        entry["unverified"] = True
     return entry
 
 
@@ -1433,16 +1505,55 @@ def _capture_monitored_path(
     base_entry = _capture_file_state(app, normalized, use_root=use_root)
     items = [base_entry]
 
-    if not os.path.isdir(normalized):
+    if not base_entry.get("root_directory") and not os.path.isdir(normalized):
         return items
 
     try:
-        names = sorted(os.listdir(normalized))
-    except Exception:
-        return items
+        names = os.listdir(normalized)
+    except OSError:
+        if (
+            use_root
+            and normalized in ROOTS_GUARD_PROTECTED_DIRECTORIES
+            and not base_entry.get("root_directory")
+        ):
+            base_entry.update(
+                _capture_file_state_with_root(app, normalized, base_entry)
+            )
+        if not base_entry.get("root_directory"):
+            base_entry["unverified"] = True
+            return items
+        code, output = run_cmd(
+            [
+                "sudo",
+                "-n",
+                "--",
+                "/usr/bin/find",
+                "-P",
+                normalized,
+                "-mindepth",
+                "1",
+                "-maxdepth",
+                "1",
+                "!",
+                "-type",
+                "d",
+                "-printf",
+                "%f\\0",
+            ],
+            timeout=8,
+            preserve_output=True,
+        )
+        if code != 0 or (output and (not output.endswith("\0") or "/" in output)):
+            base_entry.update(
+                unverified=True,
+                error="Geschützter Ordner konnte nicht mit Root eingelesen werden.",
+            )
+            return items
+        names = output.split("\0")
+        base_entry.update(readable=True, read_via_root=True)
 
-    for name in names:
-        if str(name).startswith("."):
+    for name in sorted(names):
+        if not name or name.startswith("."):
             continue
         child_path = os.path.join(normalized, name)
         if os.path.isdir(child_path):
@@ -1726,7 +1837,8 @@ def _load_baseline_payload(app) -> dict[str, object]:
         return {}
     try:
         with open(path, "r", encoding="utf-8") as handle:
-            return json.load(handle) or {}
+            payload = json.load(handle)
+            return payload if isinstance(payload, dict) else {}
     except Exception:
         return {}
 
@@ -1765,15 +1877,19 @@ def _set_stringvar(app, attr_name: str, value: str):
         pass
 
 
-def _set_light_color(app, color: str):
-    canvas = _app_value(app, "roots_integrity_light")
-    item_id = _app_value(app, "roots_integrity_light_item")
-    if canvas is None or item_id is None:
-        return
-    try:
-        canvas.itemconfig(item_id, fill=color, outline=color)
-    except Exception:
-        pass
+def _set_comparison_light(app, color: str):
+    lights = [
+        (
+            _app_value(app, "roots_integrity_light"),
+            _app_value(app, "roots_integrity_light_item"),
+        )
+    ]
+    sidebar_light = _app_value(app, "l_roots_baseline_guard")
+    if sidebar_light is not None:
+        lights.append(sidebar_light[:2])
+    for canvas, item_id in lights:
+        if canvas is not None and item_id is not None:
+            canvas.itemconfig(item_id, fill=color, outline=color)
 
 
 def _refresh_history_list(app, lines: list[str]):
@@ -2088,7 +2204,7 @@ def _configure_roots_results_tags(table):
         pass
 
 
-def _refresh_results_table(app, rows):
+def _refresh_results_table(app, rows, *, incomplete=False):
     table = getattr(app, "roots_baseline_guard_results_table", None)
     if table is None:
         return
@@ -2100,6 +2216,8 @@ def _refresh_results_table(app, rows):
         for item in table.get_children():
             table.delete(item)
         if not rows:
+            if incomplete:
+                return
             placeholder = _placeholder_result_row()
             app.roots_baseline_guard_result_meta = [placeholder]
             _refresh_roots_signal_summary(app, [])
@@ -2270,6 +2388,7 @@ def _refresh_last_root_action_status(
 
 def refresh_roots_baseline_guard_status(app):
     refresh_roots_baseline_guard_root_mode_status(app)
+    _set_roots_not_checked(app)
     payload = _load_baseline_payload(app)
     _refresh_baseline_created_status(app, payload)
     _refresh_baseline_updated_status(app, payload)
@@ -2329,14 +2448,6 @@ def clear_roots_baseline_guard_view(app):
         pass
     _set_stringvar(
         app,
-        "roots_integrity_status_var",
-        app.tr(
-            "roots_status_no_critical_changes",
-            "Keine kritischen Änderungen erkannt",
-        ),
-    )
-    _set_stringvar(
-        app,
         "roots_integrity_counts_var",
         app.tr(
             "roots_status_counts_default",
@@ -2353,13 +2464,6 @@ def clear_roots_baseline_guard_view(app):
         "roots_baseline_status_var",
         app.tr("roots_status_view_cleared", "Ansicht geleert."),
     )
-    try:
-        canvas = getattr(app, "roots_integrity_light", None)
-        item_id = getattr(app, "roots_integrity_light_item", None)
-        if canvas is not None and item_id is not None:
-            canvas.itemconfig(item_id, fill="#2fbf71", outline="#2fbf71")
-    except Exception:
-        pass
     _set_info_text(
         app,
         app.tr(
@@ -2410,7 +2514,7 @@ def read_roots_baseline_guard_current_state(app):
                 risk = "Hinweis"
                 status = "Fehler"
                 hints += 1
-            elif not exists:
+            elif not exists and not item.get("unverified"):
                 if _is_optional_snapshot_path(path):
                     change = "Aktuell nicht vorhanden (optional)"
                     risk = "-"
@@ -2420,7 +2524,7 @@ def read_roots_baseline_guard_current_state(app):
                     risk = "Hinweis"
                     status = "Fehlt"
                     hints += 1
-            elif readable or os.path.isdir(path):
+            elif not item.get("unverified") and (readable or os.path.isdir(path)):
                 change = (
                     "Mit Root eingelesen"
                     if read_via_root
@@ -2445,20 +2549,6 @@ def read_roots_baseline_guard_current_state(app):
             )
 
     _refresh_results_table(app, rows)
-    if hints > 0:
-        _set_light_color(app, "#d4a017")
-        _set_stringvar(
-            app,
-            "roots_integrity_status_var",
-            app.tr("roots_status_state_read", "Zustand eingelesen"),
-        )
-    else:
-        _set_light_color(app, "#2fbf71")
-        _set_stringvar(
-            app,
-            "roots_integrity_status_var",
-            app.tr("roots_status_state_read", "Zustand eingelesen"),
-        )
     _set_stringvar(
         app,
         "roots_integrity_counts_var",
@@ -2595,14 +2685,7 @@ def create_roots_baseline_guard_baseline(app):
             ).format(count=len(selected_areas))
         ),
     )
-    _set_stringvar(
-        app,
-        "roots_integrity_status_var",
-        app.tr(
-            "roots_status_no_critical_changes",
-            "Keine kritischen Änderungen erkannt",
-        ),
-    )
+    _set_roots_not_checked(app)
     _set_stringvar(
         app,
         "roots_integrity_counts_var",
@@ -2611,7 +2694,6 @@ def create_roots_baseline_guard_baseline(app):
             "Kritisch: 0 | Warnungen: 0 | Hinweise: 0",
         ),
     )
-    _set_light_color(app, "#2fbf71")
     _refresh_results_table(app, [])
     _set_info_text(
         app,
@@ -2667,6 +2749,8 @@ def create_roots_baseline_guard_baseline(app):
 
 def check_roots_baseline_guard_baseline(app):
     _ensure_app_tr(app)
+    if _app_value(app, "_roots_startup_check_running", False):
+        return False
     use_root = _prepare_roots_capture_mode(app, "Roots Baseline Guard Baseline prüfen")
     if use_root is None:
         return False
@@ -2684,18 +2768,32 @@ def check_roots_baseline_guard_baseline(app):
             )
         except Exception:
             pass
+        _set_roots_not_checked(app)
         return False
+    rows, incomplete, unchecked_paths = _collect_comparison(
+        app, areas, use_root=use_root
+    )
+    return _finish_comparison(
+        app,
+        payload,
+        rows,
+        use_root=use_root,
+        incomplete=incomplete,
+        unchecked_paths=unchecked_paths,
+    )
 
+
+def _collect_comparison(app, areas, *, use_root):
     rows = []
-    critical = 0
-    warnings = 0
-    hints = 0
+    unchecked_paths = set()
+    compared_area = False
     now = _now_iso()
 
     for area in ROOTS_GUARD_SUPPORTED_AREAS:
         baseline_area = areas.get(area)
         if not isinstance(baseline_area, dict):
             continue
+        compared_area = True
         current_area = _capture_area_snapshot(app, area, use_root=bool(use_root))
         old_items = {
             str(item.get("path") or ""): item
@@ -2707,9 +2805,30 @@ def check_roots_baseline_guard_baseline(app):
             for item in (current_area.get("items") or [])
             if str(item.get("path") or "").strip()
         }
+        unverified_paths = {
+            path for path, item in new_items.items() if item.get("unverified")
+        }
+        unchecked_paths.update(unverified_paths)
         for path in sorted(set(old_items) | set(new_items)):
             old_item = old_items.get(path, {"path": path})
             new_item = new_items.get(path, {"path": path})
+            if path in unverified_paths or (
+                path not in new_items
+                and any(path.startswith(parent + os.sep) for parent in unverified_paths)
+            ):
+                continue
+            if old_item.get("unverified"):
+                unchecked_paths.add(path)
+                continue
+            if path not in new_items and old_item.get("exists"):
+                # glob() can omit a previously visible path if a parent denies access.
+                try:
+                    os.stat(path)
+                except (FileNotFoundError, NotADirectoryError):
+                    pass
+                except OSError:
+                    unchecked_paths.add(path)
+                    continue
             change_path, change_label, change_kind = _compare_item(
                 old_item,
                 new_item,
@@ -2735,13 +2854,11 @@ def check_roots_baseline_guard_baseline(app):
                     detail_extra=detail_extra,
                 )
             )
-            if risk == "Kritisch":
-                critical += 1
-            elif risk == "Warnung":
-                warnings += 1
-            else:
-                hints += 1
+    return rows, bool(unchecked_paths) or not compared_area, sorted(unchecked_paths)
 
+
+def _finish_comparison(app, payload, rows, *, use_root, incomplete, unchecked_paths):
+    now = _now_iso()
     previous_rows = _deserialize_result_rows(payload.get("last_check_results") or [])
     rows, ignored_by_known_system = _filter_known_system_rows(app, rows)
     rows, lowered_by_package_updates = _apply_package_update_trust(app, rows)
@@ -2752,24 +2869,8 @@ def check_roots_baseline_guard_baseline(app):
     critical = sum(1 for row in rows if str(row.get("risk")) == "Kritisch")
     warnings = sum(1 for row in rows if str(row.get("risk")) == "Warnung")
     hints = sum(1 for row in rows if str(row.get("risk")) == "Hinweis")
-    _refresh_results_table(app, rows)
-
-    if critical > 0:
-        _set_light_color(app, "#d1495b")
-        _set_stringvar(
-            app, "roots_integrity_status_var", "Kritische Änderungen erkannt"
-        )
-    elif warnings > 0:
-        _set_light_color(app, "#d4a017")
-        _set_stringvar(app, "roots_integrity_status_var", "Änderungen erkannt")
-    elif hints > 0:
-        _set_light_color(app, "#d4a017")
-        _set_stringvar(app, "roots_integrity_status_var", "Leichte Änderungen erkannt")
-    else:
-        _set_light_color(app, "#2fbf71")
-        _set_stringvar(
-            app, "roots_integrity_status_var", "Keine kritischen Änderungen erkannt"
-        )
+    _refresh_results_table(app, rows, incomplete=incomplete)
+    _show_comparison_status(app, critical, warnings, hints, incomplete)
 
     _set_stringvar(
         app,
@@ -2808,13 +2909,16 @@ def check_roots_baseline_guard_baseline(app):
         )
         info_text += ignored_suffix
         _set_info_text(app, info_text)
-    else:
+    elif not incomplete:
         info_text = app.tr(
             "roots_info_check_completed_no_changes",
             "Keine Änderungen erkannt. Die Baseline entspricht dem aktuellen Zustand.",
         )
         info_text += ignored_suffix
         _set_info_text(app, info_text)
+    if incomplete:
+        message = _comparison_gap_text(app, unchecked_paths)
+        _set_info_text(app, f"{info_text}\n\n{message}" if rows else message)
     _refresh_history_list(
         app,
         [
@@ -2856,6 +2960,8 @@ def check_roots_baseline_guard_baseline(app):
     )
     payload["last_check_at"] = now
     payload["last_check_results"] = _serialize_result_rows(rows)
+    payload["last_check_incomplete"] = incomplete
+    payload["last_check_unchecked_paths"] = unchecked_paths
     payload["last_action_used_root"] = bool(use_root)
     try:
         safe_write_json(app.roots_baseline_guard_baseline_path, payload)
@@ -2877,6 +2983,108 @@ def check_roots_baseline_guard_baseline(app):
     except Exception:
         pass
     return True
+
+
+def _set_roots_not_checked(app):
+    _set_comparison_light(app, "gray")
+    _set_stringvar(
+        app,
+        "roots_integrity_status_var",
+        app.tr("roots_status_not_checked", "Baseline noch nicht geprüft"),
+    )
+
+
+def _show_comparison_status(app, critical, warnings, hints, incomplete):
+    if critical:
+        color, status = "red", app.tr(
+            "roots_status_critical_changes", "Kritische Änderungen erkannt"
+        )
+    elif incomplete:
+        color = "yellow" if warnings or hints else "gray"
+        status = app.tr(
+            "roots_status_check_incomplete",
+            "Baseline-Prüfung unvollständig. Einige Pfade konnten nicht verglichen werden.",
+        )
+    elif warnings:
+        color, status = "yellow", app.tr("roots_status_changes", "Änderungen erkannt")
+    elif hints:
+        color, status = "yellow", app.tr(
+            "roots_status_minor_changes", "Leichte Änderungen erkannt"
+        )
+    else:
+        color, status = "green", app.tr(
+            "roots_status_no_critical_changes", "Keine kritischen Änderungen erkannt"
+        )
+    _set_comparison_light(app, color)
+    _set_stringvar(app, "roots_integrity_status_var", status)
+
+
+def _comparison_gap_text(app, unchecked_paths):
+    message = app.tr(
+        "roots_status_check_incomplete",
+        "Baseline-Prüfung unvollständig. Einige Pfade konnten nicht verglichen werden.",
+    )
+    if isinstance(unchecked_paths, list) and unchecked_paths:
+        message += "\n\n" + "\n".join(str(path) for path in unchecked_paths)
+    return message
+
+
+def check_roots_at_startup(app, *, request_root=False):
+    if _app_value(app, "_roots_startup_check_running", False):
+        return
+    payload = _load_baseline_payload(app)
+    areas = payload.get("areas") or {}
+    if not areas:
+        return
+    app._roots_startup_check_running = True
+    use_root = request_root and app.ensure_sudo_session(
+        _tr(
+            app,
+            "roots_startup_sudo_reason",
+            "Roots-Startprüfung: geschützte Dateien lesen",
+        )
+    )
+    results = SimpleQueue()
+
+    def worker():
+        try:
+            results.put(_collect_comparison(app, areas, use_root=use_root))
+        except Exception as exc:
+            results.put(exc)
+
+    def finish():
+        try:
+            result = results.get_nowait()
+        except Empty:
+            app.after(100, finish)
+            return
+        app._roots_startup_check_running = False
+        if _load_baseline_payload(app) != payload:
+            return
+        if isinstance(result, Exception):
+            _set_comparison_light(app, "gray")
+            _set_stringvar(
+                app,
+                "roots_integrity_status_var",
+                app.tr(
+                    "roots_status_check_failed",
+                    "Baseline check could not be completed.",
+                ),
+            )
+            app.log(f"Roots Baseline Guard: {result}")
+            return
+        rows, incomplete, unchecked_paths = result
+        _finish_comparison(
+            app,
+            payload,
+            rows,
+            use_root=use_root,
+            incomplete=incomplete,
+            unchecked_paths=unchecked_paths,
+        )
+
+    app.run_async(worker, job_name="Roots Baseline Guard")
+    app.after(100, finish)
 
 
 def update_roots_baseline_guard_baseline(app):
@@ -2969,7 +3177,7 @@ def update_roots_baseline_guard_baseline(app):
             "Kritisch: 0 | Warnungen: 0 | Hinweise: 0",
         ),
     )
-    _set_light_color(app, "#2fbf71")
+    _set_comparison_light(app, "gray")
     _refresh_results_table(app, [])
     _set_info_text(
         app,
@@ -3033,6 +3241,7 @@ def show_last_roots_baseline_guard_comparison(app):
     last_check_at = str(payload.get("last_check_at") or "").strip()
     rows = _deserialize_result_rows(payload.get("last_check_results") or [])
     if not last_check_at:
+        _set_roots_not_checked(app)
         _set_stringvar(
             app,
             "roots_baseline_status_var",
@@ -3061,23 +3270,9 @@ def show_last_roots_baseline_guard_comparison(app):
         for row in rows
         if (row.get("risk") if isinstance(row, dict) else row[2]) == "Hinweis"
     )
-    _refresh_results_table(app, rows)
-    if critical > 0:
-        _set_light_color(app, "#d1495b")
-        _set_stringvar(
-            app, "roots_integrity_status_var", "Kritische Änderungen erkannt"
-        )
-    elif warnings > 0:
-        _set_light_color(app, "#d4a017")
-        _set_stringvar(app, "roots_integrity_status_var", "Änderungen erkannt")
-    elif hints > 0:
-        _set_light_color(app, "#d4a017")
-        _set_stringvar(app, "roots_integrity_status_var", "Leichte Änderungen erkannt")
-    else:
-        _set_light_color(app, "#2fbf71")
-        _set_stringvar(
-            app, "roots_integrity_status_var", "Keine kritischen Änderungen erkannt"
-        )
+    incomplete = payload.get("last_check_incomplete") is True
+    _refresh_results_table(app, rows, incomplete=incomplete)
+    _show_comparison_status(app, critical, warnings, hints, incomplete)
 
     _set_stringvar(
         app,
@@ -3096,21 +3291,19 @@ def show_last_roots_baseline_guard_comparison(app):
         ).format(timestamp=last_check_at),
     )
     if rows:
-        _set_info_text(
-            app,
-            app.tr(
-                "roots_info_last_comparison_loaded_with_results",
-                "Gespeicherter Vergleich geladen. Wähle einen Eintrag aus der Tabelle, um die Details anzuzeigen.",
-            ),
+        info_text = app.tr(
+            "roots_info_last_comparison_loaded_with_results",
+            "Gespeicherter Vergleich geladen. Wähle einen Eintrag aus der Tabelle, um die Details anzuzeigen.",
         )
-    else:
-        _set_info_text(
-            app,
-            app.tr(
-                "roots_info_last_comparison_loaded_no_changes",
-                "Gespeicherter Vergleich geladen. Es wurden keine Änderungen gefunden.",
-            ),
+    elif not incomplete:
+        info_text = app.tr(
+            "roots_info_last_comparison_loaded_no_changes",
+            "Gespeicherter Vergleich geladen. Es wurden keine Änderungen gefunden.",
         )
+    if incomplete:
+        message = _comparison_gap_text(app, payload.get("last_check_unchecked_paths"))
+        info_text = f"{info_text}\n\n{message}" if rows else message
+    _set_info_text(app, info_text)
     _refresh_history_list(
         app,
         [
@@ -3883,12 +4076,6 @@ def load_roots_baseline_guard_demo_cases(app):
     warnings = sum(1 for row in rows if str(row.get("risk")) == "Warnung")
     hints = sum(1 for row in rows if str(row.get("risk")) == "Hinweis")
     _refresh_results_table(app, rows)
-    _set_light_color(app, "#d1495b" if critical else "#d4a017")
-    _set_stringvar(
-        app,
-        "roots_integrity_status_var",
-        app.tr("roots_status_demo_loaded", "Demo-Funde geladen"),
-    )
     _set_stringvar(
         app,
         "roots_integrity_counts_var",

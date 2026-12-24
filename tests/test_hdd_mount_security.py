@@ -1,9 +1,11 @@
 """Synthetic kernel inventory and command fakes only: never mount a real device."""
 
 import copy
+import hashlib
 import json
 import os
 import stat
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -98,7 +100,7 @@ def kernel(monkeypatch, tmp_path):
             )
         return trusted_table_stat(original_stat(path, *args, **kwargs))
 
-    def runner(args, timeout=0):
+    def runner(args, timeout=0, *, pass_fds=()):
         state.calls.append(args)
         if state.on_command:
             state.on_command(args)
@@ -115,6 +117,9 @@ def kernel(monkeypatch, tmp_path):
         if args[1] == "unlock":
             key = Path(args[args.index("--key-file") + 1])
             state.key = key
+            (fd,) = pass_fds
+            assert key == Path(f"/proc/self/fd/{fd}")
+            assert os.readlink(key) == "/memfd:netmon-luks-key (deleted)"
             assert stat.S_IMODE(original_stat(key).st_mode) == 0o600
             assert key.read_text() == "test-passphrase"
             if state.unlock_rc == 0:
@@ -559,7 +564,7 @@ def test_slot_edit_after_scheduling_does_not_change_frozen_mount(
     assert privileged_calls(kernel)[0][3] == DEVICE
 
 
-def test_unlock_oserror_cleans_temporary_keyfile(kernel):
+def test_unlock_oserror_closes_key_descriptor(kernel):
     kernel.node["fstype"] = "crypto_LUKS"
     identity = service.inspect_device(DEVICE, UUID, kernel.runner)
     keys = []
@@ -567,12 +572,53 @@ def test_unlock_oserror_cleans_temporary_keyfile(kernel):
     def failing_runner(args, **kwargs):
         if args[:2] == ["udisksctl", "unlock"]:
             keys.append(Path(args[-1]))
+            (fd,) = kwargs["pass_fds"]
+            assert keys[-1] == Path(f"/proc/self/fd/{fd}")
+            assert keys[-1].read_bytes() == b"test-passphrase"
             raise OSError("synthetic process failure")
         return kernel.runner(args, **kwargs)
 
     with pytest.raises(OSError):
         service.unlock_device(identity, "test-passphrase", failing_runner)
     assert len(keys) == 1 and not keys[0].exists()
+
+
+def test_unlock_passes_exact_key_bytes_to_child(kernel, monkeypatch):
+    kernel.node["fstype"] = "crypto_LUKS"
+    identity = service.inspect_device(DEVICE, UUID, kernel.runner)
+    passphrase = "Schlüssel\n mit Leerzeichen "
+    child_run = service.subprocess.run
+    key_paths = []
+
+    def read_in_child(argv, **kwargs):
+        assert argv[:4] == ["/usr/bin/udisksctl", "unlock", "--block-device", DEVICE]
+        assert all(passphrase not in arg for arg in argv)
+        assert kwargs["input"] is None and kwargs["timeout"] == 25
+        return child_run(
+            [
+                sys.executable,
+                "-I",
+                "-c",
+                "import hashlib, pathlib, sys; "
+                "print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())",
+                argv[-1],
+            ],
+            **kwargs,
+        )
+
+    def runner(args, **kwargs):
+        if args[:2] == ["udisksctl", "unlock"]:
+            key_paths.append(Path(args[-1]))
+            rc, output = REAL_HDD_RUNNER(args, **kwargs)
+            assert rc == 0
+            assert output == hashlib.sha256(passphrase.encode("utf-8")).hexdigest()
+            return 124, "synthetic timeout"
+        return kernel.runner(args, **kwargs)
+
+    monkeypatch.setattr(service.subprocess, "run", read_in_child)
+    with pytest.raises(service.MountPolicyError, match="UDisks unlock failed"):
+        service.unlock_device(identity, passphrase, runner)
+    assert len(key_paths) == 1 and not key_paths[0].exists()
 
 
 def test_unlock_waits_for_verified_cleartext_device(kernel, monkeypatch):

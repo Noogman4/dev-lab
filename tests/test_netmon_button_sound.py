@@ -5,9 +5,12 @@ from types import SimpleNamespace
 import pytest
 
 from netmon.app import App
-from netmon.features import terminal_dock
+from netmon.features import roots_baseline_guard_controller, terminal_dock
 from netmon.ui import button_sound
-from netmon.ui.tabs.settings_tab import build_settings_general_system
+from netmon.ui.tabs.settings_tab import (
+    build_settings_general_system,
+    build_settings_security,
+)
 
 
 @pytest.fixture
@@ -259,6 +262,214 @@ def test_status_light_and_text_play_sound_before_existing_actions(
     label.event_generate("<Button-1>", x=5, y=5)
     label.event_generate("<Button-3>", x=5, y=5)
     assert events == ["ufw", ("menu", label)]
+
+
+def test_ssh_status_menu_reuses_the_four_sidebar_actions(root, monkeypatch):
+    app = App.__new__(App)
+    app.tab_security = object()
+    app.tab_firewall = object()
+    selected_tabs = []
+    invoked = []
+    app._select_security_tab = selected_tabs.append
+    labels = (
+        "SSH Regel setzen (UFW)",
+        "SSH Regel entfernen (UFW)",
+        "Port Reality Check starten",
+        "Letzten Scan anzeigen",
+    )
+    app._ssh_action_buttons = tuple(
+        ttk.Button(root, text=label, command=lambda label=label: invoked.append(label))
+        for label in labels
+    )
+    canvas, item, label = app.make_light(root, "SSH")
+    app._bind_light_click((canvas, item, label), "ssh", context_menu=app.show_ssh_menu)
+    menus = []
+    menu_factory = tk.Menu
+    monkeypatch.setattr(
+        tk, "Menu", lambda _parent, **kwargs: menu_factory(root, **kwargs)
+    )
+
+    def capture_menu(menu, event):
+        menus.append((menu, event.widget))
+        return "break"
+
+    app._show_context_menu = capture_menu
+    root.update()
+    for widget in (canvas, label):
+        widget.event_generate("<Button-1>", x=5, y=5)
+        widget.event_generate("<Button-3>", x=5, y=5)
+    assert selected_tabs == [app.tab_firewall, app.tab_firewall]
+    assert [widget for _, widget in menus] == [canvas, label]
+    assert invoked == []
+
+    menu, _ = menus[-1]
+    assert tuple(menu.entrycget(i, "label") for i in range(4)) == labels
+    for i in range(4):
+        menu.invoke(i)
+    assert invoked == list(labels)
+
+    app._ssh_action_buttons[1].state(["disabled"])
+    label.event_generate("<Button-3>", x=5, y=5)
+    menu, _ = menus[-1]
+    assert menu.entrycget(1, "state") == "disabled"
+    menu.invoke(1)
+    assert invoked == list(labels)
+
+
+def test_repo_source_menu_enables_deletion_for_a_single_apt_row(root):
+    app = App.__new__(App)
+    app.tr = lambda _key, fallback: fallback
+    app._show_context_menu = lambda _menu, _event: "break"
+    table = ttk.Treeview(root)
+    table.pack()
+    app.repository_guard_sources_tree = table
+    app.repository_guard_visible_sources = [
+        {"kind": "apt", "file_path": "/etc/apt/sources.list.d/retired.sources"},
+        {"kind": "flatpak", "file_path": "/var/lib/flatpak/repo/config"},
+    ]
+    for index in range(2):
+        table.insert("", "end", iid=f"repo-src-{index}", text=str(index))
+    app.attach_repository_guard_sources_context_menu()
+    root.update()
+    menu = table._netmon_context_menu
+    action = menu.index("APT-Quelle löschen …")
+
+    def open_menu(index):
+        x, y, _, _ = table.bbox(f"repo-src-{index}")
+        table.event_generate("<Button-3>", x=x + 5, y=y + 5)
+
+    open_menu(0)
+    assert menu.entrycget(action, "state") == "normal"
+    open_menu(1)
+    assert menu.entrycget(action, "state") == "disabled"
+    table.selection_set(("repo-src-0", "repo-src-1"))
+    open_menu(0)
+    assert menu.entrycget(action, "state") == "disabled"
+
+
+def test_roots_startup_root_option_depends_on_startup_check(root):
+    app = SimpleNamespace(
+        tr=lambda key, _fallback: key,
+        add_tooltip=lambda *_args: None,
+        on_download_scan_prequarantine_startup_toggle=lambda: None,
+        on_wireshark_launch_block_toggle=lambda: None,
+    )
+    for name in (
+        "var_startup_guard_autorun",
+        "download_scan_prequarantine_startup_var",
+        "var_process_guard_autorun",
+        "var_path_guard_autorun",
+        "var_roots_guard_autorun",
+        "var_roots_guard_autorun_root",
+        "var_wireshark_launch_blocked",
+    ):
+        setattr(app, name, tk.BooleanVar(root, value=False))
+    page = ttk.Frame(root)
+    build_settings_security(app, page)
+
+    security = page.winfo_children()[0]
+    controls = {widget.cget("text"): widget for widget in security.winfo_children()}
+    startup = controls["settings_roots_guard_autorun"]
+    with_root = controls["settings_roots_guard_autorun_root"]
+    assert (
+        list(security.pack_slaves()).index(with_root)
+        == list(security.pack_slaves()).index(startup) + 1
+    )
+    assert with_root.instate(["disabled"])
+    assert not app.var_roots_guard_autorun_root.get()
+
+    startup.invoke()
+    assert with_root.instate(["!disabled"])
+    with_root.invoke()
+    assert app.var_roots_guard_autorun_root.get()
+    startup.invoke()
+    assert with_root.instate(["disabled"])
+
+
+def test_roots_status_lights_use_identical_fill_and_outline(root):
+    guard = roots_baseline_guard_controller
+    app = SimpleNamespace(
+        l_roots_baseline_guard=App.make_light(None, root, "Roots"),
+        roots_integrity_light=tk.Canvas(root),
+        roots_integrity_status_var=tk.StringVar(root),
+        tr=lambda _key, fallback: fallback,
+    )
+    app.roots_integrity_light_item = app.roots_integrity_light.create_oval(
+        2, 2, 16, 16, fill="#2fbf71", outline="#2fbf71"
+    )
+    sidebar, item, _ = app.l_roots_baseline_guard
+    lights = [
+        (sidebar, item),
+        (app.roots_integrity_light, app.roots_integrity_light_item),
+    ]
+
+    guard.refresh_roots_baseline_guard_status(app)
+    for canvas, dot in lights:
+        assert canvas.itemcget(dot, "fill") == canvas.itemcget(dot, "outline") == "gray"
+
+    for counts, color in (
+        ((0, 0, 0, False), "green"),
+        ((0, 0, 1, False), "yellow"),
+        ((1, 0, 0, False), "red"),
+        ((0, 0, 0, True), "gray"),
+    ):
+        guard._show_comparison_status(app, *counts)
+        for canvas, dot in lights:
+            assert (
+                canvas.itemcget(dot, "fill") == canvas.itemcget(dot, "outline") == color
+            )
+
+
+def test_roots_status_menu_opens_roots_and_uses_existing_actions(root, monkeypatch):
+    app = App.__new__(App)
+    app.tab_roots_baseline_guard = object()
+    tabs = []
+    actions = []
+    app._select_security_tab = tabs.append
+    labels = (
+        "Baseline prüfen",
+        "Letzten Vergleich anzeigen",
+        "Aktuellen Zustand einlesen",
+    )
+    for attribute, label in zip(
+        (
+            "btn_roots_baseline_guard_check_baseline",
+            "btn_roots_baseline_guard_show_last_comparison",
+            "btn_roots_baseline_guard_read_current_state",
+        ),
+        labels,
+        strict=True,
+    ):
+        setattr(
+            app,
+            attribute,
+            ttk.Button(
+                root, text=label, command=lambda label=label: actions.append(label)
+            ),
+        )
+    canvas, dot, label = app.make_light(root, "Roots")
+    app._bind_light_click(
+        (canvas, dot, label), "roots", context_menu=app.show_roots_menu
+    )
+    menus = []
+    menu_factory = tk.Menu
+    monkeypatch.setattr(
+        tk, "Menu", lambda _parent, **kwargs: menu_factory(root, **kwargs)
+    )
+    app._show_context_menu = lambda menu, _event: menus.append(menu) or "break"
+    root.update()
+    canvas.event_generate("<Button-1>", x=5, y=5)
+    for widget in (canvas, label):
+        widget.event_generate("<Button-3>", x=5, y=5)
+    assert len(menus) == 2
+    assert tabs == [app.tab_roots_baseline_guard]
+    assert actions == []
+    menu = menus[-1]
+    assert tuple(menu.entrycget(i, "label") for i in range(3)) == labels
+    for i in range(3):
+        menu.invoke(i)
+    assert actions == list(labels)
+    assert tabs == [app.tab_roots_baseline_guard] * 4
 
 
 def test_status_context_menu_plays_sound_when_an_entry_is_selected(

@@ -1,6 +1,11 @@
 import json
 import hashlib
+import os
+import stat
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from netmon.features import roots_baseline_guard_controller
 
@@ -143,9 +148,7 @@ class DummyApp:
             "Letzte Prüfung am: noch nicht durchgeführt"
         )
         self.roots_last_root_action_var = DummyVar("Letzte Aktion mit Root: nein")
-        self.roots_integrity_status_var = DummyVar(
-            "Keine kritischen Änderungen erkannt"
-        )
+        self.roots_integrity_status_var = DummyVar("Baseline noch nicht geprüft")
         self.roots_integrity_counts_var = DummyVar(
             "Kritisch: 0 | Warnungen: 0 | Hinweise: 0"
         )
@@ -155,6 +158,7 @@ class DummyApp:
         self.roots_baseline_guard_root_mode_var = DummyVar(False)
         self.roots_integrity_light = DummyCanvas()
         self.roots_integrity_light_item = "light-1"
+        self.l_roots_baseline_guard = (DummyCanvas(), "sidebar-light", None)
         self.roots_baseline_guard_results_table = DummyTable()
         self.roots_baseline_guard_history_list = DummyListbox()
         self.roots_baseline_guard_whitelist_list = DummyListbox()
@@ -209,6 +213,227 @@ class DummyApp:
 
     def roots_baseline_guard_capture_file_state_as_root(self, path):
         return self.root_state_overrides.get(path, {})
+
+
+def assert_roots_light_color(app, color):
+    style = {"fill": color, "outline": color}
+    canvas, item, _ = app.l_roots_baseline_guard
+    assert canvas.calls[-1] == (item, style)
+    assert app.roots_integrity_light.calls[-1] == (
+        app.roots_integrity_light_item,
+        style,
+    )
+
+
+def test_startup_check_compares_existing_baseline_in_background_without_root(tmp_path):
+    guard = roots_baseline_guard_controller
+    hosts = tmp_path / "hosts"
+    hosts.write_text("127.0.0.1 localhost\n")
+    baseline = tmp_path / "baseline.json"
+    app = DummyApp(baseline, {"DNS / Hosts": [str(hosts)]}, ["DNS / Hosts"])
+    assert guard.create_roots_baseline_guard_baseline(app)
+    app.roots_baseline_guard_root_mode_var.set(True)
+    hosts.write_text("127.0.0.1 localhost\n192.0.2.1 example.test\n")
+    workers = []
+    callbacks = []
+    sidebar_canvas = app.l_roots_baseline_guard[0]
+    app.run_async = lambda worker, **_kw: workers.append(worker)
+    app.after = lambda _delay, callback: callbacks.append(callback)
+
+    guard.check_roots_at_startup(app)
+    guard.check_roots_at_startup(app)
+    assert len(workers) == len(callbacks) == 1
+    callbacks.pop()()
+    assert len(sidebar_canvas.calls) == 1
+    workers.pop()()
+    assert len(sidebar_canvas.calls) == 1
+    callbacks.pop()()
+    assert app.ensure_sudo_reasons == []
+    assert_roots_light_color(app, "yellow")
+    result = json.loads(baseline.read_text())
+    assert result["last_check_results"]
+    assert result["last_action_used_root"] is False
+    assert guard.show_last_roots_baseline_guard_comparison(app)
+    assert_roots_light_color(app, "yellow")
+
+
+def test_startup_check_skips_missing_baseline_and_flags_unreadable_files(
+    tmp_path, monkeypatch
+):
+    guard = roots_baseline_guard_controller
+    hosts = tmp_path / "hosts"
+    hosts.write_text("127.0.0.1 localhost\n")
+    baseline = tmp_path / "baseline.json"
+    app = DummyApp(baseline, {"DNS / Hosts": [str(hosts)]}, ["DNS / Hosts"])
+    guard.check_roots_at_startup(app)
+    assert not baseline.exists()
+    assert not app.l_roots_baseline_guard[0].calls
+    assert guard.create_roots_baseline_guard_baseline(app)
+    monkeypatch.setattr(
+        guard,
+        "_capture_area_snapshot",
+        lambda *_a, **_kw: {"items": [{"path": str(hosts), "unverified": True}]},
+    )
+    app.run_async = lambda worker, **_kw: worker()
+    app.after = lambda _delay, callback: callback()
+
+    guard.check_roots_at_startup(app)
+    assert_roots_light_color(app, "gray")
+    result = json.loads(baseline.read_text())
+    assert result["last_check_incomplete"] is True
+    assert result["last_check_results"] == []
+    assert result["last_check_unchecked_paths"] == [str(hosts)]
+    assert app.roots_baseline_guard_results_table.rows == []
+    assert str(hosts) in app.roots_baseline_guard_info_text.text
+    assert guard.show_last_roots_baseline_guard_comparison(app)
+    assert_roots_light_color(app, "gray")
+    assert str(hosts) in app.roots_baseline_guard_info_text.text
+
+
+def test_startup_check_can_verify_readable_baseline_created_with_root(tmp_path):
+    guard = roots_baseline_guard_controller
+    hosts = tmp_path / "hosts"
+    hosts.write_text("127.0.0.1 localhost\n")
+    baseline = tmp_path / "baseline.json"
+    app = DummyApp(baseline, {"DNS / Hosts": [str(hosts)]}, ["DNS / Hosts"])
+    app.roots_baseline_guard_root_mode_var.set(True)
+    assert guard.create_roots_baseline_guard_baseline(app)
+    assert (
+        json.loads(baseline.read_text())["areas"]["DNS / Hosts"]["capture_mode"]
+        == "root"
+    )
+    app.run_async = lambda worker, **_kw: worker()
+    app.after = lambda _delay, callback: callback()
+
+    guard.check_roots_at_startup(app)
+
+    assert_roots_light_color(app, "green")
+    assert json.loads(baseline.read_text())["last_check_incomplete"] is False
+
+
+@pytest.mark.parametrize("authorized", [True, False])
+def test_startup_check_requests_root_only_when_enabled(
+    tmp_path, monkeypatch, authorized
+):
+    guard = roots_baseline_guard_controller
+    hosts = tmp_path / "hosts"
+    hosts.write_text("127.0.0.1 localhost\n")
+    baseline = tmp_path / "baseline.json"
+    app = DummyApp(baseline, {"DNS / Hosts": [str(hosts)]}, ["DNS / Hosts"])
+    assert guard.create_roots_baseline_guard_baseline(app)
+    app.sudo_session_ok = authorized
+    workers = []
+    callbacks = []
+    app.run_async = lambda worker, **_kw: workers.append(worker)
+    app.after = lambda _delay, callback: callbacks.append(callback)
+    captures = []
+    capture = guard._capture_area_snapshot
+
+    def capture_area(app, area, *, use_root):
+        captures.append(use_root)
+        return capture(app, area, use_root=use_root)
+
+    monkeypatch.setattr(guard, "_capture_area_snapshot", capture_area)
+    guard.check_roots_at_startup(app, request_root=True)
+
+    assert len(app.ensure_sudo_reasons) == 1
+    assert captures == []
+    workers.pop()()
+    callbacks.pop()()
+    assert captures == [authorized]
+    assert json.loads(baseline.read_text())["last_action_used_root"] is authorized
+
+
+def test_root_capture_reads_supported_protected_paths(monkeypatch):
+    guard = roots_baseline_guard_controller
+    private_dir = "/root/.config/systemd/user"
+    protected_file = f"{private_dir}/demo.service"
+    child = "/etc/sudoers.d/pwfeedback"
+    directories = {
+        "/",
+        "/etc",
+        "/etc/sudoers.d",
+        "/root",
+        "/root/.config",
+        "/root/.config/systemd",
+        private_dir,
+    }
+    files = {"/root/.bashrc", protected_file, child}
+    sudo_calls = []
+
+    real_stat, real_lstat, real_listdir = os.stat, os.lstat, os.listdir
+
+    def denied_for_protected(probe):
+        def check(path, *args, **kwargs):
+            if path == child and probe is real_stat:
+                return SimpleNamespace(
+                    st_mode=stat.S_IFREG | 0o440, st_size=16, st_mtime=123
+                )
+            if isinstance(path, str) and path.startswith("/root/"):
+                raise PermissionError(path)
+            if path in directories or path in files:
+                mode = (
+                    stat.S_IFDIR | 0o700
+                    if path in directories
+                    else stat.S_IFREG | 0o440
+                )
+                return SimpleNamespace(st_uid=0, st_mode=mode, st_size=16, st_mtime=123)
+            return probe(path, *args, **kwargs)
+
+        return check
+
+    def run_sudo(command, **_kwargs):
+        sudo_calls.append(command)
+        program, path = command[3], command[-1]
+        if program == "/usr/bin/stat":
+            if path == "/root/.profile":
+                return (
+                    1,
+                    f"/usr/bin/stat: cannot statx '{path}': No such file or directory",
+                )
+            mode = stat.S_IFDIR | 0o700 if path in directories else stat.S_IFREG | 0o400
+            return 0, f"0|{mode:x}|16|123"
+        if program == "/usr/bin/sha256sum":
+            return 0, f"{'a' * 64}  {path}"
+        if program == "/usr/bin/cat":
+            return 0, ""
+        assert program == "/usr/bin/find"
+        return 0, "demo.service\0"
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "stat", denied_for_protected(real_stat))
+        patch.setattr(os, "lstat", denied_for_protected(real_lstat))
+        patch.setattr(os, "listdir", denied_for_protected(real_listdir))
+        patch.setattr(os, "access", lambda *_args: False)
+        patch.setattr(guard, "run_cmd", run_sudo)
+        bashrc = guard._capture_file_state(object(), "/root/.bashrc", use_root=True)
+        profile = guard._capture_file_state(object(), "/root/.profile", use_root=True)
+        rule = guard._capture_file_state(object(), child, use_root=True)
+        directory, service = guard._capture_monitored_path(
+            object(), private_dir, use_root=True
+        )
+
+    for entry in (bashrc, rule, directory, service):
+        assert entry["read_via_root"] is True
+        assert not entry.get("unverified")
+    assert service["path"] == protected_file
+    assert profile["exists"] is False
+    assert not profile.get("unverified")
+    assert all(command[:3] == ["sudo", "-n", "--"] for command in sudo_calls)
+
+
+@pytest.mark.parametrize("unsafe", [stat.S_IFLNK | 0o777, stat.S_IFREG | 0o666])
+def test_root_capture_does_not_read_unsafe_protected_files(monkeypatch, unsafe):
+    guard = roots_baseline_guard_controller
+    filename = "/etc/sudoers.d/pwfeedback"
+    monkeypatch.setattr(
+        guard,
+        "_root_path_metadata",
+        lambda path: (0, unsafe if path == filename else stat.S_IFDIR | 0o755, 10, 0),
+    )
+    monkeypatch.setattr(guard, "run_cmd", lambda *_a, **_kw: pytest.fail("unsafe read"))
+    result = guard._capture_file_state_with_root(object(), filename, {"exists": True})
+    assert result["unverified"] is True
 
 
 def test_roots_baseline_guard_create_baseline(tmp_path):
@@ -417,7 +642,7 @@ def test_roots_baseline_guard_read_current_state_shows_snapshot_rows(tmp_path):
     assert app.roots_baseline_status_var.get().startswith(
         "Aktueller Zustand eingelesen:"
     )
-    assert app.roots_integrity_status_var.get() == "Zustand eingelesen"
+    assert app.roots_integrity_status_var.get() == "Baseline noch nicht geprüft"
     assert (
         app.roots_integrity_counts_var.get()
         == "Kritisch: 0 | Warnungen: 0 | Hinweise: 0"
@@ -691,7 +916,7 @@ def test_roots_baseline_guard_loads_demo_cases():
         roots_baseline_guard_controller.load_roots_baseline_guard_demo_cases(app)
         is True
     )
-    assert app.roots_integrity_status_var.get() == "Demo-Funde geladen"
+    assert app.roots_integrity_status_var.get() == "Baseline noch nicht geprüft"
     assert (
         app.roots_integrity_counts_var.get()
         == "Kritisch: 11 | Warnungen: 2 | Hinweise: 0"
@@ -720,7 +945,7 @@ def test_roots_baseline_guard_clear_view_resets_current_display(tmp_path):
     app.roots_baseline_guard_info_path = "/etc/ssh/sshd_config"
 
     assert roots_baseline_guard_controller.clear_roots_baseline_guard_view(app) is True
-    assert app.roots_integrity_status_var.get() == "Keine kritischen Änderungen erkannt"
+    assert app.roots_integrity_status_var.get() == "Baseline noch nicht geprüft"
     assert (
         app.roots_integrity_counts_var.get()
         == "Kritisch: 0 | Warnungen: 0 | Hinweise: 0"
@@ -1953,7 +2178,15 @@ def test_roots_baseline_guard_check_detects_changes(tmp_path):
         "sshd_config"
     ) or str(app.roots_baseline_guard_results_table.rows[0][0]).endswith("hosts")
     assert "Wähle einen Eintrag" in app.roots_baseline_guard_info_text.text
-    assert app.roots_integrity_light.calls
+    assert_roots_light_color(app, "yellow")
+    for action in (
+        roots_baseline_guard_controller.read_roots_baseline_guard_current_state,
+        roots_baseline_guard_controller.load_roots_baseline_guard_demo_cases,
+        roots_baseline_guard_controller.clear_roots_baseline_guard_view,
+    ):
+        assert action(app)
+        assert_roots_light_color(app, "yellow")
+        assert app.roots_integrity_status_var.get() == "Änderungen erkannt"
 
 
 def test_roots_baseline_guard_update_baseline_persists_updated_at(tmp_path):

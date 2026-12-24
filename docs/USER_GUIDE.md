@@ -1,6 +1,6 @@
 # Benutzeranleitung NetMon
 
-Dieses Handbuch gehört zu **NetMonRoots 1.1.28** für amd64.
+Dieses Handbuch gehört zu **NetMonRoots 1.1.27** für amd64.
 
 
 NetMon zeigt dir, welche Verbindungen, Programme und Geräte auf deinem Linux-Rechner aktiv sind. Du kannst einen Befund im Protokoll nachlesen, ihn mit früheren Zuständen vergleichen und bei Bedarf gezielt Einstellungen ändern.
@@ -52,6 +52,12 @@ Mit **Kopieren** und **Einfügen** oder Strg+Umschalt+C und Strg+Umschalt+V übe
 **Links → Ampel → IP holen** fragt die öffentliche IP-Adresse ab. **Whoami** liefert Angaben zur aktuellen Verbindung. Für solche Abfragen muss ein externer Dienst erreichbar sein. Nach einem VPN-Wechsel kann die Anzeige von Adresse und Land noch kurz den vorherigen Stand zeigen.
 
 **AUS** und **AN** im Internetbereich steuern den Netzzugang des Rechners. Speichere laufende Übertragungen und beachte den Bestätigungsdialog. Bei Fernzugriff kann die Sitzung abbrechen.
+
+Unter **Setup → Allgemein → Start & System → Internetprüfung des Systems erlauben** siehst du den aktuellen NetworkManager-Schalter. Das **ⓘ** daneben öffnet die Erläuterung und zeigt die konfigurierte Prüfadresse. NetMon übernimmt Änderungen erst beim Anklicken. NetworkManager speichert die Einstellung systemweit. Sie bleibt nach einem Neustart und nach dem Entfernen von NetMon bestehen.
+
+Bei ausgeschalteter Internetprüfung entfallen die regelmäßigen Anfragen von NetworkManager. Dadurch öffnen sich Anmeldeseiten in Gäste-WLANs eventuell nicht mehr automatisch.
+
+NetMon prüft die Verbindung dann selbst mit einem Ping an Cloudflare oder Google, bei unveränderter Verbindung höchstens einmal pro Minute. Bei einem Netz- oder VPN-Wechsel prüft NetMon erneut. Bei aktivem VPN läuft der Ping normalerweise durch den Tunnel. Ohne VPN sieht der Anbieter deine IP-Adresse. Gegen Verbindungen am VPN vorbei schützt der aktive [Killswitch](#killswitch-und-ipv6).
 
 Wenn Webseiten nicht laden, prüfe zuerst Internetstatus, VPN und [Killswitch](#killswitch-und-ipv6), dann **Netz → Routing Tabelle (ip route)** und **DNS → DNS-Health-Check**. Wenn nur ein Ziel auffällt, vergleiche [Trace](#trace) und [MTR](#mtr-und-paketverlust). Ein fehlgeschlagener IP-Abruf allein erklärt die Ursache noch nicht.
 
@@ -545,6 +551,8 @@ Prüfe **Empfohlene auswählen** anschließend Eintrag für Eintrag. **Vorschau 
 
 **Baseline neu erstellen** erneuert den Vergleichsstand für Dateien, Geräte und Eingabezugriffe. Prüfe unbekannte Einträge vorher, damit du sie nicht unbesehen in den Vergleichsstand übernimmst. **Ansichten leeren** räumt die Anzeige auf. Für laufende Prüfungen siehe [Guard-Ereignisse](#guard-ereignisse-und-monitoring).
 
+Eindeutig wiedererkannte Geräte aus der gespeicherten Baseline erscheinen als **Bekannt**. Beim erneuten Anschließen protokolliert NetMon sie mit **INFO**. Neue Eingabegeräte bleiben bis zur bestätigten Übernahme als **Neu** sichtbar. Für ältere Baselines, die nur Gerätepfade enthalten, speichere die Baseline nach Sichtprüfung einmal neu.
+
 ### Firewall und UFW
 
 **Security → Firewall → Übersicht → Firewall-Status** zeigt UFW-Status, Vorgaben, aktive Firewall-Regeln und offene Ports. Wähle eine Regel und lies **Regel-Details**. Vergleiche Richtung, Protokoll und betroffenen Dienst. **Tabelle aktualisieren** erneuert die Ansicht.
@@ -668,6 +676,8 @@ NetMon führt `sudo rkhunter --propupd` erst nach ausdrücklicher Bestätigung a
 **Security → Repos → Repository-Scan** erfasst APT- und Flatpak-Quellen. Sieh im **Statusbereich** nach, ob der Lauf abgeschlossen ist, und vergleiche die Quellen im **Informationsbereich** mit den Befunden unter **Geplante Analysebereiche**. Filtere Quellen etwa nach APT, Flatpak, Aktiv, Drittquellen, Vertraut oder Prüfbedarf. Den Befundfilter kannst du getrennt auf relevante Hinweise, Baseline, Schlüssel oder Prüfbedarf begrenzen.
 
 Markiere eine Quelle und vergleiche Host, URI, Dateipfad und **Details**. Rechtsklick bietet je nach Liste Kopieren, die Primäraktion für einen Befund oder eine Übergabe der Auswahl an Chad. Prüfe vor der Ausführung einer vorgeschlagenen Aktion die betroffene Quelle. **Ergebnis kopieren** und **Ergebnis exportieren** sichern die Auswertung, der Export als JSON oder Text. **Anzeige leeren** räumt die Ansicht auf.
+
+Über **Rechtsklick auf eine APT-Quelle → APT-Quelle löschen …** entfernst du den ausgewählten Eintrag aus einer lokal verwalteten Quelldatei. NetMon prüft den neuen Stand vor der Bestätigung, sichert das Original und scannt danach erneut. Andere Einträge in derselben Datei bleiben erhalten. Fasst ein `.sources`-Abschnitt mehrere Quellen zusammen, kannst du ihn hier nicht einzeln aufteilen.
 
 Für die lokale Prüfung einer konkreten APT-Datei siehe [Systemdateien](#systemdateien-lesen-und-prüfen). Für gewollte Änderungen siehe [Repository-Baseline](#repository-baseline-und-vertrauen).
 

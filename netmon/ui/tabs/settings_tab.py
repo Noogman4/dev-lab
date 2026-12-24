@@ -67,6 +67,8 @@ def build_settings_general_system(
     app, general_tab, theme_display_names, dns_profiles
 ) -> None:
     """Build the general start and system settings controls."""
+    from .settings_connectivity import build_connectivity_check
+
     system_group = ttk.LabelFrame(
         general_tab,
         text=app.tr("settings_group_start_system", "Start & System"),
@@ -175,6 +177,9 @@ def build_settings_general_system(
             state="readonly",
             width=width,
         ).grid(row=row, column=1, sticky="w", padx=(8, 0), pady=(8, 0))
+    connectivity = ttk.Frame(system_group)
+    connectivity.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+    build_connectivity_check(app, connectivity)
 
 
 def build_settings_standalone_menu(app, general_tab) -> None:
@@ -397,10 +402,38 @@ def build_settings_security(app, general_tab) -> None:
             "Check PATH Guard on program start",
             app.var_path_guard_autorun,
         ),
+        (
+            "settings_roots_guard_autorun",
+            "Check Roots on NetMon startup",
+            app.var_roots_guard_autorun,
+        ),
     ):
         ttk.Checkbutton(security, text=app.tr(key, fallback), variable=variable).pack(
             anchor="w", pady=(4, 0)
         )
+    roots_with_root = ttk.Checkbutton(
+        security,
+        text=app.tr(
+            "settings_roots_guard_autorun_root", "Read protected files as root"
+        ),
+        variable=app.var_roots_guard_autorun_root,
+    )
+    roots_with_root.pack(anchor="w", padx=(20, 0), pady=(4, 0))
+    app.add_tooltip(
+        roots_with_root,
+        app.tr(
+            "settings_roots_guard_autorun_root_tooltip",
+            "When the Roots startup check is enabled, NetMon requests authorization if needed. If you cancel, the check continues without root.",
+        ),
+    )
+
+    def sync_roots_startup_controls(*_args):
+        roots_with_root.state(
+            ["!disabled"] if app.var_roots_guard_autorun.get() else ["disabled"]
+        )
+
+    app.var_roots_guard_autorun.trace_add("write", sync_roots_startup_controls)
+    sync_roots_startup_controls()
     app.cb_wireshark_launch_blocked = ttk.Checkbutton(
         security,
         text=app.tr(

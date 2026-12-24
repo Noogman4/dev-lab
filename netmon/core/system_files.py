@@ -437,6 +437,10 @@ def check_apt_sources(path, text):
 
 
 def review_apt_source_change(path, original, enabled):
+    if not privileged_config.is_deb822_source(path):
+        raise ValueError(
+            "Nur .sources-Dateien können aktiviert oder deaktiviert werden."
+        )
     privileged_config.require_local_apt_source(path)
     sources = privileged_config.read_apt_source_set()
     if sources.get(path) != original.encode("utf-8"):
@@ -450,6 +454,25 @@ def review_apt_source_change(path, original, enabled):
         raise ValueError("APT-Entwurf überschreitet das Größenlimit.")
     result = _check_apt_source_set(sources)
     return AptSourceReview(result.outcome, result.detail, draft, digest)
+
+
+def review_apt_source_removal(path, line_no, scanned_text):
+    privileged_config.require_local_apt_source(path)
+    sources = privileged_config.read_apt_source_set()
+    if path not in sources:
+        raise ValueError("APT-Datei fehlt. Bitte neu scannen.")
+    removed, draft = privileged_config.apt_source_removal_draft(
+        path, sources[path], line_no
+    )
+    if removed.decode("utf-8").replace("\r\n", "\n").strip() != scanned_text.strip():
+        raise ValueError("APT-Eintrag wurde inzwischen geändert. Bitte neu scannen.")
+
+    digest = privileged_config.apt_source_set_digest(sources)
+    if draft is None:
+        del sources[path]
+    else:
+        sources[path] = draft
+    return _check_apt_source_set(sources), digest, draft is None
 
 
 def _check_apt_source_set(sources):

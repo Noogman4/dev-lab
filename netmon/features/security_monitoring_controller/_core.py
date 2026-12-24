@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import time
 from datetime import datetime
+from pathlib import Path
 from tkinter import messagebox
 
 try:
@@ -84,10 +87,7 @@ def _refresh_security_table_callback_safe(app):
 
 def _save_security_baseline_callback_safe(app):
     save_fn = _app_callback(app, "_save_security_baseline")
-    if save_fn is None:
-        return False
-    save_fn()
-    return True
+    return save_fn is not None and bool(save_fn())
 
 
 def _clear_table_rows(table) -> bool:
@@ -247,10 +247,20 @@ def _append_integrity_change_event(events, app, kind: str, path: str, entry) -> 
 
 
 def _append_device_change_event(
-    events, app, kind: str, change: str, path: str, device_type: str
+    events,
+    app,
+    kind: str,
+    change: str,
+    path: str,
+    device_type: str,
+    *,
+    known: bool = False,
 ) -> None:
-    token = f"{change}|{device_type}"
-    events.append(app._security_create_device_event(kind, path, device_type, token))
+    token = f"{change}|{device_type}|{time.time_ns()}"
+    event = app._security_create_device_event(kind, path, device_type, token)
+    if known:
+        event["level"] = "INFO"
+    events.append(event)
 
 
 def _integrity_file_entry(app, path: str, stat_result) -> dict:
@@ -291,14 +301,14 @@ def _device_type_mapping(app) -> dict:
 
 
 def _connected_device_entry(
-    app, path: str, base: str, preferred_path: str, baseline
+    app, path: str, base: str, preferred_path: str, known_paths
 ) -> dict:
     return {
         "name": _device_display_name(path),
         "path": preferred_path,
         "sys_name": base,
         "type": _device_type_for_path(app, path),
-        "known_in_baseline": path in baseline or preferred_path in baseline,
+        "known_in_baseline": path in known_paths or preferred_path in known_paths,
         **_device_metadata(path),
     }
 
@@ -312,10 +322,14 @@ def _preferred_connected_device_path(path: str, existing) -> str:
     return preferred_path
 
 
-def _store_connected_device(devices: dict, app, path: str, base: str, baseline) -> None:
+def _store_connected_device(
+    devices: dict, app, path: str, base: str, known_paths
+) -> None:
     existing = devices.get(base)
     preferred_path = _preferred_connected_device_path(path, existing)
-    devices[base] = _connected_device_entry(app, path, base, preferred_path, baseline)
+    devices[base] = _connected_device_entry(
+        app, path, base, preferred_path, known_paths
+    )
 
 
 def _sorted_connected_device_inventory(devices: dict) -> list:
@@ -363,11 +377,15 @@ def _security_summary_context(app) -> dict:
 
 
 def _security_baseline_payload(app, timestamp: str) -> dict:
-    return {
+    payload = {
         **_security_baseline_state(app),
         "lynis_security_baseline": _app_value(app, "lynis_security_baseline_state", {}),
         "ts": timestamp,
     }
+    identities = _app_dict_value(app, "device_baseline_identities")
+    if identities:
+        payload["device_identities"] = identities
+    return payload
 
 
 def _current_security_baseline_payload(app) -> dict:
@@ -1788,12 +1806,15 @@ def _device_metadata(path: str) -> dict:
     sys_base = _device_sysfs_base(path)
     vendor = _read_first_available_line(
         os.path.join(sys_base, "device", "id", "vendor"),
+        os.path.join(sys_base, "id", "vendor"),
     )
     product = _read_first_available_line(
         os.path.join(sys_base, "device", "id", "product"),
+        os.path.join(sys_base, "id", "product"),
     )
     bustype = _read_first_available_line(
         os.path.join(sys_base, "device", "id", "bustype"),
+        os.path.join(sys_base, "id", "bustype"),
     )
     phys = _read_first_available_line(
         os.path.join(sys_base, "device", "phys"),
@@ -1812,15 +1833,88 @@ def _device_metadata(path: str) -> dict:
     }
 
 
+def _physical_input_device(input_node: str) -> str:
+    resolved = Path(os.path.realpath(input_node))
+    hid_device = None
+    for parent in resolved.parents:
+        subsystem = os.path.basename(os.path.realpath(parent / "subsystem"))
+        if subsystem == "hid" and hid_device is None:
+            hid_device = parent
+        if (
+            subsystem == "usb"
+            and (parent / "idVendor").is_file()
+            and (parent / "idProduct").is_file()
+        ):
+            return str(parent)
+    return str(hid_device or resolved)
+
+
+def _device_identity(path: str) -> tuple[str, str] | None:
+    sys_path = _device_sysfs_base(path)
+    if not sys_path or not os.path.isdir(sys_path):
+        return None
+    metadata = _device_metadata(path)
+    model = tuple(metadata.get(key) for key in ("bustype", "vendor", "product"))
+    if any(value in (None, "", "-") for value in model):
+        return None
+    serial = metadata.get("uniq")
+    physical_location = metadata.get("phys")
+    if serial not in (None, "", "-"):
+        location = ("serial", serial)
+    elif physical_location not in (None, "", "-"):
+        location = ("physical", physical_location)
+    else:
+        return None
+    name = _device_display_name(path)
+    if name == _device_base_name(path):
+        return None
+    fields = (*model, name, *location)
+    identity = hashlib.sha256(json.dumps(fields).encode("utf-8")).hexdigest()
+    # eventN and mouseN point back to their inputN object in sysfs.
+    input_node = (
+        sys_path
+        if _device_base_name(path).startswith("input")
+        else os.path.join(sys_path, "device")
+    )
+    return identity, _physical_input_device(input_node)
+
+
+def _unique_device_identities(paths) -> dict[str, str]:
+    entries = {}
+    physical_devices = {}
+    by_name = {}
+    for path in paths:
+        name = _device_base_name(path)
+        if name not in by_name:
+            by_name[name] = _device_identity(path)
+        result = by_name[name]
+        if result is not None:
+            identity, physical_device = result
+            entries[path] = identity
+            physical_devices.setdefault(identity, set()).add(physical_device)
+    return {
+        path: identity
+        for path, identity in entries.items()
+        if len(physical_devices[identity]) == 1
+    }
+
+
+def _known_device_paths(app, identities: dict[str, str]) -> set[str]:
+    saved = _app_dict_value(app, "device_baseline_identities")
+    confirmed = {identity for identity in saved.values() if isinstance(identity, str)}
+    return {path for path, identity in identities.items() if identity in confirmed}
+
+
 def connected_device_inventory(app):
     devices = {}
-    baseline = _device_baseline(app)
+    paths = _device_watch_paths_for(app)
+    known_paths = _known_device_paths(app, _unique_device_identities(paths))
 
-    for path in _device_watch_paths_for(app):
+    for path in paths:
         base = _device_base_name(path)
         if not base:
             continue
-        _store_connected_device(devices, app, path, base, baseline)
+        _store_connected_device(devices, app, path, base, known_paths)
 
     return _sorted_connected_device_inventory(devices)
 
