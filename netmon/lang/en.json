@@ -66,6 +66,7 @@
     "secure_browser_draft_hint": "Enter a website and derive the rest automatically. Fields remain editable.",
     "secure_browser_label_container_name": "Container name:",
     "secure_browser_label_website": "Website:",
+    "secure_browser_favicon_google_notice": "Website icon: If Secure Browser cannot find a suitable icon on the website, it requests one from Google. Google receives the website's domain and your IP address.",
     "secure_browser_label_domains": "Domains:",
     "secure_browser_label_menu_name": "Menu name:",
     "secure_browser_label_new_tabs": "New tabs:",

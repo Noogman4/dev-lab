@@ -90,6 +90,17 @@ def _owned_socket(path):
     return str(path)
 
 
+def _pin_socket(stack, path):
+    if not path.is_absolute():
+        raise BrowserSandboxError("Erwarteter benutzereigener Unix-Socket fehlt.")
+    fd = os.open(path, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
+    stack.callback(os.close, fd)
+    info = os.fstat(fd)
+    if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid():
+        raise BrowserSandboxError("Erwarteter benutzereigener Unix-Socket fehlt.")
+    return fd
+
+
 def _pipe(stack):
     read_fd, write_fd = os.pipe()
     return (
@@ -143,8 +154,8 @@ def _sandbox_command(
     browser,
     profile,
     downloads,
-    wayland,
-    bus,
+    wayland_fd,
+    bus_fd,
     url,
     config,
     *,
@@ -195,11 +206,11 @@ def _sandbox_command(
         "--bind-fd",
         str(downloads),
         "/home/browser/Downloads",
-        "--ro-bind",
-        wayland,
+        "--ro-bind-fd",
+        str(wayland_fd),
         "/run/browser/wayland-0",
-        "--ro-bind",
-        bus,
+        "--ro-bind-fd",
+        str(bus_fd),
         "/run/browser/private-bus",
         "--chdir",
         "/home/browser",
@@ -447,9 +458,8 @@ def _launch_link(
     try:
         with ExitStack() as stack:
             stack.enter_context(_private_directory(private_bus.parent))
-            wayland_socket, bus_socket = _owned_socket(wayland), _owned_socket(
-                private_bus
-            )
+            wayland_socket = _pin_socket(stack, wayland)
+            bus_socket = _pin_socket(stack, private_bus)
             runtime = os.open(
                 browser_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
             )
@@ -526,7 +536,16 @@ def _launch_link(
                 fido_args=fido_args,
                 audio_fd=audio_fd,
             )
-            fds = (runtime, profile, downloads, *config.values(), *chrome, *fido_fds)
+            fds = (
+                runtime,
+                profile,
+                downloads,
+                wayland_socket,
+                bus_socket,
+                *config.values(),
+                *chrome,
+                *fido_fds,
+            )
             if audio_fd is not None:
                 fds += (audio_fd,)
             with _networked_browser(stack, command, fds) as processes:

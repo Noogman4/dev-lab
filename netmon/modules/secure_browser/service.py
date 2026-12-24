@@ -22,6 +22,7 @@ from tools.secure_browser_manager.browser_container_builder import (
     maintenance_mkdir,
     maintenance_unlink,
     maintenance_write,
+    parse_desktop_exec_command,
     read_text_if_small,
     search_files,
 )
@@ -898,20 +899,7 @@ class SecureBrowserService:
 
     @staticmethod
     def _parse_exec_target(data: dict[str, str]) -> Path | None:
-        command = data.get("Exec", "").strip()
-        if not command:
-            return None
-        tokens = command.split()
-        if not tokens:
-            return None
-        index = 0
-        if tokens[0] == "env":
-            index = 1
-            while index < len(tokens) and "=" in tokens[index]:
-                index += 1
-        if index >= len(tokens):
-            return None
-        return Path(tokens[index].strip('"')).expanduser()
+        return parse_desktop_exec_command(data.get("Exec", ""))
 
     def _resolve_container_icon(
         self,

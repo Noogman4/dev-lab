@@ -66,6 +66,7 @@
     "secure_browser_draft_hint": "Webseite eingeben, Rest wird automatisch abgeleitet. Felder bleiben änderbar.",
     "secure_browser_label_container_name": "Containername:",
     "secure_browser_label_website": "Webseite:",
+    "secure_browser_favicon_google_notice": "Website-Symbol: Findet Secure Browser auf der Website kein passendes Symbol, fragt er bei Google danach. Google erfährt dabei die Domain der Website und deine IP-Adresse.",
     "secure_browser_label_domains": "Domains:",
     "secure_browser_label_menu_name": "Menüname:",
     "secure_browser_label_new_tabs": "Neue Tabs:",

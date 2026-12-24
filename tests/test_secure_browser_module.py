@@ -3025,6 +3025,7 @@ def test_secure_browser_apply_execute_button_confirms_before_apply(monkeypatch):
     frame.secure_browser_draft_execute_button.configure_kwargs["command"]()
 
     assert dialog.calls
+    assert "Google erfährt" in dialog.calls[0][1]
     assert "firefox-GitHub2" in frame.secure_browser_detail_text.text_content
 
 
@@ -3498,7 +3499,8 @@ def test_secure_browser_refresh_preview_and_execute(monkeypatch):
             },
         )(),
     )
-    monkeypatch.setattr(ui_module, "messagebox", DummyMessageBox(result=True))
+    dialog = DummyMessageBox(result=True)
+    monkeypatch.setattr(ui_module, "messagebox", dialog)
 
     service = SimpleNamespace(
         scan_containers=lambda: [
@@ -3539,6 +3541,7 @@ def test_secure_browser_refresh_preview_and_execute(monkeypatch):
 
     frame.secure_browser_buttons["inventory"].kwargs["command"]()
     frame.secure_browser_buttons["refresh_existing"].kwargs["command"]()
+    assert "Google erfährt" in dialog.calls[0][1]
     assert "Sparkasse" in frame.secure_browser_detail_text.text_content
     assert frame.secure_browser_summary_text.text_content.startswith(
         "1 Secure-Browser-Container erkannt."
@@ -3624,10 +3627,10 @@ def test_secure_browser_refresh_without_selection_updates_all(monkeypatch):
     frame.secure_browser_container_list.selection_clear(0, "end")
     frame.secure_browser_buttons["refresh_existing"].kwargs["command"]()
 
-    assert messagebox.calls[-1] == (
-        "Alle Launcher/Icons aktualisieren",
-        "Alle erkannten Secure-Browser jetzt aktualisieren?",
-    )
+    title, prompt = messagebox.calls[-1]
+    assert title == "Alle Launcher/Icons aktualisieren"
+    assert prompt.startswith("Alle erkannten Secure-Browser jetzt aktualisieren?")
+    assert "Google erfährt" in prompt
     assert captured["container_name"] is None
     assert "Sparkasse" in frame.secure_browser_detail_text.text_content
 

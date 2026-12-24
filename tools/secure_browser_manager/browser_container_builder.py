@@ -16,6 +16,7 @@ import sqlite3
 import stat
 import sys
 import tarfile
+import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -1644,26 +1645,33 @@ def parse_desktop_exec_target(path: Path) -> Path | None:
 
 def _parse_desktop_exec_text(text: str) -> Path | None:
     for line in text.splitlines():
-        if not line.startswith("Exec="):
-            continue
-        command = line.split("=", 1)[1].strip()
-        if not command:
-            return None
-        try:
-            tokens = shlex.split(command)
-        except ValueError:
-            return None
-        if not tokens:
-            return None
-        index = 0
-        if tokens[0] == "env":
-            index = 1
-            while index < len(tokens) and "=" in tokens[index]:
-                index += 1
-        if index >= len(tokens):
-            return None
-        return Path(tokens[index].strip('"')).expanduser()
+        if line.startswith("Exec="):
+            return parse_desktop_exec_command(line.removeprefix("Exec="))
     return None
+
+
+def parse_desktop_exec_command(command: str) -> Path | None:
+    command = command.strip()
+    generated = command.startswith('env "BAMF_DESKTOP_FILE_HINT=')
+    if generated:
+        command = command.replace("\\\\", "\\")
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return None
+    if not tokens:
+        return None
+    index = 0
+    if tokens[0] == "env":
+        index = 1
+        while index < len(tokens) and "=" in tokens[index]:
+            index += 1
+    if index >= len(tokens):
+        return None
+    target = tokens[index]
+    if generated:
+        target = re.sub(r"\\([$`])", r"\1", target).replace("%%", "%")
+    return Path(target if generated else target.strip('"')).expanduser()
 
 
 def read_desktop_entry_value(path: Path, key: str) -> str | None:
@@ -1676,14 +1684,33 @@ def read_desktop_entry_value(path: Path, key: str) -> str | None:
     return None
 
 
+def _desktop_string(value: str) -> str:
+    if any(
+        not character.isprintable()
+        and character not in "\u200c\u200d"
+        and unicodedata.category(character) != "Zs"
+        for character in value
+    ):
+        raise ValueError("Desktop-Starter enthalten unzulässige Zeichen.")
+    return value.replace("\\", "\\\\")
+
+
+def _desktop_exec_argument(value: str) -> str:
+    quoted = re.sub(r'(["\\$`])', r"\\\1", value).replace("%", "%%")
+    return _desktop_string(f'"{quoted}"')
+
+
 def build_desktop_exec_command(desktop_file: Path, start_script: Path) -> str:
-    desktop_name = desktop_file.name
-    return (
-        f'env BAMF_DESKTOP_FILE_HINT="{desktop_file}" '
-        f'GIO_LAUNCHED_DESKTOP_FILE="{desktop_file}" '
-        f'MOZ_DESKTOP_FILE="{desktop_name}" '
-        f'"{start_script}"'
+    # env treats a token containing '=' as another environment assignment.
+    if "=" in str(start_script):
+        raise ValueError("Der Startpfad darf kein Gleichheitszeichen enthalten.")
+    arguments = (
+        f"BAMF_DESKTOP_FILE_HINT={desktop_file}",
+        f"GIO_LAUNCHED_DESKTOP_FILE={desktop_file}",
+        f"MOZ_DESKTOP_FILE={desktop_file.name}",
+        str(start_script),
     )
+    return "env " + " ".join(_desktop_exec_argument(argument) for argument in arguments)
 
 
 def is_uninstalled_backup_path(path: Path | None) -> bool:
@@ -2160,7 +2187,9 @@ Separater Firefox-Standalone-Container mit eigenem Profil und eigener Startlogik
 
 
 def _desktop_field(text: str) -> str:
-    return str(text or "").replace("\r", " ").replace("\n", " ").strip()
+    return _desktop_string(
+        str(text or "").replace("\r", " ").replace("\n", " ").strip()
+    )
 
 
 def build_launcher_content(
@@ -2176,7 +2205,7 @@ Type=Application
 Name={safe_name}
 Comment=Isolierter Firefox-Container fuer {safe_name}
 Exec={build_desktop_exec_command(launcher_path, absolute_start)}
-Icon={effective_icon_path}
+Icon={_desktop_string(str(effective_icon_path))}
 Terminal=false
 Categories=Network;WebBrowser;
 StartupNotify=true
@@ -2302,7 +2331,7 @@ Type=Application
 Name={_desktop_field(menu_name)}
 Comment=Registrierter Firefox-Bestandscontainer fuer {_desktop_field(container.name)}
 Exec={build_desktop_exec_command(launcher_path, absolute_start)}
-Icon={icon_path}
+Icon={_desktop_string(str(icon_path))}
 Terminal=false
 Categories=Network;Security;
 StartupNotify=true
@@ -2326,7 +2355,7 @@ Type=Application
 Name={_desktop_field(get_menu_name(spec))}
 Comment=NetMon Secure Browser fuer {_desktop_field(spec.name)}
 Exec={build_desktop_exec_command(menu_entry_path, absolute_start)}
-Icon={effective_icon_path}
+Icon={_desktop_string(str(effective_icon_path))}
 Terminal=false
 Categories=Network;Security;
 StartupNotify=true
@@ -3116,16 +3145,11 @@ def install_menu_entry(
 ) -> Path:
     maintenance_mkdir(applications_dir)
     menu_entry_path = get_menu_entry_path(spec, applications_dir)
-    remove_conflicting_menu_entries(spec, applications_dir, menu_entry_path)
-    write_text(
-        menu_entry_path,
-        build_menu_launcher_content(
-            spec,
-            icon_path=icon_path,
-            desktop_file_path=menu_entry_path,
-        ),
-        executable=True,
+    content = build_menu_launcher_content(
+        spec, icon_path=icon_path, desktop_file_path=menu_entry_path
     )
+    remove_conflicting_menu_entries(spec, applications_dir, menu_entry_path)
+    write_text(menu_entry_path, content, executable=True)
     return menu_entry_path
 
 
@@ -3137,16 +3161,11 @@ def install_existing_menu_entry(
     spec = build_register_existing_spec(container)
     maintenance_mkdir(applications_dir)
     menu_entry_path = get_menu_entry_path(spec, applications_dir)
-    remove_conflicting_menu_entries(spec, applications_dir, menu_entry_path)
-    write_text(
-        menu_entry_path,
-        build_menu_launcher_content(
-            spec,
-            icon_path=icon_path,
-            desktop_file_path=menu_entry_path,
-        ),
-        executable=True,
+    content = build_menu_launcher_content(
+        spec, icon_path=icon_path, desktop_file_path=menu_entry_path
     )
+    remove_conflicting_menu_entries(spec, applications_dir, menu_entry_path)
+    write_text(menu_entry_path, content, executable=True)
     return menu_entry_path
 
 
@@ -3162,6 +3181,9 @@ def create_container(spec: ContainerSpec, applications_dir: Path) -> Path:
     policies_payload = build_policies_payload(spec)
     # mkdir limits access at creation; the umask may only tighten these rights.
     # Do not chmod the pathname afterwards: it can have been replaced by a link.
+    build_desktop_exec_command(
+        get_menu_entry_path(spec, applications_dir), spec.path / "start.sh"
+    )
     spec.path.mkdir(parents=True, exist_ok=False, mode=0o700)
     firefox_target = spec.path / "firefox"
     shutil.copytree(spec.source_firefox_dir, firefox_target, symlinks=True)
@@ -3202,14 +3224,15 @@ def register_existing_container(
     effective_profile = get_effective_profile_path(container)
     if effective_profile is None:
         raise RuntimeError(f"{container.name}: Kein Profilpfad erkannt.")
+    spec = build_register_existing_spec(container)
     start_path = container.root_dir / "start.sh"
+    build_desktop_exec_command(get_menu_entry_path(spec, applications_dir), start_path)
     if not start_path.exists():
         write_text(
             start_path,
             build_existing_start_script(container, effective_profile),
             executable=True,
         )
-    spec = build_register_existing_spec(container)
     icon_path, warning = prepare_container_icon(spec)
     if warning:
         print(f"Warnung: {container.name}: {warning}")
@@ -3234,7 +3257,9 @@ def refresh_existing_container(
     effective_profile = get_effective_profile_path(container)
     if effective_profile is None:
         raise RuntimeError(f"{container.name}: Kein Profilpfad erkannt.")
+    spec = build_register_existing_spec(container)
     start_path = container.root_dir / "start.sh"
+    build_desktop_exec_command(get_menu_entry_path(spec, applications_dir), start_path)
     if os.path.lexists(start_path):
         backup_existing_file(start_path)
     write_text(
@@ -3242,7 +3267,6 @@ def refresh_existing_container(
         build_existing_start_script(container, effective_profile),
         executable=True,
     )
-    spec = build_register_existing_spec(container)
     icon_path, warning = prepare_container_icon(spec)
     if warning:
         print(f"Warnung: {container.name}: {warning}")

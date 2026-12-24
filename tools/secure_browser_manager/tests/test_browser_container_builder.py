@@ -448,9 +448,9 @@ def test_build_menu_launcher_content_uses_menu_fields(monkeypatch, tmp_path) -> 
     assert "Name=NetMon Secure Browser – GitHub" in content
     exec_line = next(line for line in content.splitlines() if line.startswith("Exec="))
     assert exec_line == (
-        f'Exec=env BAMF_DESKTOP_FILE_HINT="{desktop_entry}" '
-        f'GIO_LAUNCHED_DESKTOP_FILE="{desktop_entry}" '
-        'MOZ_DESKTOP_FILE="netmon-secure-browser-firefox-github.desktop" '
+        f'Exec=env "BAMF_DESKTOP_FILE_HINT={desktop_entry}" '
+        f'"GIO_LAUNCHED_DESKTOP_FILE={desktop_entry}" '
+        '"MOZ_DESKTOP_FILE=netmon-secure-browser-firefox-github.desktop" '
         '"/tmp/firefox-GitHub/start.sh"'
     )
 
@@ -1131,9 +1131,9 @@ def test_apply_creates_menu_desktop_file(tmp_path: Path) -> None:
     content = menu_entry_path.read_text(encoding="utf-8")
     assert "Name=NetMon Secure Browser – GitHub" in content
     assert (
-        f'Exec=env BAMF_DESKTOP_FILE_HINT="{menu_entry_path}" '
-        f'GIO_LAUNCHED_DESKTOP_FILE="{menu_entry_path}" '
-        'MOZ_DESKTOP_FILE="netmon-secure-browser-firefox-github.desktop" '
+        f'Exec=env "BAMF_DESKTOP_FILE_HINT={menu_entry_path}" '
+        f'"GIO_LAUNCHED_DESKTOP_FILE={menu_entry_path}" '
+        '"MOZ_DESKTOP_FILE=netmon-secure-browser-firefox-github.desktop" '
         f'"{spec.path / "start.sh"}"' in content
     )
     assert "Categories=Network;Security;" in content
@@ -1539,9 +1539,9 @@ def test_register_existing_apply_supports_custom_container_name(tmp_path: Path) 
     assert "Name=Sparkasse" in launcher
     assert "Name=Sparkasse" in menu_entry
     assert (
-        f'Exec=env BAMF_DESKTOP_FILE_HINT="{applications_dir / "netmon-secure-browser-sparkasse.desktop"}" '
-        f'GIO_LAUNCHED_DESKTOP_FILE="{applications_dir / "netmon-secure-browser-sparkasse.desktop"}" '
-        'MOZ_DESKTOP_FILE="netmon-secure-browser-sparkasse.desktop" '
+        f'Exec=env "BAMF_DESKTOP_FILE_HINT={applications_dir / "netmon-secure-browser-sparkasse.desktop"}" '
+        f'"GIO_LAUNCHED_DESKTOP_FILE={applications_dir / "netmon-secure-browser-sparkasse.desktop"}" '
+        '"MOZ_DESKTOP_FILE=netmon-secure-browser-sparkasse.desktop" '
         f'"{root_dir / "start.sh"}"' in menu_entry
     )
 

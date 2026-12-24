@@ -43,9 +43,7 @@ def test_url_validation_rejects_non_web_and_ambiguous_authorities(url):
 def test_plan_uses_private_paths_and_starts_firefox_without_capabilities():
     url = "https://host.test/article?a=3&b=5#text"
     sandbox._check_url(url)
-    command = sandbox._sandbox_command(
-        3, 4, 5, "/test/wayland", "/test/dbus", url, {"resolv.conf": 6}
-    )
+    command = sandbox._sandbox_command(3, 4, 5, 7, 8, url, {"resolv.conf": 6})
     assert command[:4] == [
         sandbox._BWRAP,
         "--unshare-user",
@@ -69,8 +67,8 @@ def test_plan_uses_private_paths_and_starts_firefox_without_capabilities():
         "PULSE_SERVER",
     }.intersection(command)
     assert command[command.index("/run/browser/wayland-0") - 2 :][:3] == [
-        "--ro-bind",
-        "/test/wayland",
+        "--ro-bind-fd",
+        "7",
         "/run/browser/wayland-0",
     ]
     assert command[-6:] == [
@@ -98,7 +96,6 @@ def test_browser_launch_passes_only_the_private_audio_socket(
     bus = bus_dir / "private-bus"
     wayland = tmp_path / "wayland"
     monkeypatch.setattr(sandbox, "_require_network_tools", lambda: None)
-    monkeypatch.setattr(sandbox, "_owned_socket", str)
 
     @contextmanager
     def fake_launch(_stack, command, descriptors):
@@ -106,6 +103,16 @@ def test_browser_launch_passes_only_the_private_audio_socket(
         assert (browser_audio.CLIENT_SOCKET in command) == with_audio
         assert "/run/user" not in " ".join(command)
         assert "/dev/snd" not in command
+        for path, target in (
+            (wayland, "/run/browser/wayland-0"),
+            (bus, "/run/browser/private-bus"),
+        ):
+            index = command.index(target)
+            assert command[index - 2] == "--ro-bind-fd"
+            fd = int(command[index - 1])
+            assert fd in descriptors
+            assert os.path.samestat(os.fstat(fd), path.stat())
+            assert str(path) not in command
         if with_audio:
             socket_index = command.index(browser_audio.CLIENT_SOCKET)
             assert command[socket_index - 2 : socket_index] == [
@@ -125,12 +132,29 @@ def test_browser_launch_passes_only_the_private_audio_socket(
         yield object()
 
     monkeypatch.setattr(sandbox, "_networked_browser", fake_launch)
-    with socket.socket(socket.AF_UNIX) as private_audio:
+    with ExitStack() as stack:
+        for path in (wayland, bus):
+            server = stack.enter_context(socket.socket(socket.AF_UNIX))
+            server.bind(str(path))
+        private_audio = stack.enter_context(socket.socket(socket.AF_UNIX))
         audio_fd = private_audio.fileno() if with_audio else None
         with sandbox._launch_link(
             browser, state, wayland, bus, "https://example.test/", audio_fd=audio_fd
         ):
             pass
+
+
+def test_pinned_display_requires_a_socket_and_rejects_symlinks(tmp_path):
+    plain_file = tmp_path / "regular"
+    plain_file.touch()
+    link = tmp_path / "link"
+    with socket.socket(socket.AF_UNIX) as server, ExitStack() as stack:
+        path = tmp_path / "wayland"
+        server.bind(str(path))
+        link.symlink_to(path)
+        for candidate in (plain_file, link):
+            with pytest.raises(sandbox.BrowserSandboxError):
+                sandbox._pin_socket(stack, candidate)
 
 
 @pytest.mark.parametrize("available", [True, False])
@@ -183,8 +207,8 @@ def test_browser_branding_is_mounted_read_only_inside_the_sandbox():
         3,
         4,
         5,
-        "/test/wayland",
-        "/test/dbus",
+        8,
+        9,
         "https://example.org/",
         {},
         chrome=(6, 7),
@@ -235,8 +259,8 @@ def test_secure_browser_starts_its_policy_homepage_without_netmon_chrome():
         3,
         4,
         5,
-        "/test/wayland",
-        "/test/dbus",
+        7,
+        8,
         None,
         {"firefox/policies/policies.json": 6},
     )

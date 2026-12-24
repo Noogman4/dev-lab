@@ -1144,6 +1144,13 @@ def create_secure_browser_tab(
             return
         render_selected_container()
 
+    favicon_notice = T(
+        "secure_browser_favicon_google_notice",
+        "Website-Symbol: Findet Secure Browser auf der Website kein passendes "
+        "Symbol, fragt er bei Google danach. Google erfährt dabei die Domain "
+        "der Website und deine IP-Adresse.",
+    )
+
     def execute_register_existing_direct() -> None:
         nonlocal current_admin_action, current_admin_target
         selection = container_list.curselection()
@@ -1156,7 +1163,7 @@ def create_secure_browser_tab(
         current_admin_target = selected_name
         confirmed = messagebox.askyesno(
             "Bestehende Container registrieren",
-            f"{selected_name} jetzt registrieren?",
+            f"{selected_name} jetzt registrieren?\n\n{favicon_notice}",
         )
         if not confirmed:
             set_status("Blockiert: Verwaltung abgebrochen")
@@ -1189,7 +1196,7 @@ def create_secure_browser_tab(
         else:
             title = "Alle Launcher/Icons aktualisieren"
             prompt = "Alle erkannten Secure-Browser jetzt aktualisieren?"
-        confirmed = messagebox.askyesno(title, prompt)
+        confirmed = messagebox.askyesno(title, f"{prompt}\n\n{favicon_notice}")
         if not confirmed:
             set_status("Blockiert: Verwaltung abgebrochen")
             return
@@ -1491,7 +1498,9 @@ def create_secure_browser_tab(
     def execute_apply() -> None:
         confirmed = messagebox.askyesno(
             "Browser anlegen",
-            "Secure Browser jetzt anlegen?\n\nVorher sollte der Dry-Run geprüft worden sein.",
+            "Secure Browser jetzt anlegen?\n\n"
+            "Vorher sollte der Dry-Run geprüft worden sein.\n\n"
+            f"{favicon_notice}",
         )
         if not confirmed:
             set_status("Blockiert: Erstellung abgebrochen")
