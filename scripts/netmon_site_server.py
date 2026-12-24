@@ -245,8 +245,8 @@ PREVIEW_PACKAGES = {
     "netmon-radio": "packages/netmon-radio-amd64.deb",
 }
 PREVIEW_CONTENT = {
-    "packages/secure-browser-amd64.deb": "dist/standalone-system/qt-20261222-r4/secure-browser-amd64.deb",
-    "packages/linux-command-reader-amd64.deb": "dist/standalone-system/qt-20261222-r4/linux-command-reader-amd64.deb",
+    "packages/secure-browser-amd64.deb": "dist/standalone-system/qt-20261224-sb10/secure-browser-amd64.deb",
+    "packages/linux-command-reader-amd64.deb": "dist/standalone-system/qt-20261224-sb10/linux-command-reader-amd64.deb",
     "packages/netmon-radio-amd64.deb": "dist/radio-website/radio11/netmon-radio-amd64.deb",
     "packages/SHA256SUMS": "packaging/standalone-downloads.sha256",
 }

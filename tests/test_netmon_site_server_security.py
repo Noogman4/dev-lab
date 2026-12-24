@@ -674,7 +674,7 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
             subdirectory = (
                 "radio-website/radio11"
                 if product == "netmon-radio"
-                else "standalone-system/qt-20261222-r4"
+                else "standalone-system/qt-20261224-sb10"
             )
             target = root / "dist" / subdirectory / Path(path).name
         target.parent.mkdir(parents=True, exist_ok=True)

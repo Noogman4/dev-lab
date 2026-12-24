@@ -305,8 +305,8 @@ def check_channel_payloads(hashes, version, package):
     if hashlib.sha256(sums).hexdigest() != hashes["packages/SHA256SUMS"]:
         raise ValueError("Product checksums have changed")
     standalone = {
-        "linux-command-reader-amd64.deb": "dist/standalone-system/qt-20261222-r4",
-        "secure-browser-amd64.deb": "dist/standalone-system/qt-20261222-r4",
+        "linux-command-reader-amd64.deb": "dist/standalone-system/qt-20261224-sb10",
+        "secure-browser-amd64.deb": "dist/standalone-system/qt-20261224-sb10",
         "netmon-radio-amd64.deb": "dist/radio-website/radio11",
     }
     check_sums(sums, {name: package_hashes[name] for name in standalone})

@@ -17,7 +17,7 @@ from netmon_qt_runtime import check_qt_runtime
 ROOT = Path(__file__).resolve().parents[1]
 BROWSER = ROOT / "secure-browser"
 PACKAGE = "netmon-secure-browser"
-VERSION = "0.1.0~local7"
+VERSION = "0.1.0~local8"
 QT_VERSION = "6.11.3"
 PYTHON_VERSION = (3, 12)
 DEPENDENCIES = (
