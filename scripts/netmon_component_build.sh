@@ -13,8 +13,8 @@ prepare_component_build() {
         [[ -f "$wheels/$file" && ! -L "$wheels/$file" ]] ||
             { echo "Missing or linked wheel: $file" >&2; exit 1; }
         cp -- "$wheels/$file" wheels/
-    done < "$root/packaging/component-wheels.sha256"
-    (cd wheels && sha256sum --strict -c "$root/packaging/component-wheels.sha256")
+    done < "${wheel_pins:-$root/packaging/component-wheels.sha256}"
+    (cd wheels && sha256sum --strict -c "${wheel_pins:-$root/packaging/component-wheels.sha256}")
 }
 
 build_reader_input() {

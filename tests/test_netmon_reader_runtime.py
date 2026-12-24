@@ -88,6 +88,22 @@ def test_linked_inventory_is_rejected(runtime, project):
         runtime.load_inventory()
 
 
+def test_proposed_inventory_uses_the_proposed_wheel_pins(runtime, project, monkeypatch):
+    monkeypatch.setattr(runtime, "ROOT", ROOT)
+    pins = project / runtime.WHEEL_PINS
+    pins.write_text(pins.read_text() + "\n")
+    data = json.loads((project / runtime.MANIFEST).read_text())
+    data["wheels_sha256"] = runtime.sha(pins)
+    (project / runtime.MANIFEST).write_text(json.dumps(data))
+    sources = project / "packaging/component-sources.json"
+    values = json.loads(sources.read_text())
+    values[runtime.READER]["runtime_sha256"] = runtime.sha(project / runtime.MANIFEST)
+    sources.write_text(json.dumps(values))
+
+    assert runtime.load_inventory(root=project) == data
+    assert runtime.load_inventory()["wheels_sha256"] != data["wheels_sha256"]
+
+
 @pytest.mark.parametrize("kind", ["version", "digest", "owner", "seed", "stdlib"])
 def test_host_changes_stop_rebuild(runtime, monkeypatch, kind):
     data = runtime.load_inventory()

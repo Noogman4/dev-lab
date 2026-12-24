@@ -16,6 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 READER = "netmon-linux-reader"
 MANIFEST = "packaging/reader-runtime.json"
+WHEEL_PINS = "packaging/component-wheels.sha256"
 STDLIB = Path("/usr/lib/python3.12")
 LIBDIR = Path("/usr/lib/x86_64-linux-gnu")
 DYNLOAD = "python3.12/lib-dynload"
@@ -128,13 +129,17 @@ def native_files(internal):
     return result
 
 
-def wheel_files(wheels, files, lock):
+def wheel_files(wheels, files, lock, *, root=None):
     expected = {Path(name).name: name for name in files}
     if len(expected) != len(files):
         raise ValueError("Mehrdeutige Bibliotheksnamen")
     found = {}
-    for row in (ROOT / "packaging/component-wheels.sha256").read_text().splitlines():
+    for row in ((root or ROOT) / WHEEL_PINS).read_text().splitlines():
         digest, filename = row.split()
+        if not re.fullmatch(r"[0-9a-f]{64}", digest) or not re.fullmatch(
+            r"[a-zA-Z0-9_.+\-]+\.whl", filename
+        ):
+            raise ValueError(f"Ungültiger Wheel-Pin: {filename}")
         wheel = wheels / filename
         if wheel.is_symlink() or sha(wheel) != digest:
             raise ValueError(f"Ungültiges Wheel {filename}")
@@ -222,7 +227,7 @@ def inventory(wheels, repository, *, root=None):
         files = native_files(internal)
         with zipfile.ZipFile(internal / "base_library.zip") as archive:
             modules = sorted(name.removesuffix("c") for name in archive.namelist())
-        from_wheels = wheel_files(wheels, files, lock)
+        from_wheels = wheel_files(wheels, files, lock, root=root)
         libraries = sorted(files.keys() - from_wheels.keys() - {"base_library.zip"})
         host = build_host(libraries, modules)
         for name in libraries:
@@ -232,7 +237,7 @@ def inventory(wheels, repository, *, root=None):
             "reader_sha256": reader["sha256"],
             "reader_commit": reader["commit"],
             "reader_version": reader["version"],
-            "wheels_sha256": sha(ROOT / "packaging/component-wheels.sha256"),
+            "wheels_sha256": sha((root or ROOT) / WHEEL_PINS),
             "host": host,
             "wheels": from_wheels,
             "runtime": files,
@@ -252,7 +257,7 @@ def load_inventory(*, root=None):
         data["reader_sha256"] != reader["sha256"]
         or data["reader_commit"] != reader["commit"]
         or data["reader_version"] != reader["version"]
-        or data["wheels_sha256"] != sha(ROOT / "packaging/component-wheels.sha256")
+        or data["wheels_sha256"] != sha((root or ROOT) / WHEEL_PINS)
     ):
         raise ValueError("Reader oder Wheels passen nicht zum Herkunftsnachweis")
     host = data["host"]

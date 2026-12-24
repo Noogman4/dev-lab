@@ -35,6 +35,33 @@ def test_same_day_upgrade_order_and_legacy_migration(update):
         )
 
 
+def test_new_reader_commit_keeps_the_existing_build_counter(update):
+    previous = update.next_version(OLD, COMMIT, 3)
+    successor = "b" * 40
+    assert update.next_version(previous, COMMIT, 4, source_commit=successor) == (
+        "0.1.0~dev0+reader.4.gbbbbbbb"
+    )
+    with pytest.raises(ValueError, match="Bauzähler"):
+        update.next_version(previous, COMMIT, 3, source_commit=successor)
+
+
+def test_reader_update_resolves_an_exact_commit(update, tmp_path, monkeypatch):
+    candidate = "b" * 40
+    info = {"commit": COMMIT, "tag": "pinned"}
+    queried = []
+
+    def resolve(*args):
+        queried.append(args[-1])
+        return candidate
+
+    monkeypatch.setattr(update, "query", resolve)
+    assert update.resolve_source(tmp_path, info, candidate) == candidate
+    assert queried == [candidate + "^{commit}"]
+    with pytest.raises(ValueError, match="Vollständiger"):
+        update.resolve_source(tmp_path, info, "main")
+    assert queried == [candidate + "^{commit}"]
+
+
 @pytest.mark.parametrize("revision", [-1, 0, 1, 2])
 def test_counter_rollback_rejected(update, revision):
     with pytest.raises(ValueError, match="Bauzähler"):
@@ -108,6 +135,15 @@ def test_preserve_other_pins(update, tmp_path):
     pin.write_text("old  package\nold  browser\n")
     update.replace_pin(pin, "package", "old", "new")
     assert pin.read_text() == "new  package\nold  browser\n"
+
+
+def test_replace_pin_can_use_a_distinct_candidate_path(update, tmp_path):
+    pin = tmp_path / "pins"
+    pin.write_text("old  dist/reader.deb\nother  dist/browser.deb\n")
+    update.replace_pin(
+        pin, "dist/reader.deb", "old", "new", proposed_name="dist/new/reader.deb"
+    )
+    assert pin.read_text() == "new  dist/new/reader.deb\nother  dist/browser.deb\n"
 
 
 def test_update_never_merges_with_existing_directory(update, tmp_path):
