@@ -2,7 +2,7 @@
 
 Diese Datei beschreibt die Soll-Struktur fuer `netmon` als `.deb` auf Basis des aktuellen Repository-Stands.
 
-Aktueller dokumentierter Paketstand: `1.1.27` (lokaler Audit-Kandidat).
+Aktueller dokumentierter Paketstand: `1.1.28` (Endbau zur Abnahme).
 
 Die stabile AMD64-Suite baut auf dem geprüften Paket `netmon_1.1.26_amd64.deb`
 mit SHA-256 `3cc275d553aee6f6ca57dccf91c6efc3bf848d12a01eae145efb11891b49f0f0` auf.

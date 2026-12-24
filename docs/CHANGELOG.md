@@ -2,6 +2,13 @@
 
 Release-Hinweise und Eintraege aus der Git-Historie des Repositories.
 
+## 2026-12-24 – Version 1.1.28
+
+- Secure Browser schützt Profilstarter und Firefox-Einstellungen bei Installation, Start und Profilpflege (SB‑01).
+- Suite und Einzelpaket starten Secure Browser unter Ubuntu 24.04 mit aktiver AppArmor-Standardeinstellung (SB‑08).
+- Fehlerhafte Profile und Zeitüberschreitungen werden gemeldet. Die Paketinstallation setzt die Umstellung für andere Konten fort (SB‑09).
+- Steuerzeichen in Meldungen der Profilstarter-Migration erscheinen als sichtbarer Text (SB‑10).
+
 ## 2026-12-22 – Version 1.1.27 (lokaler Audit-Kandidat)
 
 - NetMon erhält eine höhere Paketversion als beide bisherigen Prüfpakete mit der Version 1.1.26.
