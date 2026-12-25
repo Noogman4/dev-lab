@@ -116,6 +116,7 @@ def test_final_permission_normalization_keeps_all_launchers_executable(tmp_path)
         "DEBIAN/prerm",
         "usr/bin/netmon",
         "usr/lib/netmon/browser/bwrap",
+        "usr/lib/netmon/radio/bwrap",
         "usr/lib/netmon/netmon/app.py",
         "usr/lib/netmon/netmon/core/rkhunter_manager.py",
         "usr/lib/netmon/netmon/core/mozilla_esr_apt.py",

@@ -168,7 +168,7 @@
       },
       "libexpat.so.1": {
         "package": "libexpat1:amd64",
-        "sha256": "6bdc76c89ac6c39e0592f6597bc47413449ebedf9b66d05398b1e0855ab6f0ee",
+        "sha256": "dd8d939e5f1f5382f906875dd8973c9783ad04908e9ce903c850f56cea370ff6",
         "source": "/usr/lib/x86_64-linux-gnu/libexpat.so.1.9.1"
       },
       "libffi.so.8": {
@@ -3499,7 +3499,7 @@
       },
       "libexpat1:amd64": {
         "architecture": "amd64",
-        "version": "2.6.1-2ubuntu0.9"
+        "version": "2.6.1-2ubuntu0.10"
       },
       "libffi8:amd64": {
         "architecture": "amd64",
@@ -3803,8 +3803,8 @@
     "system": "Zorin OS 18.2"
   },
   "reader_commit": "fa9d65099ed649d6f66a0ad658ebb853a935c8cd",
-  "reader_sha256": "de4f6edba74a5a424099214891b976eab0aa4a2a359b79fac50f7b0fe37c908e",
-  "reader_version": "0.1.0~dev0+reader.1.gfa9d650",
+  "reader_sha256": "ef6895dce9884767e1c37780b48a9cd0987b796596ce5e4bf0dd3fe223e361c0",
+  "reader_version": "0.1.0~dev0+reader.2.gfa9d650",
   "runtime": {
     "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-emu-integration.so": "e6c33fccac13ba044324f5a05ab015f78874af4d7a19e185fe2f32726e017ff2",
     "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-kms-egldevice-integration.so": "b4c112e46fd466d878dab465d34a68be39b364fd7d05cfdf2119dd672cf56eea",
@@ -3915,7 +3915,7 @@
     "libdatrie.so.1": "507f33edbbc19b80637d6d66f8e3f62fac097d0b4e9ee6f6f23f535ecea26a61",
     "libdbus-1.so.3": "6342399039c1d55dbe1ff3e02cf4d301ebc4585deda0dd68383f85db098b74ad",
     "libepoxy.so.0": "5fc7dd1ea433bfe5f1fd9854e66246bdb44e0cbf148707121c5f4c99fe11be29",
-    "libexpat.so.1": "6bdc76c89ac6c39e0592f6597bc47413449ebedf9b66d05398b1e0855ab6f0ee",
+    "libexpat.so.1": "dd8d939e5f1f5382f906875dd8973c9783ad04908e9ce903c850f56cea370ff6",
     "libffi.so.8": "00f593fe192f2851b8ce23b25cec2488d769beb5a8f63e8c9e563071e1075153",
     "libfontconfig.so.1": "a94b4059b27766f563894c8f7e61762b6f6b2e25c59ef36b730164d4b75c6c98",
     "libfreetype.so.6": "992dac80abe3a3854f3eb2668da4207c029664ceca5f122ddb46e2a8169e9499",

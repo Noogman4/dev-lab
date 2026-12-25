@@ -2,6 +2,16 @@
 
 Release-Hinweise und Eintraege aus der Git-Historie des Repositories.
 
+## 2026-12-25 – Version 1.1.31
+
+- Der eingebaute Linux Command Reader enthält Ubuntus Expat-Sicherheitsupdate USN-9925-1.
+
+## 2026-12-25 – Version 1.1.30
+
+- Das eingebaute Radio startet unter Ubuntu 24.04 mit einem eigenen AppArmor-Profil.
+- Beim Rückwechsel auf eine Paketversion ohne Radio-Profil wird der Eintrag entfernt.
+- Beim Entfernen der Suite werden die von NetMon verwalteten Firefox-ESR-Kopien unter `/var/lib/netmon-browser-esr` gelöscht. Browserprofile und fremde Dateien bleiben erhalten. Während eines ESR-Updates bricht das Entfernen mit einem Hinweis ab.
+
 ## 2026-12-24 – Version 1.1.29
 
 - Secure Browser übernimmt die geprüften Korrekturen für Browserprofile, Anzeigeverbindungen und Website-Symbole.

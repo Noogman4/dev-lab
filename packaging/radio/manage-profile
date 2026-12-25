@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+
+[ -z "${DPKG_ROOT:-}" ] || exit 0
+profile=/usr/share/netmon/apparmor/netmon-suite-radio
+policy=/etc/apparmor.d/netmon-suite-radio
+disabled=/etc/apparmor.d/disable/netmon-suite-radio
+parser=/usr/sbin/apparmor_parser
+enabled=/sys/module/apparmor/parameters/enabled
+features=/sys/kernel/security/apparmor/features/namespaces/mask
+profiles=/sys/kernel/security/apparmor/profiles
+restriction=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+
+case "$1" in
+    configure)
+        if [ ! -x "$parser" ] || [ ! -f /etc/apparmor.d/abi/4.0 ] ||
+            [ ! -r "$enabled" ] || [ "$(/bin/cat "$enabled")" != Y ] ||
+            [ ! -r "$features" ] || ! /usr/bin/grep -qw userns_create "$features" ||
+            [ ! -r "$restriction" ] || [ "$(/bin/cat "$restriction")" != 1 ] ||
+            [ -e "$disabled" ] || [ -L "$disabled" ]; then
+            exit 0
+        fi
+        if [ -e "$policy" ] || [ -L "$policy" ]; then
+            if [ "$(/usr/bin/readlink "$policy" || true)" != "$profile" ]; then
+                echo "NetMon Radio: lokales AppArmor-Profil bleibt erhalten: $policy" >&2
+                exit 0
+            fi
+        fi
+        "$parser" -r -T "$profile"
+        if [ ! -L "$policy" ]; then
+            /usr/bin/ln -sT "$profile" "$policy"
+        fi
+        ;;
+    remove)
+        if [ "$(/usr/bin/readlink "$policy" || true)" = "$profile" ]; then
+            if [ -r "$profiles" ] &&
+                /usr/bin/grep -Eq '^netmon-suite-radio(//setup|-runtime)? ' "$profiles"; then
+                "$parser" -R "$profile"
+            fi
+            /usr/bin/unlink "$policy"
+        fi
+        ;;
+esac

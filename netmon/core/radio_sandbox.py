@@ -31,7 +31,11 @@ from urllib.parse import urlsplit
 
 from netmon.core import radio_fifo_output as fifo_output
 
-BWRAP = Path("/usr/bin/bwrap")
+_BWRAP_BINARY = Path("/usr/bin/bwrap")
+_RUNTIME = Path(__file__).resolve().parents[2]
+# The DEB uses its own attachment path, including when checked after extraction.
+BWRAP = _RUNTIME / "radio/bwrap" if _RUNTIME.name == "netmon" else _BWRAP_BINARY
+_USERNS_RESTRICTION = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
 MPV = Path("/usr/bin/mpv")
 FFMPEG = Path("/usr/bin/ffmpeg")
 PACAT = Path("/usr/bin/pacat")  # diagnostic probes only; not in playback
@@ -184,6 +188,7 @@ def available() -> bool:
             path.is_file() and os.access(path, os.X_OK)
             for path in (
                 BWRAP,
+                _BWRAP_BINARY,
                 MPV,
                 PYTHON,
                 SYSTEMD_RUN,
@@ -2193,6 +2198,24 @@ def _wait_for_ipc(process: SandboxProcess, timeout=5.0) -> None:
     raise RadioSandboxError("mpv-Sandbox meldet keinen bereiten Steuerkanal.")
 
 
+def _apparmor_start_error(stderr) -> bool:
+    # Inspect a fixed prefix, and never expose decoder or source output to the UI.
+    output = os.pread(stderr.fileno(), 4096, 0)
+    if not any(
+        line.startswith(b"bwrap: ")
+        and (
+            b"No permissions to create new namespace" in line
+            or line.endswith((b": Permission denied", b": Operation not permitted"))
+        )
+        for line in output.splitlines()
+    ):
+        return False
+    try:
+        return _USERNS_RESTRICTION.read_bytes().strip() == b"1"
+    except OSError:
+        return False
+
+
 def _quota_env() -> dict:
     """Own user manager only: derived from the UID, never from inherited env."""
     runtime = f"/run/user/{os.getuid()}"
@@ -2324,6 +2347,7 @@ def start_playback(command, *, ipc_root, local_file=None) -> SandboxProcess:
     gate = None
     pcm = raw = None
     source = None
+    stderr = None
     source_read = source_write = None
     decode_read = decode_write = None
     gate_read = gate_write = None
@@ -2338,6 +2362,9 @@ def start_playback(command, *, ipc_root, local_file=None) -> SandboxProcess:
         decode_read, decode_write = os.pipe()
         gate_read, gate_write = os.pipe()
         gate = _PcmOutputGate(gate_read, output.descriptor)
+        # A regular private FD keeps diagnostics from blocking the PCM pipeline.
+        # Each process already has a finite RLIMIT_FSIZE.
+        stderr = tempfile.TemporaryFile(dir=directory)
         if source_url is not None:
             request = directory / "request.json"
             request.write_text(json.dumps({"url": source_url}))
@@ -2352,7 +2379,7 @@ def start_playback(command, *, ipc_root, local_file=None) -> SandboxProcess:
                 env=_quota_env(),
                 stdin=subprocess.DEVNULL,
                 stdout=source_write,
-                stderr=subprocess.DEVNULL,
+                stderr=stderr,
                 close_fds=True,
             )
         args = _sandbox_command(
@@ -2364,7 +2391,7 @@ def start_playback(command, *, ipc_root, local_file=None) -> SandboxProcess:
             env=_quota_env(),
             stdin=decode_read,
             stdout=gate_write,
-            stderr=subprocess.DEVNULL,
+            stderr=stderr,
             close_fds=True,
         )
         output.handed_over()
@@ -2374,7 +2401,7 @@ def start_playback(command, *, ipc_root, local_file=None) -> SandboxProcess:
             env=_quota_env(),
             stdin=source_read if source_read is not None else subprocess.DEVNULL,
             stdout=decode_write,
-            stderr=subprocess.DEVNULL,
+            stderr=stderr,
             close_fds=True,
         )
         for descriptor in (
@@ -2390,7 +2417,15 @@ def start_playback(command, *, ipc_root, local_file=None) -> SandboxProcess:
         decode_read = decode_write = source_read = source_write = None
         gate_read = gate_write = None
         process = SandboxProcess(raw, temporary, output, source, pcm, gate)
-        _wait_for_ipc(process)
+        try:
+            _wait_for_ipc(process)
+        except RadioSandboxError:
+            if _apparmor_start_error(stderr):
+                raise RadioSandboxError(
+                    "AppArmor blockiert wahrscheinlich den Start der Radio-Sandbox. "
+                    "Bitte das AppArmor-Profil netmon-suite-radio prüfen."
+                ) from None
+            raise
         return process
     except Exception:
         if process is not None:
@@ -2413,6 +2448,8 @@ def start_playback(command, *, ipc_root, local_file=None) -> SandboxProcess:
         temporary.cleanup()
         raise
     finally:
+        if stderr is not None:
+            stderr.close()
         for descriptor in (
             decode_read,
             decode_write,

@@ -2,10 +2,10 @@
   "netmon-linux-reader": {
     "commit": "fa9d65099ed649d6f66a0ad658ebb853a935c8cd",
     "repository": "Noogman4/netmon-linux-reader",
-    "runtime_sha256": "aaf08462dad1bdfd87e358f936e837a36179b77c4e0c58865717df83178b2552",
-    "sha256": "de4f6edba74a5a424099214891b976eab0aa4a2a359b79fac50f7b0fe37c908e",
+    "runtime_sha256": "8a3c097d9450ca7472c57ce7a4b813c2ae2dbb0ca5d4087d0b744a3ee3a45030",
+    "sha256": "ef6895dce9884767e1c37780b48a9cd0987b796596ce5e4bf0dd3fe223e361c0",
     "tag": "netmon-1.1.29-reader-input",
-    "version": "0.1.0~dev0+reader.1.gfa9d650"
+    "version": "0.1.0~dev0+reader.2.gfa9d650"
   },
   "netmon-secure-browser": {
     "commit": "fa41cea8760f7509563385540923f7763e6ce058",

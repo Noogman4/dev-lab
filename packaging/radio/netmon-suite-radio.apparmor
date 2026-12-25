@@ -1,0 +1,61 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+@{netmon_suite_radio_programs} = /usr/bin/{mpv,ffmpeg,python3,Xvfb,xkbcomp,pipewire,pipewire-pulse,wireplumber,pactl} /{usr/,}bin/{sh,dash} /app/bin/{pcm-renderer,egl-renderer}
+
+profile netmon-suite-radio /usr/lib/netmon/radio/bwrap flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/base>
+  # Keep the caller's pipes, output descriptors and diagnostic stream.
+  file rw /{**,},
+  /usr/bin/dash ix,
+  /usr/bin/bwrap Cx -> setup,
+
+  profile setup flags=(attach_disconnected,mediate_deleted) {
+    userns,
+    capability net_admin,
+    capability setgid,
+    capability setpcap,
+    capability setuid,
+    capability sys_admin,
+    capability sys_chroot,
+    capability mknod,
+    capability dac_override,
+    capability dac_read_search,
+    capability fowner,
+    capability chown,
+    # Bubblewrap's --disable-userns writes the limit inside the first namespace.
+    capability sys_resource,
+    # The monitor reads the setup child's namespace identifiers via /proc.
+    capability sys_ptrace,
+
+    # Bubblewrap resolves the binds and constructs a new root from the launch plan.
+    file rwlkm /{**,},
+    network,
+    unix,
+    mount,
+    umount,
+    pivot_root,
+    ptrace (read, readby),
+    signal,
+
+    # Bubblewrap sets no_new_privs. Stack the payload restrictions and retain
+    # that label across the display and renderer workers' own exec calls.
+    @{netmon_suite_radio_programs} pix -> &netmon-suite-radio//setup//&netmon-suite-radio-runtime,
+  }
+}
+
+profile netmon-suite-radio-runtime flags=(attach_disconnected,mediate_deleted) {
+  deny capability,
+  deny userns,
+  deny mount,
+  deny umount,
+  deny pivot_root,
+
+  # Bubblewrap supplies the filesystem, network and IPC boundaries.
+  file rwlkm /{**,},
+  network,
+  unix,
+  ptrace (read, readby),
+  signal,
+  @{netmon_suite_radio_programs} ix,
+}

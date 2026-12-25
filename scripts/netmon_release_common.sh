@@ -101,7 +101,7 @@ copy_release_file() {
 stage_product_downloads() {
   local name suite
   for name in linux-command-reader-amd64.deb secure-browser-amd64.deb; do
-    copy_release_file "$ROOT_DIR/dist/standalone-system/reader-candidates/0.1.0~dev0+reader.1.gfa9d650/$name" "$PUBLIC_DIR/packages/$name"
+    copy_release_file "$ROOT_DIR/dist/standalone-system/reader-candidates/0.1.0~dev0+reader.2.gfa9d650/$name" "$PUBLIC_DIR/packages/$name"
   done
   copy_release_file "$ROOT_DIR/dist/radio-website/radio13/netmon-radio-amd64.deb" "$PUBLIC_DIR/packages/netmon-radio-amd64.deb"
   copy_release_file "$ROOT_DIR/packaging/standalone-downloads.sha256" "$PUBLIC_DIR/packages/SHA256SUMS"

@@ -1,3 +1,19 @@
+netmon (1.1.31) stable; urgency=medium
+
+  * Rebuild the bundled Linux Command Reader with the Ubuntu Expat security update.
+
+ -- NetMonRoots <support@netmonroots.com>  Fri, 25 Dec 2026 01:00:00 +0100
+
+netmon (1.1.30) stable; urgency=medium
+
+  * Enable the embedded Radio sandbox on Ubuntu with a dedicated AppArmor profile.
+  * Remove the Radio profile before downgrading to packages without it.
+  * On removal, clean up NetMon-managed Firefox ESR copies under
+    /var/lib/netmon-browser-esr while preserving browser profiles and unrelated
+    files. Stop removal with a message if an ESR update is in progress.
+
+ -- NetMonRoots <support@netmonroots.com>  Fri, 25 Dec 2026 00:40:00 +0100
+
 netmon (1.1.29) stable; urgency=medium
 
   * Include the audited Secure Browser profile and display fixes.

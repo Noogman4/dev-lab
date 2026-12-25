@@ -19,8 +19,8 @@ from netmon_qt_runtime import check_qt_deb, check_qt_runtime
 from netmon_reader_runtime import READER, load_inventory, reader_revision
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPONENT_DIR = "dist/reader-candidates/0.1.0~dev0+reader.1.gfa9d650"
-DOWNLOAD_DIR = "dist/standalone-system/reader-candidates/0.1.0~dev0+reader.1.gfa9d650"
+COMPONENT_DIR = "dist/reader-candidates/0.1.0~dev0+reader.2.gfa9d650"
+DOWNLOAD_DIR = "dist/standalone-system/reader-candidates/0.1.0~dev0+reader.2.gfa9d650"
 STANDALONE_SUFFIX = "+standalone4"
 REQUIRED_DOCS = {
     "netmon-linux-reader": ("copyright", "LICENSE", "README.md"),

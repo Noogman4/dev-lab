@@ -33,6 +33,7 @@ from netmon_browser_apparmor_packaging import (
     stage_secure_browser_apparmor,
 )
 from netmon_qt_runtime import check_qt_deb, check_qt_runtime
+from netmon_radio_apparmor_packaging import check_radio_apparmor, stage_radio_apparmor
 from netmon_reader_runtime import MANIFEST, READER, check_payload, load_inventory
 from read_netmon_version import (
     ROOT,
@@ -60,6 +61,7 @@ RUNTIME_UPDATES = (
     "core/projectm_import_plan.py",
     "core/projectm_pack_files.py",
     "core/projectm_pixels.py",
+    "core/radio_sandbox.py",
     "core/privileged_config.py",
     "core/release_version.py",
     "core/state.py",
@@ -427,6 +429,8 @@ def build(output, *, test_version=None):
             stage, "usr/lib/netmon-secure-browser"
         )
         stage_profile_launcher_migration(stage, "usr/lib/netmon-secure-browser")
+        stage_radio_apparmor(stage)
+        check_radio_apparmor(stage)
         stage_release_files(stage, version)
         stage_desktop_catalog(stage)
         record_browser_build_inputs(stage, source, inputs, secure_browser_policy)
