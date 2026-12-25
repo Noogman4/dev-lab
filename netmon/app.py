@@ -722,6 +722,7 @@ except ModuleNotFoundError:
 try:
     from netmon.ui.tabs.connections_tab import build_connections_tab
     from netmon.ui.tabs.chad_tab import (
+        bind_chad_fullscreen,
         build_chad_analysis_content,
         build_chad_tab,
     )
@@ -797,6 +798,7 @@ try:
 except ModuleNotFoundError:
     from ui.tabs.connections_tab import build_connections_tab
     from ui.tabs.chad_tab import (
+        bind_chad_fullscreen,
         build_chad_analysis_content,
         build_chad_tab,
     )
@@ -6154,6 +6156,11 @@ class App(TkBase):
 
         bottom = ttk.Frame(self.page, padding=10)
         bottom.grid(row=2, column=0, columnspan=2, sticky="ew")
+        bind_chad_fullscreen(
+            self,
+            panels=(header, left, self.right_sidebar, bottom),
+            page_scroll=page_scroll,
+        )
 
         initial_theme = (
             self._theme_start_override or self._preferred_theme_name or "dark"
@@ -8385,16 +8392,6 @@ class App(TkBase):
                         "body": self.tr(
                             "tour_handbook_body",
                             "Tick the box and ask how to use NetMon, for example how to open a drive. When you send the question, NetMon includes relevant handbook excerpts for the selected AI service.",
-                        ),
-                    },
-                    {
-                        "target": "btn_chad_system_prompt",
-                        "title": self.tr(
-                            "tour_system_prompt_title", "Use existing results"
-                        ),
-                        "body": self.tr(
-                            "tour_system_prompt_body",
-                            "The system check prompt collects existing results without starting another scan. Review it before online analysis.",
                         ),
                     },
                 ],

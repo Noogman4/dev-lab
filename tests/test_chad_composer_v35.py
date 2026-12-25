@@ -1,7 +1,6 @@
 """Real Tk send/newline shortcuts and bounded composer growth; offline only."""
 
 import json
-from pathlib import Path
 import shutil
 import subprocess
 from unittest.mock import Mock
@@ -223,7 +222,7 @@ def test_destroy_cancels_pending_resize(chad_app):
     assert not errors
 
 
-def test_compact_composer_visual_fixture(chad_app):
+def test_compact_composer_visual_fixture(chad_app, tmp_path):
     root, app = chad_app
     root.geometry("1100x700")
     app.chad_dev_filter_status_var.set("Kompakte Eingabe mit Senden und Shift+Enter")
@@ -234,14 +233,15 @@ def test_compact_composer_visual_fixture(chad_app):
     root.update()
     assert app.btn_chad_send.winfo_ismapped()
     if shutil.which("import"):
+        screenshot = tmp_path / "chad-compact-composer.png"
         subprocess.run(
             [
                 "import",
                 "-window",
                 str(root.winfo_id()),
-                "/work/chad-compact-composer.png",
+                str(screenshot),
             ],
             check=True,
             timeout=10,
         )
-        assert Path("/work/chad-compact-composer.png").is_file()
+        assert screenshot.is_file()

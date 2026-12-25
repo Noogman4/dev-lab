@@ -1,6 +1,5 @@
 """Real Tk bottom composer and reading-position regressions in private Xvfb."""
 
-from pathlib import Path
 import shutil
 import subprocess
 from tkinter import ttk
@@ -207,7 +206,7 @@ def test_help_checkbox_selects_handbook_only_for_the_current_send(
     assert app.ai_online_service.chat.call_count == 3
 
 
-def test_bottom_composer_visual_fixture(chad_app):
+def test_bottom_composer_visual_fixture(chad_app, tmp_path):
     root, app = chad_app
     root.geometry("1100x700")
     app.chad_dev_filter_status_var.set("Eingabe unten – Verlauf unabhängig scrollbar")
@@ -219,14 +218,15 @@ def test_bottom_composer_visual_fixture(chad_app):
     app.chad_chat_input.insert("1.0", "Meine Rückfrage zur Auswertung …")
     root.update()
     if shutil.which("import"):
+        screenshot = tmp_path / "chad-bottom-composer.png"
         subprocess.run(
             [
                 "import",
                 "-window",
                 str(root.winfo_id()),
-                "/work/chad-bottom-composer.png",
+                str(screenshot),
             ],
             check=True,
             timeout=10,
         )
-        assert Path("/work/chad-bottom-composer.png").is_file()
+        assert screenshot.is_file()

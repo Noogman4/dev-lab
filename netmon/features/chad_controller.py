@@ -750,7 +750,6 @@ def update_chad_controls_state(app):
         ("btn_chad_api_delete", "normal"),
         ("btn_chad_take_analysis", "normal"),
         ("btn_chad_import_file", "normal"),
-        ("btn_chad_system_prompt", "normal"),
         ("btn_chad_load_analysis", "normal"),
         ("btn_chad_save_analysis", "normal"),
         ("btn_chad_online", "normal"),

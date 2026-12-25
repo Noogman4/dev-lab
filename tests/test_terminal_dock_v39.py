@@ -15,7 +15,7 @@ import pytest
 
 from netmon.app import App
 from netmon.features import chad_controller, terminal_dock
-from netmon.ui.tabs.chad_tab import build_chad_analysis_content
+from netmon.ui.tabs.chad_tab import bind_chad_fullscreen, build_chad_analysis_content
 
 
 @pytest.fixture(autouse=True)
@@ -287,6 +287,39 @@ def test_dock_preserves_widgets_and_restores_geometry(workspace):
     assert sidebar.winfo_ismapped()
     assert app.chad_analysis_text is text and app.chad_chat_input is input_field
     assert not errors.called
+
+
+@pytest.mark.parametrize("workspace", ["natural"], indirect=True)
+def test_chad_analysis_mode_opens_and_reuses_terminal_from_fullscreen(workspace):
+    root, app, errors = workspace
+    bind_chad_fullscreen(
+        app,
+        panels=(
+            app.fixture_header,
+            app.page.grid_slaves(row=1, column=0)[0],
+            app.right_sidebar,
+            app.page.grid_slaves(row=2, column=0)[0],
+        ),
+        page_scroll=app.fixture_scrollbar,
+    )
+    app.btn_chad_fullscreen.invoke()
+    root.update()
+    assert app.btn_chad_fullscreen.cget("text") == "Vollbild beenden"
+
+    app.btn_chad_analysis_mode.invoke()
+    spin(root, lambda: bool(getattr(app.__dict__.get("terminal_dock"), "ready", False)))
+    dock = app.terminal_dock
+    assert not errors.called
+    assert app.btn_chad_fullscreen.cget("text") == "Vollbild"
+    assert app.nb.select() == str(app.tab_chad_analysis)
+    assert dock.workspace.active and dock.surface.winfo_ismapped()
+    assert dock.surface.winfo_rootx() < app.chad_analysis_text.winfo_rootx()
+    assert app.chad_chat_input.get("1.0", "end-1c") == "Ungesendeter Entwurf"
+
+    app.btn_chad_analysis_mode.invoke()
+    root.update()
+    assert app.terminal_dock is dock
+    assert dock.process.poll() is None
 
 
 def test_native_keyboard_shell_and_focus_return_to_chad(workspace):

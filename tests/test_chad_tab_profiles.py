@@ -141,18 +141,12 @@ def test_preparation_has_no_online_or_browser_side_effect(monkeypatch):
 
 
 @pytest.mark.parametrize("geometry", ["650x480", "1024x768"])
-def test_real_system_prompt_button_is_visible_and_prepares_only(
-    chad_app, monkeypatch, geometry
-):
+def test_fullscreen_control_replaces_system_prompt_in_chad(chad_app, geometry):
     root, app = chad_app
     root.geometry(geometry)
-    prepare = Mock()
-    monkeypatch.setattr(context, "prepare_system_prompt", prepare)
     root.update()
-    app.btn_chad_system_prompt.invoke()
-    root.update()
-    prepare.assert_called_once_with(app)
-    button = app.btn_chad_system_prompt
+    assert "btn_chad_system_prompt" not in app.__dict__
+    button = app.btn_chad_fullscreen
     assert button.winfo_ismapped()
     assert (
         button.winfo_rootx() + button.winfo_width()

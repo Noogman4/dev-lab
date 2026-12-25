@@ -10,7 +10,7 @@ try:
         chad_composer,
         chad_controller,
         chad_markdown,
-        chad_system_context,
+        terminal_dock,
     )
     from netmon.ui.chad_model_selectors import ChadModelSelectors
 except ModuleNotFoundError:
@@ -18,7 +18,7 @@ except ModuleNotFoundError:
         chad_composer,
         chad_controller,
         chad_markdown,
-        chad_system_context,
+        terminal_dock,
     )
     from ui.chad_model_selectors import ChadModelSelectors
 
@@ -27,6 +27,97 @@ def build_chad_tab(app):
     app.tab_chad_analysis = ttk.Frame(app.nb, padding=10)
     app.nb.add(app.tab_chad_analysis, text=app.tr("tab_chad", "Chad"))
     app.build_chad_analysis_tab()
+
+
+def bind_chad_fullscreen(app, *, panels, page_scroll):
+    canvas = app.page_canvas
+    window = canvas.winfo_toplevel()
+    page = app.page
+    workspace = app.main_work_area
+    area = workspace.master
+    notebook = app.nb
+    focus_style = "ChadFullscreen.TNotebook"
+    style = ttk.Style(window)
+    style.layout(f"{focus_style}.Tab", [])
+    normal_layout = None
+
+    def fit_page(event):
+        if normal_layout is not None:
+            canvas.itemconfigure(app.page_window, height=event.height)
+
+    def enter_fullscreen():
+        nonlocal normal_layout
+        if normal_layout is not None or notebook.select() != str(app.tab_chad_analysis):
+            return
+        columns = [(page, 0), (area, 0), (area, 1), (area, 2), (workspace, 0)]
+        hidden = [panel for panel in panels if panel.winfo_manager() == "grid"]
+        normal_layout = (
+            [(frame, index, frame.columnconfigure(index)) for frame, index in columns],
+            page.rowconfigure(1),
+            hidden,
+            page_scroll.pack_info() if page_scroll.winfo_manager() == "pack" else {},
+            notebook.cget("style"),
+            canvas.itemcget(app.page_window, "height"),
+            canvas.yview()[0],
+            window.attributes("-fullscreen"),
+        )
+        for panel in hidden:
+            panel.grid_remove()
+        page_scroll.pack_forget()
+        for frame, index in columns:
+            frame.columnconfigure(index, minsize=0)
+        for column in (1, 2):
+            area.columnconfigure(column, weight=0, uniform="")
+        page.rowconfigure(1, weight=1)
+        notebook.configure(style=focus_style)
+        canvas.itemconfigure(app.page_window, height=canvas.winfo_height())
+        canvas.yview_moveto(0)
+        window.attributes("-fullscreen", True)
+        app.btn_chad_fullscreen.configure(
+            text=app.tr("chad_fullscreen_exit", "Vollbild beenden"),
+            command=exit_fullscreen,
+        )
+
+    def exit_fullscreen(_event=None):
+        nonlocal normal_layout
+        if normal_layout is None:
+            return None
+        columns, row, hidden, scroll, tabs, height, position, fullscreen = normal_layout
+        normal_layout = None
+        for frame, index, options in columns:
+            frame.columnconfigure(index, **options)
+        page.rowconfigure(1, **row)
+        for panel in hidden:
+            panel.grid()
+        if scroll:
+            page_scroll.pack(**scroll)
+        notebook.configure(style=tabs)
+        canvas.itemconfigure(app.page_window, height=height)
+        window.attributes("-fullscreen", fullscreen)
+        app.btn_chad_fullscreen.configure(
+            text=app.tr("chad_fullscreen", "Vollbild"), command=enter_fullscreen
+        )
+
+        def restore_scroll():
+            if normal_layout is None:
+                canvas.yview_moveto(position)
+
+        window.after_idle(restore_scroll)
+        return "break"
+
+    def show_normal_view_on_tab_change(_event):
+        if notebook.select() != str(app.tab_chad_analysis):
+            exit_fullscreen()
+
+    def open_analysis_mode():
+        exit_fullscreen()
+        window.after_idle(lambda: terminal_dock.open_terminal(app, "docked"))
+
+    app.btn_chad_fullscreen.configure(command=enter_fullscreen)
+    app.btn_chad_analysis_mode.configure(command=open_analysis_mode)
+    canvas.bind("<Configure>", fit_page, add="+")
+    notebook.bind("<<NotebookTabChanged>>", show_normal_view_on_tab_change, add="+")
+    window.bind("<Escape>", exit_fullscreen, add="+")
 
 
 def build_chad_analysis_header_and_composer(app):
@@ -42,8 +133,8 @@ def build_chad_analysis_header_and_composer(app):
         text=app.tr("chad_title", "Chad Analyse"),
         font=("TkDefaultFont", 12, "bold"),
     ).grid(row=0, column=0, sticky="w")
-    ttk.Label(top, textvariable=app.chad_analysis_status_var).grid(
-        row=0, column=1, sticky="w", padx=(12, 0)
+    ttk.Label(top, textvariable=app.chad_analysis_status_var, width=1).grid(
+        row=0, column=1, sticky="ew", padx=(12, 0)
     )
     app.chad_enabled_check = ttk.Checkbutton(
         top,
@@ -54,6 +145,8 @@ def build_chad_analysis_header_and_composer(app):
         command=app._update_chad_controls_state,
     )
     app.chad_enabled_check.grid(row=0, column=2, sticky="e")
+    app.chad_view_controls = ttk.Frame(top)
+    app.chad_view_controls.grid(row=0, column=3, sticky="e", padx=(6, 0))
 
     ttk.Label(
         app.tab_chad_analysis,
@@ -80,20 +173,6 @@ def build_chad_analysis_header_and_composer(app):
         command=app.run_chad_online_analysis,
     )
     app.btn_chad_online.grid(row=0, column=0, sticky="e")
-    app.btn_chad_system_prompt = ttk.Button(
-        top,
-        text=app.tr("chad_btn_system_prompt", "Systemcheck-Prompt"),
-        command=lambda: chad_system_context.prepare_system_prompt(app),
-    )
-    app.btn_chad_system_prompt.grid(row=1, column=0, sticky="w", pady=(4, 0))
-    ttk.Label(
-        top,
-        text=app.tr(
-            "chad_system_prompt_hint",
-            "Vorhandene Tab-Daten; startet keinen neuen Scan.",
-        ),
-        wraplength=260,
-    ).grid(row=1, column=1, columnspan=2, sticky="w", padx=(12, 0), pady=(4, 0))
 
     options = ttk.Frame(composer_frame)
     options.grid(row=1, column=0, sticky="ew", pady=(6, 0))
@@ -148,17 +227,26 @@ def build_chad_analysis_header_and_composer(app):
     )
     app.attach_copy_paste_context_menu(app.chad_chat_input)
     chad_composer.bind_input(app)
-    return chat_layout, composer_frame
+    return chat_layout
 
 
-def _build_chad_output_zoom(app, composer_frame, body_font, header_font):
-    controls = ttk.Frame(composer_frame)
-    controls.grid(row=0, column=0, sticky="w")
+def _build_chad_output_zoom(app, body_font, header_font):
+    controls = app.chad_view_controls
     zoom_out, zoom_in, reset = (
         ttk.Button(controls, text=label, width=5) for label in ("A−", "A+", "100 %")
     )
     for column, button in enumerate((zoom_out, zoom_in, reset)):
         button.grid(row=0, column=column, padx=(0, 4))
+    app.btn_chad_fullscreen = ttk.Button(
+        controls, text=app.tr("chad_fullscreen", "Vollbild"), width=17
+    )
+    app.btn_chad_fullscreen.grid(row=0, column=3)
+    app.btn_chad_analysis_mode = ttk.Button(
+        controls.master,
+        text=app.tr("terminal_dock_open", "Analysemodus"),
+        width=app.btn_chad_fullscreen.cget("width"),
+    )
+    app.btn_chad_analysis_mode.grid(row=1, column=3, sticky="e", pady=(4, 0))
 
     fonts = [(font, font.cget("size")) for font in (body_font, header_font)]
     saved_zoom = app.__dict__.get("settings", {}).get("chad_output_zoom", 100)
@@ -184,7 +272,7 @@ def _build_chad_output_zoom(app, composer_frame, body_font, header_font):
     apply_zoom(saved_zoom if type(saved_zoom) is int else 100)
 
 
-def build_chad_analysis_output(app, chat_layout, composer_frame, light_theme) -> None:
+def build_chad_analysis_output(app, chat_layout, light_theme) -> None:
     """Build the Chad output controls, analysis text and chat tags."""
     output_frame = ttk.Frame(chat_layout)
     output_frame.grid(row=0, column=0, sticky="nsew", pady=(0, 2))
@@ -318,7 +406,7 @@ def build_chad_analysis_output(app, chat_layout, composer_frame, light_theme) ->
     app.chad_analysis_text.tag_configure("chat_spacer", spacing3=4)
     app._apply_chad_chat_theme(app._app_theme or light_theme)
     app.chad_analysis_text.configure(state="disabled")
-    _build_chad_output_zoom(app, composer_frame, body_font, header_font)
+    _build_chad_output_zoom(app, body_font, header_font)
 
 
 def build_chad_analysis_footer(app, chat_layout) -> None:
@@ -350,7 +438,7 @@ def build_chad_analysis_footer(app, chat_layout) -> None:
 
 def build_chad_analysis_content(app, light_theme) -> None:
     """Build all content for the Chad analysis tab."""
-    chat_layout, composer_frame = build_chad_analysis_header_and_composer(app)
-    build_chad_analysis_output(app, chat_layout, composer_frame, light_theme)
+    chat_layout = build_chad_analysis_header_and_composer(app)
+    build_chad_analysis_output(app, chat_layout, light_theme)
     build_chad_analysis_footer(app, chat_layout)
     app._update_chad_controls_state()
