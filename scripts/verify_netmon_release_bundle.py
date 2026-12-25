@@ -143,6 +143,10 @@ def expected_files(version, kind, package=None, *, beta_suite=None):
         "download-config.php",
         "security-audit.html",
         "security-audit-r12.html",
+        "security-audit-r14.html",
+        "security-audit-radio-standalone.html",
+        "security-audit-reader-standalone.html",
+        "security-audit-secure-browser-standalone.html",
         "security-audit-r13.html",
         "security-audit-r10.html",
         "netmon_security_audit_2026.pdf",
@@ -305,9 +309,9 @@ def check_channel_payloads(hashes, version, package):
     if hashlib.sha256(sums).hexdigest() != hashes["packages/SHA256SUMS"]:
         raise ValueError("Product checksums have changed")
     standalone = {
-        "linux-command-reader-amd64.deb": "dist/standalone-system/reader-candidates/0.1.0~dev0+reader.2.gfa9d650",
-        "secure-browser-amd64.deb": "dist/standalone-system/reader-candidates/0.1.0~dev0+reader.2.gfa9d650",
-        "netmon-radio-amd64.deb": "dist/radio-website/radio13",
+        "linux-command-reader-amd64.deb": "dist/standalone-system/reader-candidates/reader-2-gfa9d650",
+        "secure-browser-amd64.deb": "dist/standalone-system/reader-candidates/reader-2-gfa9d650",
+        "netmon-radio-amd64.deb": "dist/radio-website/radio14",
     }
     check_sums(sums, {name: package_hashes[name] for name in standalone})
     pins = (ROOT / "packaging/release-assets.sha256").read_text().splitlines()

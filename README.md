@@ -1,6 +1,6 @@
 # NetMon Roots
 
-> **NetMonRoots 1.1.31 (Endbau zur Abnahme):** Suite für Linux auf amd64. Downloadpaket `netmon_1.1.31_amd64.deb`. [Paketierung](docs/DEB_PACKAGING_PLAN.md)
+> **NetMonRoots 1.1.31:** Suite für Linux auf amd64. Downloadpaket `netmon_1.1.31_amd64.deb`. [Paketierung](docs/DEB_PACKAGING_PLAN.md)
 
 **NetMon Roots** is an all-in-one Linux network and security toolkit that combines network diagnostics, DNS management, firewall control, VPN support, security monitoring, AI-assisted analysis, radio features, and system utilities in a single graphical application.
 

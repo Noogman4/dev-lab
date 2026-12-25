@@ -239,15 +239,15 @@ def publish_state(directory, record):
 
 # Local equivalents of the product links in download-config.php.
 PREVIEW_PACKAGES = {
-    "netmon-deb": "dist/netmon_1.1.23_amd64.deb",
+    "netmon-deb": "dist/netmon_1.1.31_amd64.deb",
     "secure-browser": "packages/secure-browser-amd64.deb",
     "linux-command-reader": "packages/linux-command-reader-amd64.deb",
     "netmon-radio": "packages/netmon-radio-amd64.deb",
 }
 PREVIEW_CONTENT = {
-    "packages/secure-browser-amd64.deb": "dist/standalone-system/reader-candidates/0.1.0~dev0+reader.1.gfa9d650/secure-browser-amd64.deb",
-    "packages/linux-command-reader-amd64.deb": "dist/standalone-system/reader-candidates/0.1.0~dev0+reader.1.gfa9d650/linux-command-reader-amd64.deb",
-    "packages/netmon-radio-amd64.deb": "dist/radio-website/radio13/netmon-radio-amd64.deb",
+    "packages/secure-browser-amd64.deb": "dist/standalone-system/reader-candidates/reader-2-gfa9d650/secure-browser-amd64.deb",
+    "packages/linux-command-reader-amd64.deb": "dist/standalone-system/reader-candidates/reader-2-gfa9d650/linux-command-reader-amd64.deb",
+    "packages/netmon-radio-amd64.deb": "dist/radio-website/radio14/netmon-radio-amd64.deb",
     "packages/SHA256SUMS": "packaging/standalone-downloads.sha256",
 }
 

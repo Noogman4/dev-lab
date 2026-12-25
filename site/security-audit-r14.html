@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NetMonRoots | Vorläufiger Bericht zu NetMon 1.1.26 und 1.1.27</title>
-  <meta name="description" content="Vorläufiger Sicherheitsbericht zu NetMon 1.1.26 und 1.1.27 mit Funden, Beurteilung, Korrektur und Status.">
+  <title>NetMonRoots | Sicherheits-Audit Runde 14 bis NetMon 1.1.31</title>
+  <meta name="description" content="Sicherheits-Audit Runde 14 zum signierten NetMon-Paket 1.1.31 für AMD64 mit Befunden, Prüfnachweisen und Stand der Endabnahme.">
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="apple-touch-icon" href="./favicon.png">
@@ -288,30 +288,43 @@
       <section class="audit-hero">
         <p class="eyebrow">Sicherheits-Audit &mdash; Dezember 2026 &mdash; Runde&nbsp;14</p>
         <h1 style="font-size:clamp(2rem,4vw,3rem);margin:0 0 20px;color:var(--text);">
-          Vorläufiger Bericht<br>
-          <span style="color:var(--accent);">zu NetMon 1.1.26 und 1.1.27</span>
+          Sicherheitsbericht<br>
+          <span style="color:var(--accent);">zu NetMon 1.1.31</span>
         </h1>
-        <p class="audit-text">Codex und Claude haben die AMD64-Pakete getrennt geprüft und Korrekturen gegenseitig kontrolliert. Dieser Bericht zeigt jeden Fund mit Beurteilung, Korrektur, Nachweis und aktuellem Stand. Funde aus 1.1.25 sind enthalten, weil ihre Korrekturen in 1.1.26 geprüft wurden.</p>
+        <p class="audit-text">Dieser Bericht verfolgt die Befunde aus Runde 14 bis zum signierten NetMon-Paket 1.1.31 für AMD64. Die ersten Befunde stammen aus 1.1.25 bis 1.1.27. Bei den Korrekturen steht jeweils, an welchem Paket sie geprüft wurden.</p>
+        <a class="round-link" href="#paketstand">Aktueller Paketstand</a>
         <a class="round-link" href="#uebersicht">Alle Funde</a>
-        <a class="round-link" href="#offen">Vor der Freigabe offen</a>
+        <a class="round-link" href="#offen">Noch offen</a>
         <a class="round-link" href="./security-audit.html">Runde&nbsp;13</a>
       </section>
 
       <div class="verdict-banner">
         <div class="verdict-text">
-          <h2>Gelb &mdash; noch keine Freigabe</h2>
-          <p>Der hohe Fund aus diesen Prüfrunden ist im geprüften Paket behoben. Von 44 Punkten sind 29 behoben, 5 teilweise behoben und 5 offen. Bei 1 fehlt die praktische Abnahme, 4 sind bewusste Entscheidungen. Für drei weitere hohe Befunde aus dem Daybreak-Scan von <code>02b87ed7</code> liegen lokale Korrekturen vor. Ihre Freigabe steht aus.</p>
+          <h2>NetMon 1.1.31 mit technischer Abnahme und Zorin-Praxistest</h2>
+          <p>Die Befundliste aus Runde 14 umfasst 55 Punkte. Davon sind 51 korrigiert, vier beschreiben bewusst gewähltes Verhalten. Drei als hoch gemeldete Befunde aus den Einzelprogrammen betreffen auch das veröffentlichte NetMon 1.1.27. Die eigene Prüfung stuft SB-01 als hoch ein. Der signierte Endbau 1.1.29 enthielt bereits die Korrekturen aus den Einzelprogrammen sowie G-07 und N04-F4. Die Korrekturen für drei weitere hohe Befunde aus dem früheren Daybreak-Scan von <code>02b87ed7</code> wurden im signierten Paket 1.1.27 bestätigt.</p>
         </div>
       </div>
 
       <div class="audit-meta-grid">
-        <div class="audit-meta-card"><div class="label">Stand</div><div class="value ">23.&nbsp;Dezember&nbsp;2026</div></div>
-        <div class="audit-meta-card"><div class="label">Geprüfte Versionen</div><div class="value ">1.1.26 und Prüfbau 1.1.27</div></div>
-        <div class="audit-meta-card"><div class="label">Hohe Funde in diesem Bericht</div><div class="value ok">1 (behoben)</div></div>
-        <div class="audit-meta-card"><div class="label">Mittlere Funde</div><div class="value warn">6 (3 behoben, 3 teilweise, 0 offen)</div></div>
-        <div class="audit-meta-card"><div class="label">Hohe Befunde im separaten Scan</div><div class="value warn">3 korrigiert, Abnahme offen</div></div>
-        <div class="audit-meta-card"><div class="label">Freigabe</div><div class="value warn">Ausstehend</div></div>
+        <div class="audit-meta-card"><div class="label">Stand</div><div class="value">25.&nbsp;Dezember&nbsp;2026</div></div>
+        <div class="audit-meta-card"><div class="label">Aktuelles Downloadpaket</div><div class="value">1.1.31 (AMD64)</div></div>
+        <div class="audit-meta-card"><div class="label">Hohe Funde in diesem Bericht</div><div class="value ok">4 (alle behoben)</div></div>
+        <div class="audit-meta-card"><div class="label">Mittlere Funde</div><div class="value ok">12 (alle behoben)</div></div>
+        <div class="audit-meta-card"><div class="label">Hohe Befunde im früheren Daybreak-Scan</div><div class="value ok">3 Korrekturen in 1.1.27</div></div>
+        <div class="audit-meta-card"><div class="label">Zorin-Praxistest</div><div class="value ok">Bestanden</div></div>
       </div>
+
+      <section class="audit-section" id="paketstand">
+        <h2>Prüfnachweise für NetMon 1.1.31</h2>
+        <div class="section-rule"></div>
+        <p class="audit-text">Der ergänzte Suite-Bau <code>netmon_1.1.31_amd64.deb</code> hat den SHA-256 <code class="hash">a0856d46cc6840edabcd1277753600d56886b4559b40958a115050da4b6b5389</code>. Codex hat die Signatur der Prüfsummenliste und die Paketprüfsumme verifiziert. Für den Download ist dieser Bau mit ergänzt dokumentierter ESR-Bereinigung vorgesehen.</p>
+        <ul class="open-list">
+          <li><strong>Basis 1.1.29.</strong> Der signierte Bau aus <code>e64de426</code> brachte die Firefox-ESR-Bereinigung und relative Pfade in den projectM-Bauprotokollen mit. Der bytegleiche Nachbau des gesamten Pakets ist für diesen Stand belegt.</li>
+          <li><strong>Radio und Paketentfernung in 1.1.30.</strong> Claude bestätigte das eingebaute Radio unter Ubuntu 24.04 mit aktiver AppArmor-Sperre. Das eigene Radio-Profil blieb nach einem Neustart im Modus <code>enforce</code>. Auch Upgrade, Neuinstallation, Entfernen, Downgrade auf 1.1.29 und Parallelbetrieb mit den Einzelpaketen bestanden. Beim Entfernen blieben Browserprofile und fremde Dateien erhalten. Ein laufendes ESR-Update führte zum Abbruch mit Hinweis. Die Radio-Dateien und die Paket-Installations- und Entfernungsskripte sind in 1.1.31 bytegleich mit 1.1.30.</li>
+          <li><strong>Reader in 1.1.31.</strong> Suite und Reader-Einzelpaket verwenden denselben Reader-Quellstand und enthalten <code>libexpat1 2.6.1-2ubuntu0.10</code>. Bei der Gegenprobe mit den signierten Ubuntu-Indizes war Expat der einzige geänderte Pin unter 91 Paketen. Beide Reader-Bauten wurden bytegleich wiederholt. In getrennten Ubuntu-VMs bestanden <code>seed</code>, <code>restore</code> und <code>verify</code> mit Testdaten. Beide gestarteten Reader luden die aktualisierte Bibliothek.</li>
+          <li><strong>Abgleich mit dem VM-Prüfbau.</strong> Im ersten 1.1.31-Bau (<code>8819ee50&hellip;</code>) bestand das Upgrade von 1.1.30. Das Radio lieferte ein Audiosignal aus einer lokalen Datei bei aktiver AppArmor-Sperre. <code>dpkg --audit</code> und <code>dpkg -V</code> blieben ohne Ausgabe. Der ergänzte Bau unterscheidet sich im DEB-Inhalt nur durch das Changelog zur bereits in 1.1.30 enthaltenen ESR-Bereinigung und dessen Eintrag in <code>md5sums</code>.</li>
+        </ul>
+      </section>
 
       <section class="audit-section" id="methodik">
         <h2>Umfang &amp; Methodik</h2>
@@ -320,8 +333,9 @@
           <div class="method-card"><h4>Paket und Quellcode</h4><p>Paketinhalt, Rechte und Versionen wurden mit dem Quellstand verglichen.</p></div>
           <div class="method-card"><h4>Tests</h4><p>Claude wiederholte 755 Tests am entpackten Paket 1.1.26. Für den Arbeitsstand 1.1.27 bestanden 488 ausgewählte Tests, vier wurden übersprungen.</p></div>
           <div class="method-card"><h4>Nachbau</h4><p>Reader, Secure Browser und ihre Einzelpakete wurden auf dem Bausystem bytegleich nachgebaut.</p></div>
-          <div class="method-card"><h4>Grenzen</h4><p>Die Prüfungen liefen isoliert und meist mit künstlichen Testdaten. Die vollständige Abnahme am installierten Endpaket fehlt.</p></div>
+          <div class="method-card"><h4>Grenzen</h4><p>Die Prüfungen liefen isoliert und meist mit künstlichen Testdaten. Die Gegenprüfung von 1.1.30, die VM-Tests am ersten 1.1.31-Bau und der Paketvergleich dokumentieren die Änderungen seit 1.1.29. Claude nahm den ersten 1.1.31-Bau und das Reader-Einzelpaket unabhängig ab. Sven bestätigte denselben Suite-Bau im Zorin-Praxistest. Der Paketvergleich belegt den Umfang der Ergänzung im Downloadpaket.</p></div>
         </div>
+        <p class="audit-text">Für Runde 14 gelten die getrennten Prüfungen und gegenseitigen Gegenproben von Codex und Claude. Daybreak kommt zum Auftakt und zum Abschluss der nächsten Patchrunde zum Einsatz.</p>
       </section>
 
       <section class="audit-section" id="uebersicht">
@@ -330,9 +344,9 @@
         <div class="table-wrap"><table class="scope-table">
           <thead><tr><th>Nr.</th><th>Fund</th><th>Schweregrad</th><th>Status</th></tr></thead>
           <tbody>
-<tr><td><a href="#nm125-01">NM125-01</a></td><td>Paket nicht aus einem festen Quellstand nachbaubar</td><td>Mittel</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
+<tr><td><a href="#nm125-01">NM125-01</a></td><td>Paket nicht aus einem festen Quellstand nachbaubar</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#nm125-02">NM125-02</a></td><td>Starter lud Programmteile aus dem aktuellen Ordner</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
-<tr><td><a href="#nm125-03">NM125-03</a></td><td>Keine Warnung bei veraltetem Firefox ESR</td><td>Mittel</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
+<tr><td><a href="#nm125-03">NM125-03</a></td><td>Keine Warnung bei veraltetem Firefox ESR</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#nm125-04">NM125-04</a></td><td>Anderes Benutzerkonto konnte Browser und Update blockieren</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#nm125-05">NM125-05</a></td><td>Browser-Netzfilter erfasste nicht alle internen Netze</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#nm125-06">NM125-06</a></td><td>Wayland-Sitzung nutzt die echte Anzeigeverbindung</td><td>Hinweis</td><td><span class="badge badge-info">Entscheidung</span></td></tr>
@@ -352,9 +366,9 @@
 <tr><td><a href="#g-01">G-01</a></td><td>Fehlalarm beim Lesen der Browserversion</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#g-02">G-02</a></td><td>Gleiche Dateinamen im Supportpaket</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#g-04">G-04</a></td><td>Tests hingen von der Umgebung ab</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
-<tr><td><a href="#g-05">G-05</a></td><td>Stiller Wechsel auf eine ältere Browserbasis</td><td>Hinweis</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
+<tr><td><a href="#g-05">G-05</a></td><td>Stiller Wechsel auf eine ältere Browserbasis</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#g-06">G-06</a></td><td>Ordnerrechte wurden beim Bau nicht allgemein geprüft</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
-<tr><td><a href="#g-07">G-07</a></td><td>Alte Browserversionen bleiben liegen</td><td>Hinweis</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
+<tr><td><a href="#g-07">G-07</a></td><td>Alte Browserversionen bleiben liegen</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#g-08">G-08</a></td><td>Polkit-Regel im allgemeinen Paket falsch abgelegt</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#b">B</a></td><td>Reichweite von Website-Ausnahmen</td><td>Ohne Einstufung</td><td><span class="badge badge-info">Entscheidung</span></td></tr>
 <tr><td><a href="#d">D</a></td><td>Browser-Update unter Python 3.11</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
@@ -363,17 +377,28 @@
 <tr><td><a href="#p-3">P-3</a></td><td>Playlist-Export scheitert bei manchen Ordnerrechten</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#p-4">P-4</a></td><td>Playlist-Export lehnt verlinkte Ordner ab</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#k-1">K-1</a></td><td>Killswitch trennt bereits offene Verbindungen nicht</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
-<tr><td><a href="#n-01">N-01</a></td><td>Versionsnummern nicht eindeutig</td><td>Ohne Einstufung</td><td><span class="badge badge-med">Abnahme offen</span></td></tr>
+<tr><td><a href="#n-01">N-01</a></td><td>Versionsnummern nicht eindeutig</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#n-02">N-02</a></td><td>Falsche Lizenz- und Dokumentationsdateien</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#n-03">N-03</a></td><td>Keine Mindestversion für Qt beim Paketbau</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#n-04">N-04</a></td><td>Herkunft von Reader und Secure Browser nicht festgehalten</td><td>Ohne Einstufung</td><td><span class="badge badge-ok">Behoben</span></td></tr>
-<tr><td><a href="#n04-f1">N04-F1</a></td><td>Reader enthält eigene Kopien von Systembibliotheken</td><td>Mittel</td><td><span class="badge badge-med">Teilweise behoben</span></td></tr>
-<tr><td><a href="#n04-f2">N04-F2</a></td><td>Bau-Eingaben noch nicht vollständig versioniert</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
+<tr><td><a href="#n04-f1">N04-F1</a></td><td>Reader enthält eigene Kopien von Systembibliotheken</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#n04-f2">N04-F2</a></td><td>Bau-Eingaben noch nicht vollständig versioniert</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
 <tr><td><a href="#n04-f3">N04-F3</a></td><td>Reihenfolge der Reader-Versionen war zufällig</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
-<tr><td><a href="#n04-f4">N04-F4</a></td><td>Gesamtpaket nicht bytegleich nachbaubar</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
-<tr><td><a href="#r-1">R-1</a></td><td>Reader-Update meldet manche Python-Änderungen nicht</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
-<tr><td><a href="#r-2">R-2</a></td><td>Kein fertiger Bauweg für neue Reader-Quellen oder Qt-Pakete</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
-<tr><td><a href="#r-3">R-3</a></td><td>Tägliche Reader-Prüfung mit Lücken</td><td>Niedrig</td><td><span class="badge badge-high">Offen</span></td></tr>
+<tr><td><a href="#n04-f4">N04-F4</a></td><td>Gesamtpaket nicht bytegleich nachbaubar</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#r-1">R-1</a></td><td>Reader-Update meldet manche Python-Änderungen nicht</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#r-2">R-2</a></td><td>Kein fertiger Bauweg für neue Reader-Quellen oder Qt-Pakete</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#r-3">R-3</a></td><td>Tägliche Reader-Prüfung mit Lücken</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#sb-01">SB-01</a></td><td>Browserprofil kann Dateien außerhalb der Sandbox überschreiben</td><td>Hoch</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#sb-02">SB-02</a></td><td>Präparierter Profilordner kann Befehle in den Starter einfügen</td><td>Hoch</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#sb-03">SB-03</a></td><td>Keine Größenbegrenzung beim Laden des Website-Symbols</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#sb-05">SB-05</a></td><td>Symbolsuche kann Geräte im eigenen Netz ansprechen</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#sb-06">SB-06</a></td><td>Domain wird für die Symbolsuche an Google übermittelt</td><td>Hinweis</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#sb-07">SB-07</a></td><td>Anzeigeverbindung wird nicht dauerhaft festgehalten</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#sb-08">SB-08</a></td><td>Browserprofile starten unter Ubuntu 24.04 nicht mit Standardeinstellungen</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#lr-01">LR-01</a></td><td>Manipulierte Sicherung verhindert den Start des Readers</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#lr-02">LR-02</a></td><td>Hoher Speicherbedarf beim Prüfen fremder Archive</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#rd-01">RD-01</a></td><td>Anzeigeverbindung des NetMon-Browsers austauschbar</td><td>Hoch</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#rd-02">RD-02</a></td><td>Passphrase für verschlüsselte Laufwerke in temporärer Datei</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
           </tbody>
         </table></div>
         <p class="audit-text">&bdquo;Behoben&ldquo; gilt für den jeweils geprüften Stand. &bdquo;Abnahme offen&ldquo; bedeutet, dass die Korrektur vorliegt, der praktische Test aber fehlt. Mehrfach gemeldete Funde sind zusammengefasst.</p>
@@ -383,13 +408,13 @@
         <h2>Funde aus NetMon 1.1.25</h2>
         <div class="section-rule"></div>
         <p class="audit-text">Erste Runde am AMD64-Paket. Die Karten zeigen den letzten bekannten Stand.</p>
-        <article class="finding-card st-med" id="nm125-01">
+        <article class="finding-card st-ok" id="nm125-01">
           <div class="finding-header">
             <h3>NM125-01 &mdash; Paket nicht aus einem festen Quellstand nachbaubar</h3>
             <span class="badge badge-med">Mittel</span>
-            <span class="badge badge-med">Teilweise behoben</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Einige Schutzfunktionen lagen nur im fertigen Paket und nicht im versionierten Quellcode.</dd><dt>Beurteilung</dt><dd>Ohne festen Quellstand lässt sich schwer prüfen, woraus ein Paket entstanden ist.</dd><dt>Korrektur</dt><dd>Paket und Arbeitsstand wurden abgeglichen, die Bau-Eingaben stehen jetzt mit Prüfsummen im Paket.</dd><dt>Nachweis</dt><dd>Alle 236 Python-Dateien von NetMon 1.1.26 stimmen mit dem Quellstand überein. Der endgültige Commit und der Bau daraus fehlen noch.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Einige Schutzfunktionen lagen nur im fertigen Paket und nicht im versionierten Quellcode.</dd><dt>Beurteilung</dt><dd>Ohne festen Quellstand lässt sich schwer prüfen, woraus ein Paket entstanden ist.</dd><dt>Korrektur</dt><dd>Paket und Arbeitsstand wurden abgeglichen, die Bau-Eingaben stehen jetzt mit Prüfsummen im Paket. Version 1.1.27 wurde aus einem festen Commit gebaut und signiert.</dd><dt>Nachweis</dt><dd>Alle 233 Python-Dateien von NetMon im signierten Paket stimmen mit diesem Commit überein.</dd></dl>
         </article>
         <article class="finding-card st-ok" id="nm125-02">
           <div class="finding-header">
@@ -399,13 +424,13 @@
           </div>
           <dl class="finding-steps"><dt>Fund</dt><dd>Beim Start konnten Python-Module aus dem gerade geöffneten Ordner geladen werden.</dd><dt>Beurteilung</dt><dd>Fremde Dateien in diesem Ordner hätten im Benutzerkonto ausgeführt werden können.</dd><dt>Korrektur</dt><dd>NetMon startet Python im isolierten Modus.</dd><dt>Nachweis</dt><dd>Testdateien im Arbeitsordner und in Python-Umgebungsvariablen wurden nicht mehr geladen. Der Neustart aus der App steht unter NM126-07.</dd></dl>
         </article>
-        <article class="finding-card st-med" id="nm125-03">
+        <article class="finding-card st-ok" id="nm125-03">
           <div class="finding-header">
             <h3>NM125-03 &mdash; Keine Warnung bei veraltetem Firefox ESR</h3>
             <span class="badge badge-med">Mittel</span>
-            <span class="badge badge-med">Teilweise behoben</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Sicherheitsupdates der Browserbasis liefen nur von Hand, ohne Hinweis auf eine veraltete Version.</dd><dt>Beurteilung</dt><dd>Nutzer konnten unbemerkt mit einem alten Browser arbeiten.</dd><dt>Korrektur</dt><dd>NetMon prüft kurz nach dem Start und danach täglich auf neue Versionen und zeigt eine Warnung.</dd><dt>Nachweis</dt><dd>Code und Tests geprüft. Die Prüfung läuft nur bei geöffneter NetMon-Oberfläche. Im separaten Menüstarter fehlte sie im Folgeaudit.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Sicherheitsupdates der Browserbasis liefen nur von Hand, ohne Hinweis auf eine veraltete Version.</dd><dt>Beurteilung</dt><dd>Nutzer konnten unbemerkt mit einem alten Browser arbeiten.</dd><dt>Korrektur</dt><dd>NetMon prüft kurz nach dem Start und danach täglich auf neue Versionen und zeigt eine Warnung. Der Menüstarter des Browsers prüft jetzt ebenfalls bei jedem Start.</dd><dt>Nachweis</dt><dd>In einer VM meldete der Menüstarter aus dem signierten Endpaket 1.1.29 eine simulierte neuere Version. Bei aktueller Version und ohne Internet blieb die Meldung aus, Firefox startete immer. Die Prüfung in der NetMon-Oberfläche wurde an Code und Tests geprüft. Der neue Menüstarter ist in 1.1.31 enthalten.</dd></dl>
         </article>
         <article class="finding-card st-ok" id="nm125-04">
           <div class="finding-header">
@@ -453,7 +478,7 @@
             <span class="badge badge-info">Hinweis</span>
             <span class="badge badge-info">Entscheidung</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Der abgeschottete Browser fragt DNS über das Hostsystem ab.</dd><dt>Beurteilung</dt><dd>Interne Namen können dadurch auflösbar sein.</dd><dt>Korrektur</dt><dd>Keine Änderung. Das Verhalten ist als bewusste Entscheidung dokumentiert.</dd><dt>Nachweis</dt><dd>Im Paket bestätigt.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Der Browser nutzt den DNS-Server, der im System eingestellt ist. Hat NetMon ihn gesetzt, gilt er auch für den Browser.</dd><dt>Beurteilung</dt><dd>Eingestellte DNS-Filter wirken dadurch auch im Browser. Namen aus dem Heimnetz können auflösbar sein. Verbindungen zu privaten Adressen sperrt der Netzfilter des Browsers.</dd><dt>Korrektur</dt><dd>Keine Änderung. Das Verhalten ist eine bewusste Entscheidung.</dd><dt>Nachweis</dt><dd>Am Programmcode im Paket bestätigt.</dd></dl>
         </article>
         <article class="finding-card st-ok" id="c-02">
           <div class="finding-header">
@@ -571,13 +596,13 @@
           </div>
           <dl class="finding-steps"><dt>Fund</dt><dd>Sprache und Standardrechte beeinflussten Testergebnisse.</dd><dt>Beurteilung</dt><dd>Das konnte echte Fehler verdecken oder Fehlalarme erzeugen.</dd><dt>Korrektur</dt><dd>Die Tests setzen beides ausdrücklich.</dd><dt>Nachweis</dt><dd>39 Tests unter abweichender Umgebung bestanden.</dd></dl>
         </article>
-        <article class="finding-card st-med" id="g-05">
+        <article class="finding-card st-ok" id="g-05">
           <div class="finding-header">
             <h3>G-05 &mdash; Stiller Wechsel auf eine ältere Browserbasis</h3>
             <span class="badge badge-info">Hinweis</span>
-            <span class="badge badge-med">Teilweise behoben</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Bei ungültiger Auswahl nutzte NetMon eine Ersatzversion ohne Hinweis.</dd><dt>Beurteilung</dt><dd>Nutzer konnten die ältere Version übersehen.</dd><dt>Korrektur</dt><dd>Der Updatebereich zeigt die verwendete Ersatzversion an.</dd><dt>Nachweis</dt><dd>Hinweis bestätigt. Beim Browserstart selbst fehlte er in der Abschlussprüfung.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Bei ungültiger Auswahl nutzte NetMon eine Ersatzversion ohne Hinweis.</dd><dt>Beurteilung</dt><dd>Nutzer konnten die ältere Version übersehen.</dd><dt>Korrektur</dt><dd>Der Updatebereich zeigt die verwendete Ersatzversion an. Beim Start über das Desktop-Menü erscheint zusätzlich ein Hinweisfenster.</dd><dt>Nachweis</dt><dd>In einer VM wurde die Auswahl absichtlich beschädigt. Mit dem signierten Endpaket 1.1.29 erschien beim Start über den Menüstarter das Fenster mit der verwendeten Version, auch ohne Internet. Firefox startete trotzdem. Bei gültiger Auswahl blieb es aus. Noch nicht veröffentlicht.</dd></dl>
         </article>
         <article class="finding-card st-ok" id="g-06">
           <div class="finding-header">
@@ -587,13 +612,13 @@
           </div>
           <dl class="finding-steps"><dt>Fund</dt><dd>Fehler wie NM126-02 konnten erneut entstehen.</dd><dt>Beurteilung</dt><dd>Das betraf die Zuverlässigkeit des Paketbaus.</dd><dt>Korrektur</dt><dd>Der Bau setzt alle Ordnerrechte einheitlich.</dd><dt>Nachweis</dt><dd>Beide Paketarten geprüft.</dd></dl>
         </article>
-        <article class="finding-card st-med" id="g-07">
+        <article class="finding-card st-ok" id="g-07">
           <div class="finding-header">
             <h3>G-07 &mdash; Alte Browserversionen bleiben liegen</h3>
             <span class="badge badge-info">Hinweis</span>
-            <span class="badge badge-med">Teilweise behoben</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Mehrere Updates können viele alte Versionen hinterlassen.</dd><dt>Beurteilung</dt><dd>Das kostet Speicherplatz, auch nach dem Entfernen von NetMon.</dd><dt>Korrektur</dt><dd>Reparaturen derselben Version sind begrenzt.</dd><dt>Nachweis</dt><dd>Eine Gesamtgrenze und das Aufräumen beim Entfernen fehlten in der Abschlussprüfung.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Mehrere Updates konnten viele alte Versionen hinterlassen.</dd><dt>Beurteilung</dt><dd>Das kostete Speicherplatz, auch nach dem Entfernen von NetMon.</dd><dt>Korrektur</dt><dd>Updates und Reparaturen teilen sich eine Grenze von vier Laufzeitkopien. Beim nächsten Update nach einem Neustart räumt NetMon alte Kopien auf und erhält die ausgewählte Laufzeit. Beim Entfernen der Suite räumt der Pakethelfer die von NetMon angelegten Laufzeitkopien unter <code>/var/lib/netmon-browser-esr</code> auf.</dd><dt>Nachweis</dt><dd>Im installierten Prüfpaket <code>1.1.29+sb07test4</code> prüfte eine Ubuntu-VM die Grenze und das Aufräumen anhand von Laufzeitkopien aus dem aktuellen und einem simulierten früheren Start. Claude bestätigte das Aufräumen und den Abbruch bei laufendem ESR-Update mit dem signierten Paket 1.1.30. 1.1.31 enthält dieselben Paket-Hooks und führt das Verhalten im Changelog auf.</dd></dl>
         </article>
         <article class="finding-card st-ok" id="g-08">
           <div class="finding-header">
@@ -609,7 +634,7 @@
             <span class="badge badge-none">Ohne Einstufung</span>
             <span class="badge badge-info">Entscheidung</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Die Freigabe einer Hauptdomain umfasst auch alle ihre Unterdomains und Unterseiten.</dd><dt>Beurteilung</dt><dd>Dieses Verhalten ist beabsichtigt. Jedes Browserprofil ist einer Website zugeordnet, die der Nutzer selbst festlegt. Viele Websites verteilen Anmeldung, Shop oder Hilfe auf mehrere Unterdomains. Durch die gemeinsame Freigabe funktionieren diese Bereiche ohne zusätzliche Einträge. Wird nur eine Unterdomain eingetragen, bleibt die Freigabe auf diese und die darunterliegenden Adressen beschränkt. Bei Domains, unter denen viele Anbieter eigene Seiten betreiben, empfiehlt es sich, nur die gewünschte Unterdomain einzutragen.</dd><dt>Korrektur</dt><dd>Keine Änderung erforderlich. Weitere Domains, die eine Website benötigt, lassen sich als Ausnahme ergänzen.</dd><dt>Nachweis</dt><dd>Die erzeugten Freigaben wurden für Hauptdomains, Unterdomains und Adressen mit „www“ geprüft.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Die Freigabe einer Hauptdomain umfasst auch alle ihre Unterdomains und Unterseiten.</dd><dt>Beurteilung</dt><dd>Dieses Verhalten ist beabsichtigt. Jedes Browserprofil ist einer Website zugeordnet, die der Nutzer selbst festlegt. Viele Websites verteilen Anmeldung, Shop oder Hilfe auf mehrere Unterdomains. Durch die gemeinsame Freigabe funktionieren diese Bereiche ohne zusätzliche Einträge. Wird nur eine Unterdomain eingetragen, bleibt die Freigabe auf diese und die darunterliegenden Adressen beschränkt. Bei Domains, unter denen viele Anbieter eigene Seiten betreiben, empfiehlt es sich, nur die gewünschte Unterdomain einzutragen.</dd><dt>Korrektur</dt><dd>Keine Änderung erforderlich. Weitere Domains, die eine Website benötigt, lassen sich als Ausnahme ergänzen.</dd><dt>Nachweis</dt><dd>Die erzeugten Freigaben wurden für Hauptdomains, Unterdomains und Adressen mit „www“ geprüft. Der Daybreak-Befund SB-04 (Mittel) im Bericht zum Secure Browser beschreibt dasselbe Verhalten. Entscheidung vom 23. Dezember 2026, gültig auch für den Secure Browser in NetMon 1.1.27.</dd></dl>
         </article>
         <article class="finding-card st-ok" id="d">
           <div class="finding-header">
@@ -657,21 +682,21 @@
             <span class="badge badge-med">Mittel</span>
             <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Verbindungen, die vor dem Einschalten geöffnet wurden, konnten trotz aktivem Killswitch außerhalb des VPN weiterlaufen.</dd><dt>Beurteilung</dt><dd>Betroffen waren der Killswitch ohne VPN und der Verlust des Tunnels. Programme konnten dann über den normalen Anschluss weiter senden. Neue Verbindungen waren gesperrt. Bis zur Veröffentlichung von 1.1.27 sollten Programme vor dem Einschalten von VPN und Killswitch geschlossen werden.</dd><dt>Korrektur</dt><dd>Der Killswitch sperrt jetzt auch bestehende Verbindungen außerhalb des Tunnels. Nach dem Update muss ein bereits aktiver Killswitch einmal erneut eingeschaltet werden, damit die neue Sperre greift. NetMon weist beim Start im Log darauf hin. Bei aktivem Killswitch ist der Rechner auch über erlaubte Dienste wie SSH nicht mehr von außen erreichbar.</dd><dt>Nachweis</dt><dd>Codex und Claude prüften die Korrektur unabhängig in VMs mit echter Firewall und WireGuard. Bei Claude sendeten vier offene Verbindungen über TCP und UDP mit IPv4 und IPv6. Mit der alten Fassung verließen Pakete den Rechner am Tunnel vorbei, mit der neuen keine. Das galt beim Einschalten, bei Tunnelverlust und Profilwechsel. Nach einem Neustart blieb die Sperre aktiv. Mit dem neuen Prüfpaket bestanden dieselben Abläufe sowie das Update von 1.1.26 bei eingeschaltetem Killswitch.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Verbindungen, die vor dem Einschalten geöffnet wurden, konnten trotz aktivem Killswitch außerhalb des VPN weiterlaufen.</dd><dt>Beurteilung</dt><dd>Betroffen waren der Killswitch ohne VPN und der Verlust des Tunnels. Programme konnten dann über den normalen Anschluss weiter senden. Neue Verbindungen waren gesperrt. Bis zur Veröffentlichung von 1.1.27 sollten Programme vor dem Einschalten von VPN und Killswitch geschlossen werden.</dd><dt>Korrektur</dt><dd>Der Killswitch sperrt jetzt auch bestehende Verbindungen außerhalb des Tunnels. Nach dem Update muss ein bereits aktiver Killswitch einmal erneut eingeschaltet werden, damit die neue Sperre greift. NetMon weist beim Start im Log darauf hin. Bei aktivem Killswitch ist der Rechner auch über erlaubte Dienste wie SSH nicht mehr von außen erreichbar.</dd><dt>Nachweis</dt><dd>Codex und Claude prüften die Korrektur unabhängig in VMs mit echter Firewall und WireGuard. Bei Claude sendeten vier offene Verbindungen über TCP und UDP mit IPv4 und IPv6. Mit der alten Fassung verließen Pakete den Rechner am Tunnel vorbei, mit der neuen keine. Das galt beim Einschalten, bei Tunnelverlust und Profilwechsel. Nach einem Neustart blieb die Sperre aktiv. Mit dem signierten Paket bestanden dieselben Abläufe sowie das Update von 1.1.26 bei eingeschaltetem Killswitch. Bis zum erneuten Einschalten lässt NetMon nach diesem Update auch keinen VPN-Wechsel zu.</dd></dl>
         </article>
       </section>
 
       <section class="audit-section" id="teil-4">
         <h2>Funde auf dem Weg zu NetMon 1.1.27</h2>
         <div class="section-rule"></div>
-        <p class="audit-text">Paketbau, Versionen und Herkunft. Geprüft wurden lokale, unsignierte Prüfbauten.</p>
-        <article class="finding-card st-med" id="n-01">
+        <p class="audit-text">Paketbau, Versionen und Herkunft. Geprüft wurden lokale Prüfbauten und zuletzt der signierte Endbau.</p>
+        <article class="finding-card st-ok" id="n-01">
           <div class="finding-header">
             <h3>N-01 &mdash; Versionsnummern nicht eindeutig</h3>
             <span class="badge badge-none">Ohne Einstufung</span>
-            <span class="badge badge-med">Abnahme offen</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Verschiedene Pakete trugen dieselbe Version. Ein Browserpaket galt als älter als bereits installierte Stände.</dd><dt>Beurteilung</dt><dd>Betroffene Systeme hätten Sicherheitsupdates nicht als Upgrade erhalten.</dd><dt>Korrektur</dt><dd>NetMon erhielt die Version 1.1.27, der Secure Browser eine höhere eigene Version.</dd><dt>Nachweis</dt><dd>Reihenfolge und Paketangaben bestätigt. In einer VM gelang das Upgrade des Gesamtpakets von 1.1.26 auf 1.1.27 über APT. Der integrierte Reader startete danach mit demselben Profil, die Paketverwaltung meldete keine Fehler. Auch das Reader-Einzelpaket ließ sich auf eine neuere Revision aktualisieren. Das Entfernen des Gesamtpakets gelang in einer weiteren VM. Weitere Upgradewege, die Ablehnung älterer Versionen und das Entfernen der Einzelpakete sind noch zu testen.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Verschiedene Pakete trugen dieselbe Version. Ein Browserpaket galt als älter als bereits installierte Stände.</dd><dt>Beurteilung</dt><dd>Betroffene Systeme hätten Sicherheitsupdates nicht als Upgrade erhalten.</dd><dt>Korrektur</dt><dd>NetMon erhielt die Version 1.1.27, der Secure Browser eine höhere eigene Version.</dd><dt>Nachweis</dt><dd>Das Upgrade des Gesamtpakets von 1.1.26 auf 1.1.27 war bereits bestätigt. In einer Ubuntu-VM bestanden jetzt Neuinstallation, Upgrade vom veröffentlichten Stand und Entfernen für NetMon 1.1.29 und die beiden Einzelpakete des signierten Endbaus. APT lehnte bei allen drei Paketen die unbeaufsichtigte Installation der älteren Version ohne ausdrückliche Downgrade-Freigabe ab. Die Prüfung der Paketverwaltung blieb ohne Befund.</dd></dl>
         </article>
         <article class="finding-card st-ok" id="n-02">
           <div class="finding-header">
@@ -697,21 +722,21 @@
           </div>
           <dl class="finding-steps"><dt>Fund</dt><dd>Für den Reader fehlte ein fester Quellstand.</dd><dt>Beurteilung</dt><dd>Ein unabhängiger Nachbau war nicht möglich.</dd><dt>Korrektur</dt><dd>Quellstände und Baupakete sind festgelegt.</dd><dt>Nachweis</dt><dd>Beide Programme und ihre Einzelpakete auf dem Bausystem bytegleich nachgebaut. Restpunkte stehen in den folgenden Karten.</dd></dl>
         </article>
-        <article class="finding-card st-med" id="n04-f1">
+        <article class="finding-card st-ok" id="n04-f1">
           <div class="finding-header">
             <h3>N04-F1 &mdash; Reader enthält eigene Kopien von Systembibliotheken</h3>
             <span class="badge badge-med">Mittel</span>
-            <span class="badge badge-med">Teilweise behoben</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Updates des Betriebssystems, etwa für OpenSSL, erreichen diese Kopien nicht automatisch.</dd><dt>Beurteilung</dt><dd>Der Reader braucht nach solchen Updates ein neues Paket.</dd><dt>Korrektur</dt><dd>Ein Inventar erfasst die Herkunft. Eine Prüfung meldet neue Versionen, ein eigener Bauweg erzeugt aktualisierte Pakete.</dd><dt>Nachweis</dt><dd>Der Reader wurde mit einem echten SQLite-Update von Ubuntu zweimal bytegleich gebaut. In einer VM lud das aktualisierte Einzelpaket die neue Bibliothek, Profil und Einstellungen blieben erhalten. Die Befehle der täglichen Prüfung meldeten im Systemprotokoll den aktuellen und den veralteten Stand richtig. Die Wiederherstellung einer Sicherung bestand in einer isolierten Umgebung, erreichte in der VM aber das Zeitlimit. Dieser VM-Test und der Nachbau auf einem zweiten System fehlen noch.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Updates des Betriebssystems, etwa für OpenSSL, erreichen diese Kopien nicht automatisch.</dd><dt>Beurteilung</dt><dd>Der Reader braucht nach solchen Updates ein neues Paket.</dd><dt>Korrektur</dt><dd>Ein Inventar erfasst die Herkunft. Eine Prüfung meldet neue Versionen, ein eigener Bauweg erzeugt aktualisierte Pakete.</dd><dt>Nachweis</dt><dd>Der Reader wurde mit einem SQLite-Update von Ubuntu zweimal bytegleich gebaut. Die Befehle der täglichen Prüfung meldeten im Systemprotokoll den aktuellen und den veralteten Stand richtig. Nach dem Upgrade von 1.1.27 auf 1.1.29 blieben die Daten erhalten, und die Wiederherstellung gelang im Gesamtpaket und im Einzelpaket. Für 1.1.31 wurde der <a href="#paketstand">Bau- und Wiederherstellungstest mit dem Expat-Update</a> wiederholt.</dd></dl>
         </article>
-        <article class="finding-card st-high" id="n04-f2">
+        <article class="finding-card st-ok" id="n04-f2">
           <div class="finding-header">
             <h3>N04-F2 &mdash; Bau-Eingaben noch nicht vollständig versioniert</h3>
             <span class="badge badge-low">Niedrig</span>
-            <span class="badge badge-high">Offen</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Einige Dateien für den Paketbau lagen nur im lokalen Arbeitsstand.</dd><dt>Beurteilung</dt><dd>Der endgültige Bau muss aus einem festen Commit entstehen.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt.</dd><dt>Nachweis</dt><dd>Die geprüften Dateien sind über Prüfsummen festgehalten.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Einige Dateien für den Paketbau lagen nur im lokalen Arbeitsstand.</dd><dt>Beurteilung</dt><dd>Der endgültige Bau muss aus einem festen Commit entstehen.</dd><dt>Korrektur</dt><dd>Die Dateien sind jetzt versioniert. Große Bau-Eingaben außerhalb des Repositories sind über Prüfsummen festgelegt.</dd><dt>Nachweis</dt><dd>Der signierte Endbau entstand aus dem Commit 16e2608f. Sein Inhalt entspricht dem zuvor geprüften Paket bis auf zwei Bauprotokolle und das neu erzeugte PDF-Handbuch.</dd></dl>
         </article>
         <article class="finding-card st-ok" id="n04-f3">
           <div class="finding-header">
@@ -721,61 +746,160 @@
           </div>
           <dl class="finding-steps"><dt>Fund</dt><dd>Bei Bauten am selben Tag entschied eine zufällige Kennung über die höhere Version.</dd><dt>Beurteilung</dt><dd>Ein Sicherheitsupdate hätte als älter gelten können.</dd><dt>Korrektur</dt><dd>Ein fortlaufender Zähler bestimmt die Reihenfolge.</dd><dt>Nachweis</dt><dd>Mit der Debian-Paketverwaltung bestätigt. Gleiche und kleinere Zähler werden abgelehnt.</dd></dl>
         </article>
-        <article class="finding-card st-high" id="n04-f4">
+        <article class="finding-card st-ok" id="n04-f4">
           <div class="finding-header">
             <h3>N04-F4 &mdash; Gesamtpaket nicht bytegleich nachbaubar</h3>
             <span class="badge badge-low">Niedrig</span>
-            <span class="badge badge-high">Offen</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Zeitangaben, Handbuch und Bauprotokolle unterscheiden sich je Bau. Ein lokaler Pfad steht im Paket.</dd><dt>Beurteilung</dt><dd>Der Vergleich ist nur über den Inhalt möglich.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt.</dd><dt>Nachweis</dt><dd>Im eigenen Nachbau wichen nur Bauprotokolle, Handbuch-PDF und die zugehörige Prüfsummenliste ab.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Zeitangaben, Handbuch und Bauprotokolle konnten je Bau abweichen. Die Protokolle enthielten den Pfad des Bauordners.</dd><dt>Beurteilung</dt><dd>Die Abweichungen verhinderten einen bytegleichen Nachbau.</dd><dt>Korrektur</dt><dd>Das Handbuch verwendet den festgelegten Zeitstempel des Baus. Die projectM-Bauprotokolle verweisen relativ auf den Quellordner.</dd><dt>Nachweis</dt><dd>Zwei vollständige Bauten von <code>1.1.29+sb07test4</code> aus denselben Eingaben in getrennten Verzeichnissen ergaben bytegleiche DEBs. Der bytegleiche Nachbau gelang auch beim signierten 1.1.29-Endbau aus <code>e64de426</code>. 1.1.31 übernimmt dessen relative projectM-Baupfade.</dd></dl>
         </article>
-        <article class="finding-card st-high" id="r-1">
+        <article class="finding-card st-ok" id="r-1">
           <div class="finding-header">
             <h3>R-1 &mdash; Reader-Update meldet manche Python-Änderungen nicht</h3>
             <span class="badge badge-low">Niedrig</span>
-            <span class="badge badge-high">Offen</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Ein Teil der Python-Bibliothek fehlt im Inventar.</dd><dt>Beurteilung</dt><dd>Die Änderung landet im Paket, die Zusammenfassung zeigt aber keine geänderten Laufzeitdateien. Eine Prüfung kann sie dadurch übersehen.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt. Vorgesehen vor dem ersten echten Python-Update des Readers.</dd><dt>Nachweis</dt><dd>Mit einer künstlich geänderten Datei nachgewiesen.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Ein Teil der Python-Bibliothek fehlt im Inventar.</dd><dt>Beurteilung</dt><dd>Die Änderung landet im Paket, die Zusammenfassung zeigt aber keine geänderten Laufzeitdateien. Eine Prüfung kann sie dadurch übersehen.</dd><dt>Korrektur</dt><dd>Das Inventar erfasst jetzt alle 570 Python-Quelldateien aus den beiden Ubuntu-Paketen der Standardbibliothek. Vorher waren es 155.</dd><dt>Nachweis</dt><dd>Der Fund wurde mit einer künstlich geänderten Datei nachgewiesen. Im neuen Reader sind 306 Module der Standardbibliothek enthalten. Alle stehen im Inventar und stimmen mit den erfassten Quellen überein. Künstlich geänderte Einträge meldet die Prüfung jetzt. Geprüft am Baustand für 1.1.29, noch nicht veröffentlicht.</dd></dl>
         </article>
-        <article class="finding-card st-high" id="r-2">
+        <article class="finding-card st-ok" id="r-2">
           <div class="finding-header">
             <h3>R-2 &mdash; Kein fertiger Bauweg für neue Reader-Quellen oder Qt-Pakete</h3>
             <span class="badge badge-low">Niedrig</span>
-            <span class="badge badge-high">Offen</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Der neue Bauweg deckt Systembibliotheken und Python ab.</dd><dt>Beurteilung</dt><dd>Andere Updates benötigen weiterhin Handarbeit. Das Werkzeug lehnt sie sicher ab.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt.</dd><dt>Nachweis</dt><dd>Beide Fälle ausprobiert.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Der Bauweg deckte zunächst nur Systembibliotheken und Python ab.</dd><dt>Beurteilung</dt><dd>Andere Updates benötigten Handarbeit. Das Werkzeug lehnte sie sicher ab.</dd><dt>Korrektur</dt><dd>Der Bauweg übernimmt jetzt neue Reader-Quellen und geprüfte Qt-Pakete.</dd><dt>Nachweis</dt><dd>Ein eigener Nachbau war bitgleich mit den Prüfpaketen. Ein Testbau mit einer anderen Qt-Version ließ sich installieren und starten. Sieben fehlerhafte Eingaben lehnte das Werkzeug ab.</dd></dl>
         </article>
-        <article class="finding-card st-high" id="r-3">
+        <article class="finding-card st-ok" id="r-3">
           <div class="finding-header">
             <h3>R-3 &mdash; Tägliche Reader-Prüfung mit Lücken</h3>
             <span class="badge badge-low">Niedrig</span>
-            <span class="badge badge-high">Offen</span>
+            <span class="badge badge-ok">Behoben</span>
           </div>
-          <dl class="finding-steps"><dt>Fund</dt><dd>Nach einem Fehler im ersten Schritt entfällt der zweite. Das Alter der Paketlisten wird nicht geprüft.</dd><dt>Beurteilung</dt><dd>Ein erforderlicher Neubau kann später auffallen.</dd><dt>Korrektur</dt><dd>Noch nicht erledigt.</dd><dt>Nachweis</dt><dd>Vorlagen und Einzelfälle geprüft. Ein Einzellauf mit Systemprotokoll zeigte das beschriebene Verhalten, der tägliche Timer wurde nicht aktiviert.</dd></dl>
+          <dl class="finding-steps"><dt>Fund</dt><dd>Nach einem Fehler im ersten Schritt entfiel der zweite. Das Alter der Paketlisten wurde nicht geprüft.</dd><dt>Beurteilung</dt><dd>Ein erforderlicher Neubau konnte dadurch später auffallen.</dd><dt>Korrektur</dt><dd>Alle Prüfschritte laufen jetzt unabhängig voneinander. Sind die Paketlisten älter als 48 Stunden, gibt es eine Meldung.</dd><dt>Nachweis</dt><dd>Auf dem Bausystem meldete die Prüfung einen absichtlich ausgelösten APT-Fehler und verglich das Bausystem trotzdem. Fehlende, zu alte und in der Zukunft liegende Zeitangaben erkannte sie ebenfalls. In einer VM war der tägliche Timer aktiv und mit der Prüfung verknüpft. Der automatische Start zur geplanten Zeit wurde nicht abgewartet.</dd></dl>
+        </article>
+      </section>
+
+      <section class="audit-section" id="teil-5">
+        <h2>Funde aus den Einzelprogrammen in NetMon 1.1.27</h2>
+        <div class="section-rule"></div>
+        <p class="audit-text">Diese Funde stammen aus den Berichten zu Radio, Reader und Secure Browser. Sie betreffen auch das veröffentlichte Gesamtpaket. Die Nummern sind dieselben wie in den Einzelberichten. Der angezeigte Schweregrad stammt bei Scan-Befunden aus Daybreak.</p>
+        <article class="finding-card st-ok" id="sb-01">
+          <div class="finding-header">
+            <h3>SB-01 &mdash; Browserprofil kann Dateien außerhalb der Sandbox überschreiben</h3>
+            <span class="badge badge-high">Hoch</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Mitgelieferter Secure Browser, Start und Aktualisierung von Profilen.</dd><dt>Auswirkung</dt><dd>Ein bereits übernommener Browser könnte Secure Browser dazu bringen, eine Datei außerhalb der Sandbox zu überschreiben.</dd><dt>Beurteilung</dt><dd>Bestätigt, eigene Einschätzung ebenfalls Hoch. Voraussetzung ist ein erfolgreicher Angriff auf Firefox. Den geschriebenen Inhalt gibt Secure Browser vor, nicht der Angreifer.</dd><dt>Korrektur</dt><dd>Secure Browser ersetzt die Einstellungsdatei jetzt, ohne einem Verweis im Profil zu folgen. Vorhandene Profile werden bei der Paketinstallation umgestellt, zusätzlich beim Öffnen der Profilverwaltung und beim Start.</dd><dt>Prüfstand</dt><dd>Im veröffentlichten Stand überschrieb der Start eine Testdatei außerhalb des Profils. Mit den Prüfpaketen vom 24. Dezember 2026 blieb sie bei Start, Aktualisierung, Reparatur und Umbenennen unverändert, auch bei vorhandenen Profilen. Geprüft in einer VM mit echtem Firefox. Auch das signierte Endpaket hat die Prüfung bestanden. Es ist noch nicht veröffentlicht.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="sb-02">
+          <div class="finding-header">
+            <h3>SB-02 &mdash; Präparierter Profilordner kann Befehle in den Starter einfügen</h3>
+            <span class="badge badge-high">Hoch</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Mitgelieferter Secure Browser, Erzeugung der Desktop-Starter.</dd><dt>Auswirkung</dt><dd>Der erzeugte Starter kann einen fremden Befehl ausführen.</dd><dt>Beurteilung</dt><dd>Bestätigt, eigene Einschätzung Mittel. Nutzer müssten einen fremden Profilordner übernehmen und reparieren. Bei neuen Profilen verhindert eine Namensprüfung solche Zeichen.</dd><dt>Korrektur</dt><dd>Namen und Pfade werden im Starter jetzt so geschrieben, dass sie nie als Befehl gelten. Unzulässige Zeichen lehnt das Programm ab.</dd><dt>Prüfstand</dt><dd>Im alten Stand lief ein eingeschleuster Testbefehl. Nach der Korrektur lief bei über 400 präparierten Ordnernamen nur der vorgesehene Starter. Geprüft mit den Prüfpaketen vom 24. Dezember 2026. Die Korrektur ist in 1.1.31 enthalten.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="sb-03">
+          <div class="finding-header">
+            <h3>SB-03 &mdash; Keine Größenbegrenzung beim Laden des Website-Symbols</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Mitgelieferter Secure Browser, Symbolsuche beim Erstellen eines Profils.</dd><dt>Auswirkung</dt><dd>Eine Webseite kann mit einer sehr großen Datei den Arbeitsspeicher füllen.</dd><dt>Beurteilung</dt><dd>Bestätigt, eigene Einschätzung Mittel. Das Programm kann abstürzen und den Rechner ausbremsen.</dd><dt>Korrektur</dt><dd>Größe, Dauer und Anzahl der Abrufe sind jetzt begrenzt.</dd><dt>Prüfstand</dt><dd>Im alten Stand wurde eine Datei von 400 MiB vollständig geladen. Jetzt brechen endlose Antworten sofort ab, sehr langsame nach 20 Sekunden. Der Speicherbedarf blieb bei rund einem Megabyte. Geprüft mit den Prüfpaketen vom 24. Dezember 2026. Die Korrektur ist in 1.1.31 enthalten.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="sb-05">
+          <div class="finding-header">
+            <h3>SB-05 &mdash; Symbolsuche kann Geräte im eigenen Netz ansprechen</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Mitgelieferter Secure Browser, Symbolsuche beim Erstellen eines Profils.</dd><dt>Auswirkung</dt><dd>Eine Webseite kann Abrufe auf dem eigenen Rechner oder im Heimnetz auslösen, außerhalb der Browser-Sandbox.</dd><dt>Beurteilung</dt><dd>Bestätigt, eigene Einschätzung Mittel. Die Webseite erhält die Antworten nicht.</dd><dt>Korrektur</dt><dd>Der Abruf verbindet sich nur noch mit geprüften öffentlichen Adressen. Weiterleitungen werden erneut geprüft.</dd><dt>Prüfstand</dt><dd>Im alten Stand erhielten zwei simulierte interne Dienste Anfragen. Jetzt kam bei internen Adressen, Verweisen und Weiterleitungen keine Verbindung zustande. Geprüft mit den Prüfpaketen vom 24. Dezember 2026. Die Korrektur ist in 1.1.31 enthalten.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="sb-06">
+          <div class="finding-header">
+            <h3>SB-06 &mdash; Domain wird für die Symbolsuche an Google übermittelt</h3>
+            <span class="badge badge-info">Hinweis</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Mitgelieferter Secure Browser, Symbolsuche beim Erstellen eines Profils.</dd><dt>Auswirkung</dt><dd>Fehlt ein passendes Symbol, erfährt Google die eingetragene Domain und die IP-Adresse.</dd><dt>Beurteilung</dt><dd>Eigener Fund der Gegenprüfung. Ein Datenschutzpunkt, keine Sicherheitslücke.</dd><dt>Korrektur</dt><dd>Vor dem ersten Abruf nennt die Oberfläche Google, die Domain und die IP-Adresse. Die Abfrage selbst bleibt, so hat es der Projektverantwortliche am 24. Dezember 2026 entschieden.</dd><dt>Prüfstand</dt><dd>Beim Erstellen eines Profils erscheint der Hinweis vor dem Abruf. Wer abbricht, löst keine Abfrage aus. Im NetMon-Dialog wurde der Hinweis am Code geprüft. Geprüft mit den Prüfpaketen vom 24. Dezember 2026. Die Korrektur ist in 1.1.31 enthalten.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="sb-07">
+          <div class="finding-header">
+            <h3>SB-07 &mdash; Anzeigeverbindung wird nicht dauerhaft festgehalten</h3>
+            <span class="badge badge-low">Niedrig</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Mitgelieferter Secure Browser, Start unter Wayland und X11.</dd><dt>Auswirkung</dt><dd>Ein anderes Programm könnte die Anzeigeverbindung zwischen Prüfung und Nutzung austauschen.</dd><dt>Beurteilung</dt><dd>Eigener Fund der Gegenprüfung. Ein Angreifer müsste bereits ein Programm im selben Benutzerkonto ausführen.</dd><dt>Korrektur</dt><dd>Der Browser hält die geprüfte Anzeigeverbindung jetzt bis zur Nutzung fest, unter Wayland und X11.</dd><dt>Prüfstand</dt><dd>In einer VM wurde die Verbindung unmittelbar vor dem Browserstart ausgetauscht. Der alte Programmstand übernahm die falsche Gegenstelle, der neue blieb bei der echten. Geprüft unter Wayland und X11 mit dem Gesamtpaket und dem Einzelpaket aus dem signierten Endbau 1.1.29. Die Korrektur ist in 1.1.31 enthalten.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="sb-08">
+          <div class="finding-header">
+            <h3>SB-08 &mdash; Browserprofile starten unter Ubuntu 24.04 nicht mit Standardeinstellungen</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Mitgelieferter Secure Browser, Start der Browserprofile.</dd><dt>Auswirkung</dt><dd>Ubuntu verweigert der Browser-Sandbox die nötige Berechtigung. Nach einem Hinweis zum Ton beendet sich das Programm, ohne die Ursache zu nennen.</dd><dt>Beurteilung</dt><dd>Eigener Fund der Gegenprüfung. Die Sandbox wird nicht umgangen, der Browser war aber nicht nutzbar. Ähnlich wie P-2 beim integrierten NetMon-Browser, dort ist das Problem behoben.</dd><dt>Korrektur</dt><dd>Das Paket bringt ein eigenes AppArmor-Profil für die Browser-Sandbox mit. Die Schutzeinstellung von Ubuntu bleibt aktiv. Beim Entfernen des Pakets verschwindet auch das Profil.</dd><dt>Prüfstand</dt><dd>In einer VM mit Ubuntu 24.04 und Standardeinstellungen startete Firefox aus dem Gesamtpaket und aus dem Einzelpaket. Fremde Programme erhielten über das Profil keine zusätzlichen Rechte. Hörbarer Ton wurde nicht geprüft. Auch das signierte Endpaket hat die Prüfung bestanden. Es ist noch nicht veröffentlicht.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="lr-01">
+          <div class="finding-header">
+            <h3>LR-01 &mdash; Manipulierte Sicherung verhindert den Start des Readers</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Mitgelieferter Linux Command Reader, Wiederherstellung persönlicher Daten.</dd><dt>Auswirkung</dt><dd>Nach dem Einspielen einer gezielt veränderten Sicherung stürzt der Reader bei jedem Start ab.</dd><dt>Beurteilung</dt><dd>Bestätigt, eigene Einschätzung Mittel. Nutzer müssten eine fremde Sicherung auswählen und die Wiederherstellung bestätigen. Vorher legt der Reader eine Sicherheitskopie an.</dd><dt>Korrektur</dt><dd>Der Reader prüft jetzt alle Werte einer Sicherung und lehnt fehlerhafte Dateien ab. Bereits beschädigte Daten verhindern den Start nicht mehr, die Wiederherstellung bleibt erreichbar.</dd><dt>Prüfstand</dt><dd>Im alten Stand stürzte der Reader mit drei präparierten Datenbeständen bei jedem Start ab. Nach dem Update startete er in einer VM mit allen drei. Eine präparierte Sicherung lehnte er ab, eine gültige ließ sich danach einspielen. Geprüft im Einzelpaket und im Gesamtpaket mit den Prüfpaketen vom 24. Dezember 2026. Die Korrektur ist in 1.1.31 enthalten.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="lr-02">
+          <div class="finding-header">
+            <h3>LR-02 &mdash; Hoher Speicherbedarf beim Prüfen fremder Archive</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Mitgelieferter Linux Command Reader, Import von Bibliothekspaketen und Prüfung von Sicherungen.</dd><dt>Auswirkung</dt><dd>Ein sehr kleines Archiv kann schon vor der Bestätigung viel Arbeitsspeicher belegen.</dd><dt>Beurteilung</dt><dd>Bestätigt, aber durch vorhandene Größenlimits begrenzt. Eigene Einschätzung Niedrig.</dd><dt>Korrektur</dt><dd>Größe und Aufbau werden vor dem Einlesen begrenzt. Die Datenbank einer Sicherung liegt beim Prüfen nicht mehr vollständig im Arbeitsspeicher.</dd><dt>Prüfstand</dt><dd>Bei 30 präparierten Dateien sank der zusätzliche Speicherbedarf von höchstens 856 MiB auf höchstens 129 MiB. Im installierten Reader waren es bei einer dieser Dateien 76 MiB. Geprüft mit den Prüfpaketen vom 24. Dezember 2026. Die Korrektur ist in 1.1.31 enthalten.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="rd-01">
+          <div class="finding-header">
+            <h3>RD-01 &mdash; Anzeigeverbindung des NetMon-Browsers austauschbar</h3>
+            <span class="badge badge-high">Hoch</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Integrierter NetMon-Browser, Start unter Wayland und X11.</dd><dt>Auswirkung</dt><dd>Ein anderes Programm könnte die Anzeigeverbindung zwischen Prüfung und Nutzung austauschen und Bildschirminhalte oder Eingaben des Browsers mitlesen.</dd><dt>Beurteilung</dt><dd>Bestätigt, eigene Einschätzung Niedrig. Ein Angreifer müsste bereits ein Programm im selben Benutzerkonto ausführen.</dd><dt>Korrektur</dt><dd>Der Browser hält die geprüfte Anzeigeverbindung jetzt bis zur Nutzung fest.</dd><dt>Prüfstand</dt><dd>In einer VM wurde die Verbindung nach der Prüfung ausgetauscht. Der alte Stand verband sich mit der falschen Gegenstelle, der neue blieb bei der echten. Geprüft mit den Prüfpaketen vom 24. Dezember 2026. Die Korrektur ist in 1.1.31 enthalten.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="rd-02">
+          <div class="finding-header">
+            <h3>RD-02 &mdash; Passphrase für verschlüsselte Laufwerke in temporärer Datei</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Komponente</dt><dd>Laufwerksverwaltung, Entsperren verschlüsselter Laufwerke.</dd><dt>Auswirkung</dt><dd>Die Passphrase lag beim Entsperren kurz in einer Datei. Nach einem Absturz konnte diese Datei liegen bleiben.</dd><dt>Beurteilung</dt><dd>Im Code bestätigt, eigene Einschätzung Niedrig. Nur das eigene Benutzerkonto und der Administrator durften die Datei lesen. Das Radio-Einzelpaket ist nicht betroffen.</dd><dt>Korrektur</dt><dd>Die Passphrase bleibt jetzt im Arbeitsspeicher. NetMon legt dafür keine Datei mehr an.</dd><dt>Prüfstand</dt><dd>Mit dem signierten Endpaket 1.1.29 ließ sich in einer VM ein verschlüsseltes Testlaufwerk entsperren und einhängen. Eine falsche Passphrase wurde abgelehnt. In den Ordnern für temporäre Dateien und in der Befehlszeile tauchte die Passphrase nicht auf. Die Korrektur ist in 1.1.31 enthalten.</dd></dl>
         </article>
       </section>
 
       <section class="audit-section" id="offen">
-        <h2>Vor der Freigabe offen</h2>
+        <h2>Noch offen</h2>
         <div class="section-rule"></div>
         <ul class="open-list">
-          <li>Drei hohe Daybreak-Befunde nach der lokalen Korrektur für den Release abnehmen. Sie betreffen Playlist-Export, Spiele im Backup-Restore und die Werkzeugauswahl des Produktionsbaus.</li>
-          <li>NetMon 1.1.27 aus einem festen Quellstand bauen und signieren, danach den Paketinhalt erneut vergleichen.</li>
-          <li>Neuinstallation, Entfernung und die übrigen Upgradewege in einer VM testen, auch mit den Einzelpaketen. Das Upgrade des Gesamtpakets von 1.1.26 auf 1.1.27, sein Entfernen und das Upgrade des Reader-Einzelpakets sind mit Prüfbauten bestanden.</li>
-          <li>Den geprüften Patch übernehmen, der nach dem Update mit einem Fenster an das erneute Einschalten des Killswitch erinnert. Den Fall mit automatisch startendem Stealthmodus gesondert prüfen.</li>
+          <li>Nach dem Live-Wechsel die vier Download-Dateien und das öffentliche signierte Manifest erneut prüfen.</li>
+          <li>Direkte Suite-Upgrades von Versionen vor 1.1.27 auf 1.1.31 prüfen. Für 1.1.29 sind das Upgrade von 1.1.27, die Neuinstallation und das Entfernen dokumentiert. Das Upgrade von 1.1.30 auf den ersten 1.1.31-Prüfbau ist ebenfalls belegt.</li>
+          <li>Das neue Fenster testen, das nach dem Update an das erneute Einschalten des Killswitch erinnert. Es ist in 1.1.29 enthalten und bisher nur am Code geprüft.</li>
           <li>VPN über NetworkManager, echte VPN-Anbieter, Spielmodus und Stealthmodus zusammen mit dem Killswitch prüfen. Für neue Verbindungen sind Killswitch und DNS-Wiederanlauf im Testnetz bestanden, auch bei Profilwechsel, Tunnelverlust und Neustart.</li>
-          <li>NetMon, Reader und Secure Browser auf einem vollständigen Desktop bedienen. Alle drei Programme öffneten ihre Fenster auf virtuellen X11- und Wayland-Anzeigen mit leeren Profilen. Reader und Secure Browser bestanden den Starttest auch als Einzelpakete.</li>
-          <li>Die Wiederherstellung einer Reader-Sicherung in der VM abschließen und den Reader auf einem zweiten System nachbauen.</li>
+          <li>NetMon, eingebautes Radio mit Ton und Visualisierung, beide Browser und die vorhandenen Reader-Daten wurden auf Zorin geprüft. Weitere Desktop-Umgebungen werden separat getestet.</li>
         </ul>
       </section>
 
       <div class="signature-block">
         <p><strong>Prüfung:</strong> Codex und Claude<br>
           <strong>Projektverantwortlicher:</strong> Sven Fr&ouml;hlich<br>
-          <strong>Stand:</strong> 23.&nbsp;Dezember&nbsp;2026, vorläufig</p>
+          <strong>Stand:</strong> 25.&nbsp;Dezember&nbsp;2026, vorläufig</p>
         <p><strong>NetMon 1.1.26 (AMD64)</strong><br><code class="hash">3cc275d553aee6f6ca57dccf91c6efc3bf848d12a01eae145efb11891b49f0f0</code></p>
-        <p><strong>NetMon 1.1.27 (AMD64), unsignierter Prüfbau, kein Release</strong><br><code class="hash">f45df481b4cd1b6e533f0ceafd08885999409b31459e8bf95c26c096d1d88536</code></p>
-        <p><strong>NetMon 1.1.27 (AMD64), neuester unsignierter Prüfbau, kein Release</strong><br><code class="hash">bc7ee6ebd46f3ea30eaeb410614a67447fdb61be96e50638887f0e7200a8883c</code></p>
+        <p><strong>NetMon 1.1.27 (AMD64), signierter Endbau aus Commit 16e2608f</strong><br><code class="hash">26348d72d8cd6f48ff9f1d512a171f78f82b7d59921578e3167b34f581263da1</code></p>
+        <p><strong>NetMon 1.1.28 (AMD64), signierter Endbau aus Commit 1e7bd573, noch nicht veröffentlicht</strong><br><code class="hash">dfcfc6c6e18afb083e5ce8ebe5f21ae36f2d00712d702047b689997fc43ae363</code></p>
+        <p><strong>NetMon 1.1.29 (AMD64), erster signierter Endbau aus Commit 56b57389</strong><br><code class="hash">c354395e6e1b4937bbc2c6081810e916853f225315eb20087df311a24bfd67bc</code></p>
+        <p><strong>NetMon 1.1.29+sb07test4 (AMD64), lokales Prüfpaket für G-07 und N04-F4</strong><br><code class="hash">c223e34dcc7bb8a2fb5616343ea7bd17e6ce3f697201a8c7dd4dd3868cb9b0a1</code></p>
+        <p><strong>NetMon 1.1.29 (AMD64), aktualisierter signierter Endbau aus Commit e64de426, noch nicht veröffentlicht</strong><br><code class="hash">2115ae515c4666dcdea1c64bc1aca9fd6c86671e93e8364c7786d8b8f5ab6210</code></p>
+        <p><strong>NetMon 1.1.30 (AMD64), AppArmor- und ESR-Gegenprüfung</strong><br><code class="hash">1cda7b664c9162d7a9458c1b4ad83d82c83e78e6edf2fb3991e8950fc722ce48</code></p>
+        <p><strong>NetMon 1.1.31 (AMD64), erster signierter VM-Prüfbau</strong><br><code class="hash">8819ee504e9b54bf98bb713212a4e22285e605a43ec9cdc367d656979a5a75f8</code></p>
+        <p><strong>NetMon 1.1.31 (AMD64), ergänzter signierter Downloadbau</strong><br><code class="hash">a0856d46cc6840edabcd1277753600d56886b4559b40958a115050da4b6b5389</code></p>
+        <p><strong>Linux Command Reader (AMD64), Einzelpaket <code>0.1.0~dev0+reader.2.gfa9d650+standalone4</code></strong><br><code class="hash">026211e82a9cc13b91dba92523375dca0329329304ad871bbdf969dc0e23959b</code></p>
         <p><strong>Hinweis:</strong> Diese KI-gestützte Prüfung ersetzt keinen Penetrationstest durch eine spezialisierte Firma. Die Ergebnisse gelten für die genannten Stände.</p>
       </div>
     </main>

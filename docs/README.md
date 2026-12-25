@@ -1,6 +1,6 @@
 # NetMon
 
-Dokumentierter Paket- und App-Stand: `1.1.31` (Endbau zur Abnahme).
+Dokumentierter Paket- und App-Stand: `1.1.31`.
 
 NetMon ist eine Linux-GUI fuer Netzwerk-, DNS-, Firewall-, VPN-, Security-, Radio- und Hilfsfunktionen. Der Startpfad liegt in `netmon/main.py`, die Hauptoberflaeche in `netmon/app.py`, und die Funktionslogik ist in Controller-, Service- und Tab-Module aufgeteilt.
 
@@ -60,7 +60,7 @@ NetMon kombiniert klassische Netzwerk-Werkzeuge, DNS-/DoT-Steuerung, Firewall- u
 
 ### Debian-Paketstand
 
-- Der lokale Endbau `1.1.31` verwendet das geprüfte AMD64-Paket 1.1.26 (`3cc275d5…`) als Baugrundlage und enthält die bestätigten Secure-Browser-Korrekturen.
+- Der veröffentlichte Endbau `1.1.31` verwendet das geprüfte AMD64-Paket 1.1.26 (`3cc275d5…`) als Baugrundlage und enthält die bestätigten Secure-Browser-Korrekturen.
 - Download: `netmon_1.1.23_amd64.deb` für Linux auf amd64.
 - Die Website-Builds erstellen das Release-DEB aus der gepinnten Suite und
   übernehmen dasselbe HTML- und PDF-Handbuch aus dem DEB.

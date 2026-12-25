@@ -36,3 +36,5 @@
   }
   .downloads-page .download-card, .downloads-page .faq-card { min-width: 0; overflow-wrap: anywhere; }
 }
+.product-systems { margin: .75rem 0 0; }
+.product-systems a { text-decoration: underline; }

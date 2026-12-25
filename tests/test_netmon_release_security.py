@@ -122,6 +122,10 @@ def isolated_repo(root, sources=None):
     for name in (
         "security-audit.html",
         "security-audit-r12.html",
+        "security-audit-r14.html",
+        "security-audit-radio-standalone.html",
+        "security-audit-reader-standalone.html",
+        "security-audit-secure-browser-standalone.html",
         "netmon_security_audit_2026_r12.pdf",
         "netmon_security_audit_2026_r13.pdf",
     ):
@@ -162,9 +166,9 @@ def isolated_repo(root, sources=None):
     product_checksums = []
     product_pins = []
     for relative in (
-        "dist/standalone-system/qt-20261222-r4/linux-command-reader-amd64.deb",
-        "dist/standalone-system/qt-20261222-r4/secure-browser-amd64.deb",
-        "dist/radio-website/radio13/netmon-radio-amd64.deb",
+        "dist/standalone-system/reader-candidates/reader-2-gfa9d650/linux-command-reader-amd64.deb",
+        "dist/standalone-system/reader-candidates/reader-2-gfa9d650/secure-browser-amd64.deb",
+        "dist/radio-website/radio14/netmon-radio-amd64.deb",
     ):
         product = root / relative
         product.parent.mkdir(parents=True, exist_ok=True)

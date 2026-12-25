@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetMonRoots | Sicherheitsbericht zu Linux Command Reader Standalone</title>
+  <meta name="description" content="Vorläufiger Sicherheitsbericht zu Linux Command Reader Standalone mit Funden, Beurteilung und Status.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <link id="theme-style" rel="stylesheet" href="./theme-bright.css">
+  <style>
+    /* ── Audit-spezifische Erweiterungen ─────────────────────────────────── */
+    .audit-hero { padding: 64px 0 48px; }
+    .audit-hero .eyebrow { color: var(--accent); }
+
+    .verdict-banner {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 28px 32px;
+      margin: 40px 0;
+      border: 1px solid rgba(114, 240, 182, 0.4);
+      border-radius: var(--radius-sm);
+      background: rgba(58, 198, 143, 0.08);
+    }
+    .verdict-icon {
+      font-size: 2.8rem;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .verdict-text h2 { margin: 0 0 6px; font-size: 1.4rem; color: var(--accent); }
+    .verdict-text p  { margin: 0; color: var(--muted); font-size: 0.97rem; line-height: 1.55; }
+
+    .audit-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin: 32px 0;
+    }
+    .audit-meta-card {
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .audit-meta-card .label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .audit-meta-card .value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .audit-meta-card .value.ok   { color: var(--accent); }
+    .audit-meta-card .value.warn { color: var(--accent-warm); }
+    .audit-meta-card .value.info { color: #7ab8f5; }
+
+    .audit-section { margin-top: 56px; }
+    .audit-section h2 {
+      font-size: 1.55rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .audit-section .section-rule {
+      height: 1px;
+      background: var(--line);
+      margin-bottom: 28px;
+    }
+
+    .scope-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+    }
+    .scope-table th {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .scope-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(154, 177, 204, 0.08);
+      vertical-align: top;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .scope-table tr:last-child td { border-bottom: none; }
+    .scope-table code {
+      font-size: 0.83rem;
+      color: var(--accent);
+      background: rgba(114, 240, 182, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .badge-ok   { background: rgba(58, 198, 143, 0.15); color: #72f0b6; }
+    .badge-low  { background: rgba(255, 184, 107, 0.15); color: #ffb86b; }
+    .badge-med  { background: rgba(255, 184, 107, 0.2);  color: #ffb86b; }
+    .badge-high { background: rgba(220, 60, 60, 0.15);   color: #ff7070; }
+    .badge-info { background: rgba(90, 160, 240, 0.15);  color: #7ab8f5; }
+
+    .finding-card {
+      margin-bottom: 24px;
+      padding: 24px 28px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .finding-card.fixed { border-color: rgba(255, 184, 107, 0.3); }
+    .finding-card.design {
+      border-color: rgba(90, 160, 240, 0.35);
+      background: rgba(90, 160, 240, 0.04);
+    }
+    .finding-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .finding-header h3 { margin: 0; font-size: 1rem; flex: 1; min-width: 200px; }
+    .finding-detail { color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+    .finding-detail strong { color: var(--text); }
+    .finding-detail code {
+      font-size: 0.83rem;
+      color: var(--accent);
+      background: rgba(114, 240, 182, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .finding-verdict {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(2, 8, 15, 0.4);
+      font-size: 0.88rem;
+      color: var(--muted);
+      border-left: 3px solid rgba(154, 177, 204, 0.25);
+    }
+    .finding-verdict.pass { border-left-color: var(--accent); }
+    .finding-verdict.design { border-left-color: #7ab8f5; }
+
+    .fixed-card {
+      display: flex;
+      gap: 16px;
+      padding: 18px 22px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(58, 198, 143, 0.2);
+      border-radius: var(--radius-sm);
+      background: rgba(58, 198, 143, 0.04);
+    }
+    .fixed-icon { font-size: 1.4rem; flex-shrink: 0; line-height: 1.2; }
+    .fixed-body h4 { margin: 0 0 4px; font-size: 0.97rem; color: var(--accent); }
+    .fixed-body p  { margin: 0; font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+    .fixed-body code {
+      font-size: 0.82rem;
+      color: var(--accent);
+      background: rgba(114, 240, 182, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .methodology-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .method-card {
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .method-card h4 { margin: 0 0 8px; font-size: 0.93rem; color: var(--accent); }
+    .method-card p  { margin: 0; font-size: 0.87rem; color: var(--muted); line-height: 1.5; }
+
+    .signature-block {
+      margin-top: 48px;
+      padding: 28px 32px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .signature-block strong { color: var(--text); }
+
+    .round-link {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 40px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-decoration: none;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .verdict-banner { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .audit-meta-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .audit-meta-card { min-width: 0; }
+    .audit-meta-card .value { overflow-wrap: anywhere; }
+    .badge-none { background: rgba(130, 145, 160, 0.18); color: var(--muted); }
+    .audit-text { color: var(--muted); font-size: .95rem; max-width: 760px; line-height: 1.65; }
+    .verdict-banner { border-color: rgba(214, 150, 40, .6); background: rgba(255, 184, 107, .12); }
+    .verdict-text h2 { color: var(--text); }
+    .finding-card, .finding-card.st-ok { border-left: 4px solid #2f9e6e; }
+    .finding-card.st-med { border-left-color: #d08a2a; }
+    .finding-card.st-high { border-left-color: #cf4b4b; }
+    .finding-card.st-info { border-left-color: #4a8fd0; }
+    .finding-steps { display: grid; grid-template-columns: 110px 1fr; gap: 8px 16px; margin: 0; font-size: .93rem; line-height: 1.6; }
+    .finding-steps dt { font-weight: 700; color: var(--text); }
+    .finding-steps dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+    .audit-section h2, .verdict-text h2, .audit-hero h1 { max-width: none; }
+    .table-wrap { overflow-x: auto; }
+    .scope-table { min-width: 640px; }
+    .scope-table td, .scope-table th { overflow-wrap: normal; word-break: normal; }
+    .scope-table a { color: inherit; white-space: nowrap; }
+    .scope-table .badge { white-space: nowrap; }
+    .open-list { color: var(--muted); line-height: 1.7; padding-left: 22px; }
+    .hash { font-size: .82rem; overflow-wrap: anywhere; }
+    @media (max-width: 640px) { .finding-steps { grid-template-columns: 1fr; gap: 2px; } .finding-steps dd { margin-bottom: 10px; } .finding-card { padding: 18px; } }
+    @media print { .topbar, footer { display: none; } .finding-card { break-inside: avoid; } }
+    html:not([data-theme="dark"]) .badge-ok { color: #12643f; }
+    html:not([data-theme="dark"]) :is(.badge-low, .badge-med) { color: #7a4700; }
+    html:not([data-theme="dark"]) .badge-high { color: #a02020; }
+    html:not([data-theme="dark"]) .badge-info { color: #1d5688; }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="NetMon Startseite">
+        <span class="brand-mark">
+          <span class="brand-lockup">
+            <span class="brand-title">
+              <span class="brand-title-main">NETMON</span>
+              <span class="brand-title-accent">ROOTS</span>
+            </span>
+            <span class="brand-subline">MONITOR. CONTROL. UNDERSTAND.</span>
+            <span class="brand-tagline">BACK TO THE ROOTS.</span>
+          </span>
+          <img class="brand-icon" src="./bannericon.png" alt="" aria-hidden="true">
+        </span>
+      </a>
+      <nav class="nav">
+        <a href="./index.html">Start</a>
+        <a href="./tour.html">Rundgang</a>
+        <a href="./downloads.html">Download</a>
+        <a href="./aktuelles.html">Aktuelles</a>
+        <a href="./changelog.html">Changelog</a>
+        <a href="./docs.html">Doku</a>
+        <a href="./legal.html">Legal</a>
+      </nav>
+      <div class="lang-switch" aria-label="Sprachauswahl">
+        <a class="active" href="./security-audit-reader-standalone.html" lang="de" aria-current="page">DE</a>
+      </div>
+      <div class="theme-switch" aria-label="Darstellung">
+        <button type="button" data-theme-option="bright">Bright</button>
+        <button type="button" data-theme-option="dark">Dark</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="audit-hero">
+        <p class="eyebrow">Sicherheits-Audit &mdash; Dezember 2026 &mdash; Einzelprogramm</p>
+        <h1 style="font-size:clamp(2rem,4vw,3rem);margin:0 0 20px;color:var(--text);">
+          Vorläufiger Bericht<br>
+          <span style="color:var(--accent);">zu Linux Command Reader Standalone</span>
+        </h1>
+        <p class="audit-text">Der automatische Scan meldete zwei mittlere Befunde. Beide betreffen Dateien, die Nutzer selbst auswählen und in den Reader laden.</p>
+        <a class="round-link" href="#uebersicht">Alle Funde</a>
+        <a class="round-link" href="#offen">Nächste Schritte</a>
+      </section>
+
+      <div class="verdict-banner">
+        <div class="verdict-text">
+          <h2>Reader-Bau 2 mit geprüftem Expat-Update</h2>
+          <p>Beide Befunde sind im signierten Reader-Bau 2 korrigiert. Das Paket enthält Ubuntus Expat-Update. Beim Upgrade und bei der Wiederherstellung blieben die persönlichen Daten erhalten.</p>
+        </div>
+      </div>
+
+      <div class="audit-meta-grid">
+        <div class="audit-meta-card"><div class="label">Stand</div><div class="value ">25.&nbsp;Dezember&nbsp;2026</div></div>
+        <div class="audit-meta-card"><div class="label">Aktuelles Downloadpaket</div><div class="value">0.1.0~dev0+reader.2.gfa9d650+standalone4</div></div>
+        <div class="audit-meta-card"><div class="label">Daybreak-Scan</div><div class="value ">22.&nbsp;Dezember&nbsp;2026</div></div>
+        <div class="audit-meta-card"><div class="label">Gescannter Commit</div><div class="value "><code>9797a771</code></div></div>
+        <div class="audit-meta-card"><div class="label">Offene Punkte</div><div class="value ok">0</div></div>
+        <div class="audit-meta-card"><div class="label">Korrekturen</div><div class="value ok">2 Korrekturen bestätigt</div></div>
+      </div>
+
+      <section class="audit-section" id="methodik">
+        <h2>Umfang &amp; Methodik</h2>
+        <div class="section-rule"></div>
+        <div class="methodology-grid">
+          <div class="method-card"><h4>Automatischer Scan</h4><p>Gescannt wurde das vollständige Quellverzeichnis des Readers.</p></div>
+          <div class="method-card"><h4>Gegenprüfung</h4><p>Claude hat veränderte Sicherungen und Bibliothekspakete mit künstlichen Daten erstellt. Den Programmstart prüfte Claude mit dem Reader aus dem Downloadpaket.</p></div>
+          <div class="method-card"><h4>Grenzen</h4><p>Die Funde wurden mit dem Quellstand des veröffentlichten Pakets nachgestellt, die Korrekturen zusätzlich mit dem installierten Prüfpaket in einer virtuellen Maschine. Alle Tests liefen auf einer virtuellen Anzeige.</p></div>
+        </div>
+      </section>
+
+      <section class="audit-section" id="uebersicht">
+        <h2>Alle Funde im Überblick</h2>
+        <div class="section-rule"></div>
+        <div class="table-wrap"><table class="scope-table">
+          <thead><tr><th>Nr.</th><th>Fund</th><th>Daybreak</th><th>Eigene Einschätzung</th><th>Status</th></tr></thead>
+          <tbody>
+<tr><td><a href="#lr-01">LR-01</a></td><td>Manipulierte Sicherung verhindert den Programmstart</td><td>Mittel</td><td>Mittel</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#lr-02">LR-02</a></td><td>Hoher Speicherbedarf beim Prüfen fremder Archive</td><td>Mittel</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+          </tbody>
+        </table></div>
+        <p class="audit-text">Der Status beschreibt den Stand der eigenen Prüfung am genannten Paket. &bdquo;Behoben&ldquo; steht hier erst, wenn eine Korrektur unabhängig geprüft ist. Den Status in Daybreak nennt jede Karte getrennt.</p>
+      </section>
+
+      <section class="audit-section" id="funde">
+        <h2>Funde im Einzelnen</h2>
+        <div class="section-rule"></div>
+        <article class="finding-card st-ok" id="lr-01">
+          <div class="finding-header">
+            <h3>LR-01 &mdash; Manipulierte Sicherung verhindert den Programmstart</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Schwere</dt><dd>Daybreak: Mittel. Eigene Einschätzung: Mittel.</dd><dt>Bereich</dt><dd>Wiederherstellung persönlicher Daten.</dd><dt>Auswirkung</dt><dd>Der Reader nimmt eine gezielt veränderte Sicherung an und stürzt danach bei jedem Start ab.</dd><dt>Beurteilung</dt><dd>Bestätigt. Nutzer müssten eine fremde Sicherung auswählen und die Wiederherstellung bestätigen. Der Reader legt vorher eine Sicherheitskopie der bisherigen Daten an. Zurückspielen lässt sie sich aber nicht über das Programm, solange es nicht startet.</dd><dt>Korrektur</dt><dd>Der Reader prüft jetzt alle Werte einer Sicherung und lehnt fehlerhafte Dateien ab. Bereits beschädigte Daten verhindern den Start nicht mehr, die Wiederherstellung bleibt erreichbar.</dd><dt>Nachweis</dt><dd>Im alten Stand stürzte der Reader mit drei präparierten Datenbeständen bei jedem Start ab. Nach dem Update startete er in einer VM mit allen drei. Eine präparierte Sicherung lehnte er ab, eine gültige ließ sich danach einspielen. Geprüft mit dem Prüfpaket vom 24. Dezember 2026. Die Korrektur ist im Reader-Bau 2 enthalten.</dd><dt>Daybreak</dt><dd>Eintrag am 23. Dezember 2026 auf „New“, noch nicht nachgeführt.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="lr-02">
+          <div class="finding-header">
+            <h3>LR-02 &mdash; Hoher Speicherbedarf beim Prüfen fremder Archive</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Schwere</dt><dd>Daybreak: Mittel. Eigene Einschätzung: Niedrig.</dd><dt>Bereich</dt><dd>Import von Bibliothekspaketen und Prüfung von Sicherungen.</dd><dt>Auswirkung</dt><dd>Ein sehr kleines Archiv kann beim Einlesen viel Arbeitsspeicher belegen. Das geschieht, bevor Nutzer den Import bestätigen.</dd><dt>Beurteilung</dt><dd>Bestätigt, aber begrenzt. Größenlimits sind vorhanden und beide Testdateien wurden abgelehnt. Auf Rechnern mit wenig freiem Speicher kann der Reader trotzdem langsam werden oder abstürzen.</dd><dt>Korrektur</dt><dd>Größe und Aufbau werden vor dem Einlesen begrenzt. Die Datenbank einer Sicherung liegt beim Prüfen nicht mehr vollständig im Arbeitsspeicher.</dd><dt>Nachweis</dt><dd>Bei 30 präparierten Dateien sank der zusätzliche Speicherbedarf von höchstens 856 MiB auf höchstens 129 MiB. Im installierten Reader waren es bei einer dieser Dateien 76 MiB. Geprüft mit dem Prüfpaket vom 24. Dezember 2026. Die Korrektur ist im Reader-Bau 2 enthalten.</dd><dt>Daybreak</dt><dd>Eintrag am 23. Dezember 2026 auf „New“, noch nicht nachgeführt.</dd></dl>
+        </article>
+      </section>
+
+      <section class="audit-section" id="offen">
+        <h2>Prüfung von Reader-Bau 2</h2>
+        <div class="section-rule"></div>
+        <ul class="open-list">
+          <li>Claude bestätigte Upgrade und Wiederherstellung auf Ubuntu 24.04 und Linux Mint 22.3. Sven bestätigte die Funktionsprüfung auf Zorin. Die geladene Expat-Bibliothek stimmt mit Ubuntu <code>2.6.1-2ubuntu0.10</code> überein.</li>
+        </ul>
+      </section>
+
+      <div class="signature-block">
+        <p><strong>Scan:</strong> Daybreak<br>
+          <strong>Unabhängige Prüfung und Bericht:</strong> Claude<br>
+          <strong>Projektverantwortlicher:</strong> Sven Fr&ouml;hlich<br>
+          <strong>Stand:</strong> 25.&nbsp;Dezember&nbsp;2026, vorläufig</p>
+        <p><strong>Linux Command Reader Standalone 0.1.0~dev0+git.20261222.9797a77+qt1+standalone4 (AMD64), SHA-256</strong><br><code class="hash">d0fe171038ffe982820115eac5fd3f399920768f99b6cc454a67580802e9f040</code></p>
+        <p><strong>Paket mit beiden Korrekturen, Linux Command Reader Standalone 0.1.0~dev0+reader.1.gfa9d650+standalone4 (AMD64), SHA-256, noch nicht veröffentlicht</strong><br><code class="hash">de6503eb23365f9f4950f6bc5ae1e1cc8066af16812da82762de1f1c9a39125a</code></p>
+        <p><strong>Signierter Linux Command Reader 0.1.0~dev0+reader.2.gfa9d650+standalone4 (AMD64), SHA-256</strong><br><code class="hash">026211e82a9cc13b91dba92523375dca0329329304ad871bbdf969dc0e23959b</code></p>
+        <p><strong>Hinweis:</strong> Diese KI-gestützte Prüfung ersetzt keinen Penetrationstest durch eine spezialisierte Firma. Die Ergebnisse gelten für die genannten Stände.</p>
+      </div>
+    </main>
+
+    <footer style="margin-top:64px;padding:24px 0;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:0.85rem;">
+      &copy; 2026 Sven Fr&ouml;hlich &mdash; NetMon Roots &mdash;
+      <a href="./legal.html" style="color:var(--muted);">Lizenz &amp; Credits</a>
+      &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+      <a href="https://github.com/Noogman4/dev-lab" target="_blank" rel="noopener noreferrer" style="color:var(--muted);">GitHub</a>
+    </footer>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

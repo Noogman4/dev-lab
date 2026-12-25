@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetMonRoots | Sicherheitsbericht zu NetMon Radio Standalone</title>
+  <meta name="description" content="Vorläufiger Sicherheitsbericht zu NetMon Radio Standalone mit Funden, Beurteilung und Status.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <link id="theme-style" rel="stylesheet" href="./theme-bright.css">
+  <style>
+    /* ── Audit-spezifische Erweiterungen ─────────────────────────────────── */
+    .audit-hero { padding: 64px 0 48px; }
+    .audit-hero .eyebrow { color: var(--accent); }
+
+    .verdict-banner {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 28px 32px;
+      margin: 40px 0;
+      border: 1px solid rgba(114, 240, 182, 0.4);
+      border-radius: var(--radius-sm);
+      background: rgba(58, 198, 143, 0.08);
+    }
+    .verdict-icon {
+      font-size: 2.8rem;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .verdict-text h2 { margin: 0 0 6px; font-size: 1.4rem; color: var(--accent); }
+    .verdict-text p  { margin: 0; color: var(--muted); font-size: 0.97rem; line-height: 1.55; }
+
+    .audit-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin: 32px 0;
+    }
+    .audit-meta-card {
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .audit-meta-card .label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .audit-meta-card .value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .audit-meta-card .value.ok   { color: var(--accent); }
+    .audit-meta-card .value.warn { color: var(--accent-warm); }
+    .audit-meta-card .value.info { color: #7ab8f5; }
+
+    .audit-section { margin-top: 56px; }
+    .audit-section h2 {
+      font-size: 1.55rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .audit-section .section-rule {
+      height: 1px;
+      background: var(--line);
+      margin-bottom: 28px;
+    }
+
+    .scope-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+    }
+    .scope-table th {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .scope-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(154, 177, 204, 0.08);
+      vertical-align: top;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .scope-table tr:last-child td { border-bottom: none; }
+    .scope-table code {
+      font-size: 0.83rem;
+      color: var(--accent);
+      background: rgba(114, 240, 182, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .badge-ok   { background: rgba(58, 198, 143, 0.15); color: #72f0b6; }
+    .badge-low  { background: rgba(255, 184, 107, 0.15); color: #ffb86b; }
+    .badge-med  { background: rgba(255, 184, 107, 0.2);  color: #ffb86b; }
+    .badge-high { background: rgba(220, 60, 60, 0.15);   color: #ff7070; }
+    .badge-info { background: rgba(90, 160, 240, 0.15);  color: #7ab8f5; }
+
+    .finding-card {
+      margin-bottom: 24px;
+      padding: 24px 28px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .finding-card.fixed { border-color: rgba(255, 184, 107, 0.3); }
+    .finding-card.design {
+      border-color: rgba(90, 160, 240, 0.35);
+      background: rgba(90, 160, 240, 0.04);
+    }
+    .finding-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .finding-header h3 { margin: 0; font-size: 1rem; flex: 1; min-width: 200px; }
+    .finding-detail { color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+    .finding-detail strong { color: var(--text); }
+    .finding-detail code {
+      font-size: 0.83rem;
+      color: var(--accent);
+      background: rgba(114, 240, 182, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .finding-verdict {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(2, 8, 15, 0.4);
+      font-size: 0.88rem;
+      color: var(--muted);
+      border-left: 3px solid rgba(154, 177, 204, 0.25);
+    }
+    .finding-verdict.pass { border-left-color: var(--accent); }
+    .finding-verdict.design { border-left-color: #7ab8f5; }
+
+    .fixed-card {
+      display: flex;
+      gap: 16px;
+      padding: 18px 22px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(58, 198, 143, 0.2);
+      border-radius: var(--radius-sm);
+      background: rgba(58, 198, 143, 0.04);
+    }
+    .fixed-icon { font-size: 1.4rem; flex-shrink: 0; line-height: 1.2; }
+    .fixed-body h4 { margin: 0 0 4px; font-size: 0.97rem; color: var(--accent); }
+    .fixed-body p  { margin: 0; font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+    .fixed-body code {
+      font-size: 0.82rem;
+      color: var(--accent);
+      background: rgba(114, 240, 182, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .methodology-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .method-card {
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .method-card h4 { margin: 0 0 8px; font-size: 0.93rem; color: var(--accent); }
+    .method-card p  { margin: 0; font-size: 0.87rem; color: var(--muted); line-height: 1.5; }
+
+    .signature-block {
+      margin-top: 48px;
+      padding: 28px 32px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .signature-block strong { color: var(--text); }
+
+    .round-link {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 40px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-decoration: none;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .verdict-banner { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .audit-meta-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .audit-meta-card { min-width: 0; }
+    .audit-meta-card .value { overflow-wrap: anywhere; }
+    .badge-none { background: rgba(130, 145, 160, 0.18); color: var(--muted); }
+    .audit-text { color: var(--muted); font-size: .95rem; max-width: 760px; line-height: 1.65; }
+    .verdict-text h2 { color: var(--text); }
+    .finding-card, .finding-card.st-ok { border-left: 4px solid #2f9e6e; }
+    .finding-card.st-med { border-left-color: #d08a2a; }
+    .finding-card.st-high { border-left-color: #cf4b4b; }
+    .finding-card.st-info { border-left-color: #4a8fd0; }
+    .finding-steps { display: grid; grid-template-columns: 110px 1fr; gap: 8px 16px; margin: 0; font-size: .93rem; line-height: 1.6; }
+    .finding-steps dt { font-weight: 700; color: var(--text); }
+    .finding-steps dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+    .audit-section h2, .verdict-text h2, .audit-hero h1 { max-width: none; }
+    .table-wrap { overflow-x: auto; }
+    .scope-table { min-width: 640px; }
+    .scope-table td, .scope-table th { overflow-wrap: normal; word-break: normal; }
+    .scope-table a { color: inherit; white-space: nowrap; }
+    .scope-table .badge { white-space: nowrap; }
+    .open-list { color: var(--muted); line-height: 1.7; padding-left: 22px; }
+    .hash { font-size: .82rem; overflow-wrap: anywhere; }
+    @media (max-width: 640px) { .finding-steps { grid-template-columns: 1fr; gap: 2px; } .finding-steps dd { margin-bottom: 10px; } .finding-card { padding: 18px; } }
+    @media print { .topbar, footer { display: none; } .finding-card { break-inside: avoid; } }
+    html:not([data-theme="dark"]) .badge-ok { color: #12643f; }
+    html:not([data-theme="dark"]) :is(.badge-low, .badge-med) { color: #7a4700; }
+    html:not([data-theme="dark"]) .badge-high { color: #a02020; }
+    html:not([data-theme="dark"]) .badge-info { color: #1d5688; }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="NetMon Startseite">
+        <span class="brand-mark">
+          <span class="brand-lockup">
+            <span class="brand-title">
+              <span class="brand-title-main">NETMON</span>
+              <span class="brand-title-accent">ROOTS</span>
+            </span>
+            <span class="brand-subline">MONITOR. CONTROL. UNDERSTAND.</span>
+            <span class="brand-tagline">BACK TO THE ROOTS.</span>
+          </span>
+          <img class="brand-icon" src="./bannericon.png" alt="" aria-hidden="true">
+        </span>
+      </a>
+      <nav class="nav">
+        <a href="./index.html">Start</a>
+        <a href="./tour.html">Rundgang</a>
+        <a href="./downloads.html">Download</a>
+        <a href="./aktuelles.html">Aktuelles</a>
+        <a href="./changelog.html">Changelog</a>
+        <a href="./docs.html">Doku</a>
+        <a href="./legal.html">Legal</a>
+      </nav>
+      <div class="lang-switch" aria-label="Sprachauswahl">
+        <a class="active" href="./security-audit-radio-standalone.html" lang="de" aria-current="page">DE</a>
+      </div>
+      <div class="theme-switch" aria-label="Darstellung">
+        <button type="button" data-theme-option="bright">Bright</button>
+        <button type="button" data-theme-option="dark">Dark</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="audit-hero">
+        <p class="eyebrow">Sicherheits-Audit &mdash; Dezember 2026 &mdash; Einzelprogramm</p>
+        <h1 style="font-size:clamp(2rem,4vw,3rem);margin:0 0 20px;color:var(--text);">
+          Vorläufiger Bericht<br>
+          <span style="color:var(--accent);">zu NetMon Radio Standalone</span>
+        </h1>
+        <p class="audit-text">Der automatische Scan umfasste neben dem Radio auch Programmteile der NetMon-Suite. Dieser Bericht ordnet die beiden Befunde dem Radio-Paket zu, das zum Download bereitsteht.</p>
+        <a class="round-link" href="#uebersicht">Alle Funde</a>
+        <a class="round-link" href="#offen">Veröffentlichung</a>
+      </section>
+
+      <div class="verdict-banner">
+        <div class="verdict-text">
+          <h2>Radio14 spielt unter Ubuntu 24.04 mit aktiver AppArmor-Sperre</h2>
+          <p>Im Radio-Code selbst meldete der Scan keinen Befund. Von den beiden Befunden aus gemeinsam genutzten Teilen betrifft einer das Radio-Paket nur zusammen mit einer installierten NetMon-Suite. Er ist im signierten Paket 1.1.22+radio13 behoben. Der andere betrifft es nicht.</p>
+        </div>
+      </div>
+
+      <div class="audit-meta-grid">
+        <div class="audit-meta-card"><div class="label">Stand</div><div class="value ">25.&nbsp;Dezember&nbsp;2026</div></div>
+        <div class="audit-meta-card"><div class="label">Aktuelles Downloadpaket</div><div class="value">1.1.22+radio14</div></div>
+        <div class="audit-meta-card"><div class="label">Daybreak-Scan</div><div class="value ">23.&nbsp;Dezember&nbsp;2026</div></div>
+        <div class="audit-meta-card"><div class="label">Gescannter Commit</div><div class="value "><code>c2c4823a</code></div></div>
+        <div class="audit-meta-card"><div class="label">Offene Punkte</div><div class="value">R14-1 und R14-2</div></div>
+        <div class="audit-meta-card"><div class="label">Korrekturen</div><div class="value ok">1 im signierten Download bestätigt</div></div>
+      </div>
+
+      <section class="audit-section" id="methodik">
+        <h2>Umfang &amp; Methodik</h2>
+        <div class="section-rule"></div>
+        <div class="methodology-grid">
+          <div class="method-card"><h4>Automatischer Scan</h4><p>Gescannt wurden der gemeinsame NetMon-Programmcode, die Radio-Paketdateien und das Bauskript des Radio-Pakets.</p></div>
+          <div class="method-card"><h4>Gegenprüfung</h4><p>Claude hat den Inhalt des Radio-Pakets ausgewertet und im Code verfolgt, welche der gemeldeten Teile das Radio verwendet.</p></div>
+          <div class="method-card"><h4>Grenzen</h4><p>Die Korrektur zu RD-01 wurde am signierten Paket in einer virtuellen Maschine ohne Internet unter Wayland und X11 geprüft. Senderwiedergabe, Ton und sichtbare MilkDrop-Visualisierung hat Sven Fröhlich mit 1.1.22+radio13 auf seinem Desktop bestätigt. RD-02 wurde am Code beurteilt.</p></div>
+        </div>
+      </section>
+
+      <section class="audit-section" id="uebersicht">
+        <h2>Alle Funde im Überblick</h2>
+        <div class="section-rule"></div>
+        <div class="table-wrap"><table class="scope-table">
+          <thead><tr><th>Nr.</th><th>Fund</th><th>Daybreak</th><th>Eigene Einschätzung</th><th>Status</th></tr></thead>
+          <tbody>
+<tr><td><a href="#rd-01">RD-01</a></td><td>Anzeigeverbindung des NetMon-Browsers austauschbar</td><td>Hoch</td><td>Niedrig</td><td><span class="badge badge-ok">Behoben</span></td></tr>
+<tr><td><a href="#rd-02">RD-02</a></td><td>Passphrase für verschlüsselte Laufwerke in temporärer Datei</td><td>Mittel</td><td>–</td><td><span class="badge badge-ok">Nicht betroffen</span></td></tr>
+          </tbody>
+        </table></div>
+        <p class="audit-text">Der Status beschreibt den Stand der eigenen Prüfung. Die Korrektur aus 1.1.22+radio13 steckt auch im signierten Download 1.1.22+radio14. &bdquo;Behoben&ldquo; steht hier erst, wenn eine Korrektur unabhängig geprüft ist. Den Status in Daybreak nennt jede Karte getrennt.</p>
+      </section>
+
+      <section class="audit-section" id="funde">
+        <h2>Funde im Einzelnen</h2>
+        <div class="section-rule"></div>
+        <article class="finding-card st-ok" id="rd-01">
+          <div class="finding-header">
+            <h3>RD-01 &mdash; Anzeigeverbindung des NetMon-Browsers austauschbar</h3>
+            <span class="badge badge-high">Hoch</span>
+            <span class="badge badge-ok">Behoben</span>
+          </div>
+          <dl class="finding-steps"><dt>Schwere</dt><dd>Daybreak: Hoch. Eigene Einschätzung: Niedrig.</dd><dt>Bereich</dt><dd>Integrierter NetMon-Browser. Das Radio kann ihn für einzelne Weblinks nutzen.</dd><dt>Auswirkung</dt><dd>Zwischen der Prüfung und der Nutzung der Anzeigeverbindung liegt ein kurzer Moment. Ein anderes Programm könnte die Verbindung in dieser Zeit austauschen und Bildschirminhalte oder Eingaben des Browsers mitlesen.</dd><dt>Beurteilung</dt><dd>Die Lücke ist im Code vorhanden. Ein Angreifer müsste bereits ein Programm im selben Benutzerkonto ausführen. Das Radio-Paket bringt den Browser selbst nicht mit. Der Weg besteht nur, wenn die NetMon-Suite installiert und ihr Browser dort eingeschaltet ist. In 1.1.22+radio11 scheitert dieser Weg schon vorher, weil dem Paket ein Programmteil fehlt. Der Link öffnet sich dann nicht, und die Lücke ist dort praktisch nicht erreichbar.</dd><dt>Korrektur</dt><dd>Der Browser hält die geprüfte Anzeigeverbindung jetzt bis zur Nutzung fest. Der fehlende Programmteil ist ergänzt, Links aus dem Radio öffnen sich wieder im NetMon-Browser.</dd><dt>Nachweis</dt><dd>In einer VM mit Ubuntu 24.04 wurde die Verbindung direkt nach der Prüfung ausgetauscht. Mit dem alten Programmcode, ergänzt um die fehlenden Teile, landete Firefox bei der fremden Verbindung. Mit dem signierten Paket 1.1.22+radio13 blieb Firefox unter Wayland und X11 bei der echten. Das gilt auch für die interne Nachrichtenverbindung (D-Bus) des Browsers. Das geprüfte Paket steht zum Download bereit.</dd><dt>Daybreak</dt><dd>Eintrag am 23. Dezember 2026 auf „New“, noch nicht nachgeführt.</dd></dl>
+        </article>
+        <article class="finding-card st-ok" id="rd-02">
+          <div class="finding-header">
+            <h3>RD-02 &mdash; Passphrase für verschlüsselte Laufwerke in temporärer Datei</h3>
+            <span class="badge badge-med">Mittel</span>
+            <span class="badge badge-ok">Nicht betroffen</span>
+          </div>
+          <dl class="finding-steps"><dt>Schwere</dt><dd>Daybreak: Mittel. Für dieses Paket keine eigene Einstufung.</dd><dt>Bereich</dt><dd>Laufwerksverwaltung der NetMon-Suite.</dd><dt>Auswirkung</dt><dd>Beim Entsperren eines verschlüsselten Laufwerks liegt die Passphrase kurz in einer Datei, die nur das eigene Benutzerkonto lesen darf.</dd><dt>Beurteilung</dt><dd>Das Radio-Paket enthält die Laufwerksverwaltung nicht und kann diesen Vorgang nicht auslösen. Der Befund betrifft die NetMon-Suite und wird dort weiterverfolgt.</dd><dt>Korrektur</dt><dd>Für das Radio nicht erforderlich.</dd><dt>Nachweis</dt><dd>Der betroffene Programmteil fehlt im Radio-Paket.</dd><dt>Daybreak</dt><dd>Eintrag am 23. Dezember 2026 auf „New“, noch nicht nachgeführt.</dd></dl>
+        </article>
+      </section>
+
+      <section class="audit-section" id="offen">
+        <h2>Prüfung von radio14</h2>
+        <div class="section-rule"></div>
+        <ul class="open-list">
+          <li>NetMon Radio 1.1.22+radio13 wurde am 24. Dezember 2026 veröffentlicht. Das öffentliche DEB und die Signatur des Download-Manifests wurden geprüft.</li>
+          <li>Claude bestätigte Wiedergabe, Aufnahme, Logos, Preset-Import und MilkDrop auf Ubuntu 24.04 mit aktiver AppArmor-Sperre. Linux Mint 22.3 bestand die Gegenprobe. Sven bestätigte Ton, lokale Wiedergabe und Visualisierung auf Zorin.</li>
+          <li>R14-1 betrifft den manuellen Wechsel zurück auf radio13. Dabei kann ein verwaister AppArmor-Verweis bleiben. R14-2 dokumentiert einen kurzen Tonruckler beim Start der Visualisierung in hoher Auflösung.</li>
+        </ul>
+      </section>
+
+      <div class="signature-block">
+        <p><strong>Scan:</strong> Daybreak<br>
+          <strong>Unabhängige Prüfung und Bericht:</strong> Claude<br>
+          <strong>Projektverantwortlicher:</strong> Sven Fr&ouml;hlich<br>
+          <strong>Stand:</strong> 25.&nbsp;Dezember&nbsp;2026, vorläufig</p>
+        <p><strong>NetMon Radio Standalone 1.1.22+radio11 (AMD64), SHA-256</strong><br><code class="hash">ce8d993889152a2615ce407c12b46186608dc616f6d16ea73133c0d74b8ec0f2</code></p>
+        <p><strong>Signiertes Paket mit Korrektur, 1.1.22+radio13 (AMD64), SHA-256</strong><br><code class="hash">d1424eccfa99f6cfda9239f0283ae4049756c35ee4c6242b8c49e1646199d6d7</code></p>
+        <p><strong>Signiertes NetMon Radio 1.1.22+radio14 (AMD64), SHA-256</strong><br><code class="hash">7aed00a17b590fa09ac6591a17c6b7848548f964e70e98c85ab855210eb4403d</code></p>
+        <p><strong>Hinweis:</strong> Diese KI-gestützte Prüfung ersetzt keinen Penetrationstest durch eine spezialisierte Firma. Die Ergebnisse gelten für die genannten Stände.</p>
+      </div>
+    </main>
+
+    <footer style="margin-top:64px;padding:24px 0;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:0.85rem;">
+      &copy; 2026 Sven Fr&ouml;hlich &mdash; NetMon Roots &mdash;
+      <a href="./legal.html" style="color:var(--muted);">Lizenz &amp; Credits</a>
+      &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+      <a href="https://github.com/Noogman4/dev-lab" target="_blank" rel="noopener noreferrer" style="color:var(--muted);">GitHub</a>
+    </footer>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

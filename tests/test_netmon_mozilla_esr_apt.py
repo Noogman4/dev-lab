@@ -121,7 +121,12 @@ def test_update_lock_is_private_and_serializes_writers(runtime_store):
 @pytest.fixture
 def fake_update(monkeypatch, tmp_path, runtime_store):
     state = SimpleNamespace(
-        offer=VERSION, installed=None, fail=False, installs=0, boot=BOOT_ID
+        offer=VERSION,
+        installed=None,
+        fail=False,
+        installs=0,
+        boot=BOOT_ID,
+        suite_status="install installed",
     )
 
     @contextmanager
@@ -129,6 +134,9 @@ def fake_update(monkeypatch, tmp_path, runtime_store):
         yield tmp_path, "amd64"
 
     def command(program, *args, **_kwargs):
+        if program == "dpkg-query":
+            assert args == ("-W", "-f=${db:Status-Want} ${db:Status-Status}", "netmon")
+            return state.suite_status
         if program == "dpkg-deb":
             assert args[:2] == ("--extract", str(tmp_path / "firefox-esr.deb"))
             candidate = apt.Candidate(state.offer, "amd64", 64, "b" * 64)
@@ -252,6 +260,79 @@ def test_repeated_repairs_are_bounded_until_reboot(fake_update):
     apt._install(VERSION, repair=True)
     assert active.directory.exists()
     assert len(list(apt.RUNTIME_STORE.glob("runtime-*"))) == 2
+
+
+def test_full_store_bounds_new_versions_until_reboot(fake_update, runtime_store):
+    apt._install(VERSION)
+    for _ in range(apt.MAX_GENERATIONS - 1):
+        apt._install(VERSION, repair=True)
+    active = apt.active_runtime()
+    fake_update.offer = NEXT_VERSION
+    with pytest.raises(apt.RuntimeStateError, match="neu starten"):
+        apt._install(NEXT_VERSION)
+    assert fake_update.installed == VERSION
+    assert apt.active_runtime() == active
+
+    fake_update.boot = NEXT_BOOT
+    apt._install(NEXT_VERSION)
+    assert apt.active_runtime().version == NEXT_VERSION
+    assert active.directory.is_dir()
+    assert len(list(runtime_store.glob("runtime-*"))) == 2
+
+
+def test_full_legacy_store_with_invalid_selection_recovers_after_reboot(
+    fake_update, runtime_store
+):
+    apt._install(VERSION)
+    for _ in range(apt.MAX_GENERATIONS - 1):
+        apt._install(VERSION, repair=True)
+    copies = set(runtime_store.glob("runtime-*"))
+    (runtime_store / apt.ACTIVE_FILE).write_text("{}")
+    (runtime_store / apt.UPDATE_BOOT_FILE).unlink()
+
+    with pytest.raises(apt.RuntimeStateError, match="neu starten"):
+        apt._install(VERSION, repair=True)
+    assert all(path.is_dir() for path in copies)
+
+    fake_update.boot = NEXT_BOOT
+    apt._install(VERSION, repair=True)
+    assert not any(path.exists() for path in copies)
+    assert set(runtime_store.glob("runtime-*")) == {apt.active_runtime().directory}
+
+
+def test_package_removal_leaves_other_store_data_and_serializes_with_update(
+    fake_update, runtime_store
+):
+    apt._install(VERSION)
+    apt._install(VERSION, repair=True)
+    copies = set(runtime_store.glob("runtime-*"))
+    candidates = runtime_store / "candidates"
+    candidates.mkdir()
+    (candidates / "prepared.deb").write_bytes(b"separately managed build input")
+
+    with apt._update_lock(runtime_store):
+        with pytest.raises(BlockingIOError):
+            apt._remove_cached_runtime()
+    assert apt.active_runtime().directory in copies
+
+    apt._remove_cached_runtime()
+    apt._remove_cached_runtime()
+    assert apt.active_runtime() is None
+    assert not any(path.exists() for path in copies)
+    assert not (runtime_store / apt.UPDATE_BOOT_FILE).exists()
+    assert (
+        candidates / "prepared.deb"
+    ).read_bytes() == b"separately managed build input"
+
+
+def test_update_cannot_repopulate_store_during_suite_removal(
+    fake_update, runtime_store
+):
+    fake_update.suite_status = "deinstall installed"
+    with pytest.raises(apt.RuntimeStateError, match="installierte NetMon-Suite"):
+        apt._install(VERSION)
+    assert not list(runtime_store.glob("runtime-*"))
+    assert fake_update.installs == 0
 
 
 def test_active_runtime_refuses_non_generation_selection(runtime_store):

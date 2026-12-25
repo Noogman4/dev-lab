@@ -168,6 +168,11 @@ def test_netmon_apparmor_launcher_and_package_hooks_are_staged(tmp_path, monkeyp
     assert f"/{packaging.LAUNCHER_PATH}" in profile.read_text()
     assert "abort-remove" in (control / "postinst").read_text()
     assert "remove|deconfigure" in (control / "prerm").read_text()
+    assert 'if [ "${1:-}" = remove ]; then' in (control / "prerm").read_text()
+    assert (
+        'runpy.run_path(str(helper))["_remove_cached_runtime"]()'
+        in (control / "prerm").read_text()
+    )
     for name in ("postinst", "prerm"):
         subprocess.run(["/bin/dash", "-n", str(control / name)], check=True)
 

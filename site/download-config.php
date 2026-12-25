@@ -26,8 +26,8 @@ return [
             "target" => "/packages/netmon-radio-amd64.deb",
         ],
         "netmon-deb" => [
-            "label" => "NetMon 1.1.27 package (.deb)",
-            "target" => "/dist/netmon_1.1.27_amd64.deb",
+            "label" => "NetMon 1.1.31 package (.deb)",
+            "target" => "/dist/netmon_1.1.31_amd64.deb",
         ],
         "sha256sums" => [
             "label" => "SHA256SUMS",
@@ -38,12 +38,12 @@ return [
             "target" => "/dist/SHA256SUMS.minisig",
         ],
         "docs-html" => [
-            "label" => "NetMon documentation HTML 1.1.27",
-            "target" => "/dist/docs/netmon_dokumentation_1.1.27.html",
+            "label" => "NetMon documentation HTML 1.1.31",
+            "target" => "/dist/docs/netmon_dokumentation_1.1.31.html",
         ],
         "docs-pdf" => [
-            "label" => "NetMon documentation PDF 1.1.27",
-            "target" => "/dist/docs/netmon_dokumentation_1.1.27.pdf",
+            "label" => "NetMon documentation PDF 1.1.31",
+            "target" => "/dist/docs/netmon_dokumentation_1.1.31.pdf",
         ],
         "audit-pdf" => [
             "label" => "NetMon security audit PDF 2026, round 13",

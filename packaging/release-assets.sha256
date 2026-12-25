@@ -1,12 +1,12 @@
 # Git-ignored package assets admitted into signed release builds only with this exact SHA-256.
 # Format: <sha256>  <repository-relative path>
 bc956860c35c444f9e728c68795e34731947183eeb47cc11c59a93c763fc4997  netmon/features/Code-the-Classics.zip
-ef6895dce9884767e1c37780b48a9cd0987b796596ce5e4bf0dd3fe223e361c0  dist/reader-candidates/0.1.0~dev0+reader.2.gfa9d650/linux-command-reader-amd64.deb
+ef6895dce9884767e1c37780b48a9cd0987b796596ce5e4bf0dd3fe223e361c0  dist/reader-candidates/reader-2-gfa9d650/linux-command-reader-amd64.deb
 3cc275d553aee6f6ca57dccf91c6efc3bf848d12a01eae145efb11891b49f0f0  dist/netmon-audit-1.1.26-3cc275d5/netmon_1.1.26_amd64.deb
-026211e82a9cc13b91dba92523375dca0329329304ad871bbdf969dc0e23959b  dist/standalone-system/reader-candidates/0.1.0~dev0+reader.2.gfa9d650/linux-command-reader-amd64.deb
-d1424eccfa99f6cfda9239f0283ae4049756c35ee4c6242b8c49e1646199d6d7  dist/radio-website/radio13/netmon-radio-amd64.deb
+026211e82a9cc13b91dba92523375dca0329329304ad871bbdf969dc0e23959b  dist/standalone-system/reader-candidates/reader-2-gfa9d650/linux-command-reader-amd64.deb
+7aed00a17b590fa09ac6591a17c6b7848548f964e70e98c85ab855210eb4403d  dist/radio-website/radio14/netmon-radio-amd64.deb
 59d3245692ab4522bac50a8fe06d55e5783f95fe0bae9416bc93b113d3d8bc99  dist/netmon-firefox-esr/153.9.0esr/firefox-153.9.0esr.tar.xz
 ae600791bb04def3f25485952741e3a63300a3456dda029fff7b8fe10a62240a  dist/netmon-firefox-esr/153.9.0esr/SHA256SUMS
 96140afae45c418b90f6974f8f89581ef39181a36d058306ee620abb20b5d653  dist/netmon-firefox-esr/153.9.0esr/SHA256SUMS.asc
-9e9c49f231c4166312dbaa2e19f1f953255ec4cde6113b2ab46f914f0f9cef1d  dist/reader-candidates/0.1.0~dev0+reader.2.gfa9d650/secure-browser-amd64.deb
-972994f6191256c90cf95af28369d6118b619a8e4f73c1cb713cae1426d99c24  dist/standalone-system/reader-candidates/0.1.0~dev0+reader.2.gfa9d650/secure-browser-amd64.deb
+9e9c49f231c4166312dbaa2e19f1f953255ec4cde6113b2ab46f914f0f9cef1d  dist/reader-candidates/reader-2-gfa9d650/secure-browser-amd64.deb
+972994f6191256c90cf95af28369d6118b619a8e4f73c1cb713cae1426d99c24  dist/standalone-system/reader-candidates/reader-2-gfa9d650/secure-browser-amd64.deb

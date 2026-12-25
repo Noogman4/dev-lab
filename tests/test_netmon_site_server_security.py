@@ -663,7 +663,7 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
     assert http_request(port, "/site/")[0] == 200
     assert http_request(port, "/en/") == (200, b"ENGLISH-PREVIEW")
     for product, path in {
-        "netmon-deb": "dist/netmon_1.1.23_amd64.deb",
+        "netmon-deb": "dist/netmon_1.1.31_amd64.deb",
         "secure-browser": "packages/secure-browser-amd64.deb",
         "linux-command-reader": "packages/linux-command-reader-amd64.deb",
         "netmon-radio": "packages/netmon-radio-amd64.deb",
@@ -672,9 +672,9 @@ def test_public_preview_assets_and_loopback_binding(public_preview):
             target = root / "site" / path
         else:
             subdirectory = (
-                "radio-website/radio11"
+                "radio-website/radio14"
                 if product == "netmon-radio"
-                else "standalone-system/qt-20261224-sb10"
+                else "standalone-system/reader-candidates/reader-2-gfa9d650"
             )
             target = root / "dist" / subdirectory / Path(path).name
         target.parent.mkdir(parents=True, exist_ok=True)
